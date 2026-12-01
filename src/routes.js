@@ -1,7 +1,7 @@
 import { products, retiredProducts, services, productAliases, serviceAliases } from "./catalog.js";
 import { cases, unnumberedCases, caseAliases } from "./cases.js";
 import { technologies, areaAliases, areasForProduct, areasForService, itemsForArea } from "./technologies.js";
-import { publicPath, internalPath, movedPaths } from "./url-paths.js";
+import { publicPath, internalPath } from "./url-paths.js";
 import { contactEmail } from "./contact-presence.js";
 import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
 
@@ -61,15 +61,3 @@ export function resolveRoute(raw = "/") {
   if ((type === "technology" && !isAreaListed(area)) || (type === "product" && !isProductListed(item)) || (type === "service" && !isServiceListed(item))) indexable = false;
   return {path:publicPath(path), params, type, item, area, title, description: shortDescription(description), indexable};
 }
-
-const canonicalRoutes = ["/", "/contact", "/products", "/services", "/cases",
-  ...technologies.map(t => `/technologies/${t.id}`),
-  ...products.map(p => `/products/${p.id}`), ...services.map(s => `/services/${s.id}`),
-  ...cases.map(c => `/cases/${c.id}`)].map(publicPath);
-export const publicRoutes = canonicalRoutes.filter(route => resolveRoute(route).indexable);
-export const compatibilityRoutes = [...canonicalRoutes.filter(route => !resolveRoute(route).indexable), "/technologies", ...Object.keys(movedPaths),
-  ...Object.keys(areaAliases).map(id => `/technologies/${id}`),
-  ...Object.keys(productAliases).map(id => `/products/${id}`),
-  ...Object.keys(serviceAliases).map(id => `/services/${id}`),
-  ...Object.keys(caseAliases).map(id => `/cases/${id}`),
-  ...retiredProducts.map(p => `/products/${p.id}`), ...unnumberedCases.map(c => `/cases/${c.id}`)];

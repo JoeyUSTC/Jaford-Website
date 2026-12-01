@@ -4,7 +4,7 @@ import { hardCarbonOptions } from "./hard-carbon-options.js";
 import { socialIconPaths } from "./social-icons.js";
 import { optionsFor } from "./specifications.js";
 import { cases } from "./cases.js";
-import { productImages } from "./product-images.js";
+import { artworkSources, productImages } from "./product-images.js";
 import { categories, products, services } from "./catalog.js";
 import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
 import {
@@ -35,12 +35,53 @@ const link = (href, label) =>
 const inquiry = (label, topic, item = "") =>
   `<button class="button button-dark" data-inquiry data-topic="${e(topic)}" data-item="${e(item)}">${label}</button>`;
 const category = (id) => categories.find((c) => c.id === id);
-const productArtwork = (p, detail = false) => {
+function artworkSrcset(art) {
+  return artworkSources(art).map(([source, width]) => `${siteBase}${source} ${width}w`).join(", ");
+}
+
+function artworkSizes(art, slot) {
+  // The CSS scales a whole atlas to twice the width of its visible quadrant.
+  if (!slot) return art.sheet ? "auto, 440px" : "auto, 220px";
+  if (slot === "service") return art.sheet ? "(max-width: 640px) 560px, 800px" : "(max-width: 640px) 280px, 400px";
+  return "(max-width: 640px) min(800px, calc(200vw - 80px)), 880px";
+}
+
+const productArtwork = (p, slot) => {
   const art = productImages[p.image || p.id];
   if (!art) return `<img src="${siteBase}product-placeholder.svg" alt="Product illustration pending" width="640" height="440">`;
-  if (art.src) return `<div class="product-artwork artwork-single"><img src="${siteBase}${art.src}" alt="${e(art.alt)} — illustration" loading="${detail ? "eager" : "lazy"}" decoding="async"></div>`;
-  return `<div class="product-artwork" style="--art-column:${art.column};--art-row:${art.row}"><img src="${siteBase}images/products/${art.sheet}.webp" alt="${e(art.alt)} — illustration" loading="${detail ? "eager" : "lazy"}" decoding="async"></div>`;
+  const source = art.src || `images/products/${art.sheet}.webp`;
+  const candidates = artworkSrcset(art);
+  const responsive = candidates ? ` srcset="${candidates}" sizes="${artworkSizes(art, slot)}"` : "";
+  const image = `<img src="${siteBase}${source}"${responsive} alt="${e(art.alt)} — illustration" loading="${slot ? "eager" : "lazy"}" decoding="async"${slot ? ' fetchpriority="high"' : ""}>`;
+  if (art.src) return `<div class="product-artwork artwork-single">${image}</div>`;
+  return `<div class="product-artwork" style="--art-column:${art.column};--art-row:${art.row}">${image}</div>`;
 };
+
+// Preload just one matching candidate on audited directory viewports. The
+// product search header pushes the first card below the fold on phones.
+export function directoryArtworkPreload(page) {
+  if (page.type === "products") {
+    const product = products.find(isProductListed);
+    return artworkPreload(product?.image || product?.id, "(min-width: 1280px) and (min-height: 800px)");
+  }
+  if (page.type !== "services" && !(page.type === "technology" && page.area.id === "custom-rd")) return "";
+  const [first, second] = page.type === "services"
+    ? services.filter(isServiceListed)
+    : itemsForArea(page.area).services;
+  const imageId = service => service?.image || serviceArtwork[service?.id];
+  // The other cards in the wide first row share the larger LCP atlas.
+  return artworkPreload(imageId(first), "(width <= 1100px) and (min-height: 600px)") +
+    artworkPreload(imageId(second), "(width > 1100px) and (min-height: 600px)");
+}
+
+function artworkPreload(imageId, media) {
+  const art = productImages[imageId];
+  if (!art) return "";
+  const candidates = artworkSrcset(art);
+  if (!candidates) return "";
+  const sizes = artworkSizes(art).replace(/^auto, /, "");
+  return `<link rel="preload" as="image" imagesrcset="${candidates}" imagesizes="${sizes}" media="${media}" fetchpriority="high">\n`;
+}
 const productModule = (p, href) =>
   `<article class="catalog-row product-module"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}"><figure class="module-figure">${productArtwork(p)}</figure><div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}<div class="module-purchase"><span class="module-cta">View product</span></div></div></a></article>`;
 const contact = () =>
@@ -128,7 +169,7 @@ export function productDetail(p, areaId, params = new URLSearchParams()) {
   const area =
     areasForProduct(p.id).find((t) => t.id === areaId) ||
     areasForProduct(p.id)[0] || technologies.find(t => t.id === "equipment-supplies");
-  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1><p class="detail-description">${e(p.description)}</p></div><figure class="product-figure">${productArtwork(p, true)}<figcaption>Representative illustration. Actual appearance and packaging depend on the confirmed model.</figcaption></figure></div>${p.id === "hard-carbon" ? hardCarbonProfiles() : ""}${modelList(p)}${p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
+  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1><p class="detail-description">${e(p.description)}</p></div><figure class="product-figure">${productArtwork(p, "product")}<figcaption>Representative illustration. Actual appearance and packaging depend on the confirmed model.</figcaption></figure></div>${p.id === "hard-carbon" ? hardCarbonProfiles() : ""}${modelList(p)}${p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
 }
 export function serviceCatalog() {
   return `${header("Service index", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
@@ -152,7 +193,7 @@ const servicePreview = (s, areaId) => `<article class="catalog-row product-modul
 const modelList = (item, kind = "product") => !showModelSpecifications ? "" : `<section class="model-options" aria-label="Models and specifications"><h2>${kind === "service" ? "Types / options" : "Models / options"}</h2><ul class="model-list">${optionsFor(item, kind).map(spec => `<li class="model-option"><span class="model-name">${e(spec.name)}</span><button type="button" class="spec-link" data-spec-id="${e(spec.id)}" aria-label="Spec: ${e(spec.name)}">Spec</button></li>`).join("")}</ul></section>`;
 export function serviceDetail(s, areaId) {
   const area = areasForService(s.id).find(t => t.id === areaId) || areasForService(s.id)[0];
-  return `<section class="container detail-page service-detail concise-service"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="service-overview"><div><h1 tabindex="-1">${e(s.name)}</h1>${s.introduction ? `<p class="service-introduction">${e(s.introduction)}</p>` : ""}<p class="detail-description">${e(s.description)}</p>${s.story ? `<p class="detail-description service-story">${e(s.story)}</p>` : ""}</div><figure>${productArtwork({id:s.image || serviceArtwork[s.id]},true)}</figure></div>${modelList(s, "service")}</section>`;
+  return `<section class="container detail-page service-detail concise-service"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="service-overview"><div><h1 tabindex="-1">${e(s.name)}</h1>${s.introduction ? `<p class="service-introduction">${e(s.introduction)}</p>` : ""}<p class="detail-description">${e(s.description)}</p>${s.story ? `<p class="detail-description service-story">${e(s.story)}</p>` : ""}</div><figure>${productArtwork({id:s.image || serviceArtwork[s.id]}, "service")}</figure></div>${modelList(s, "service")}</section>`;
 }
 
 export function specContent(spec) {

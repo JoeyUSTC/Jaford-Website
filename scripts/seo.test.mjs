@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { publicRoutes, compatibilityRoutes, resolveRoute } from "../src/routes.js";
+import { resolveRoute } from "../src/routes.js";
+import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
 import { canonicalURL } from "../src/seo.js";
 import { categorySlugs, movedPaths } from "../src/url-paths.js";
@@ -48,6 +49,15 @@ test("every sitemap URL has static original content, one canonical and valid loc
       const local = resolve(output, "." + decodeURIComponent(target.pathname));
       assert.ok(existsSync(local) || existsSync(resolve(local,"index.html")), `${route}: ${match[1]}`);
       assert.ok(local === output || local.startsWith(output + "/"));
+    }
+    for (const [, candidates] of html.matchAll(/\b(?:srcset|imagesrcset)="([^"]+)"/g)) {
+      for (const candidate of candidates.split(", ")) {
+        const [source, width] = candidate.split(" ");
+        assert.match(width, /^[1-9]\d*w$/);
+        assert.ok(source.startsWith("./") || source.startsWith("../"), `${route}: relative candidate ${source}`);
+        const target = new URL(source, current);
+        assert.ok(existsSync(resolve(output, "." + target.pathname)), `${route}: ${source}`);
+      }
     }
   }
 });

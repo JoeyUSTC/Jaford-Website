@@ -3,8 +3,10 @@ import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { publicRoutes, compatibilityRoutes, resolveRoute } from "../src/routes.js";
+import { resolveRoute } from "../src/routes.js";
+import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
+import { directoryArtworkPreload } from "../src/pages.js";
 import { seoTags, canonicalURL, origin } from "../src/seo.js";
 import { listedTechnologies } from "../src/technologies.js";
 import { siteURL } from "../src/urls.js";
@@ -22,20 +24,25 @@ function documentFor(route, notFound = false) {
   const prefix = notFound ? "/" : depth ? "../".repeat(depth) : "./";
   const destination = `${prefix}${page.path === "/" ? "" : page.path.slice(1) + "/"}`;
   const redirect = route !== page.path && page.type !== "not-found" ? `<script>location.replace(${JSON.stringify(destination)} + location.search + location.hash);</script><noscript><meta http-equiv="refresh" content="0;url=${destination}"></noscript>` : "";
+  const preload = route === page.path ? directoryArtworkPreload(page) : "";
   let html = shell
     .replace(/<title>[\s\S]*?<\/title>/, "")
     .replace(/\s*<meta\s+name="description"[\s\S]*?>/, "")
-    .replace("</head>", () => seoTags(page) + redirect + "\n</head>")
-    .replace('<main id="main" tabindex="-1"></main>', () => `<main id="main" tabindex="-1">${renderPage(page)}</main>`)
+    .replace("</head>", () => preload + seoTags(page) + redirect + "\n</head>")
+    .replace('<main id="main" tabindex="-1"></main>', () => `<main id="main" tabindex="-1" data-prerendered-path="${page.path}">${renderPage(page)}</main>`)
     .replace('<nav id="navigation" aria-label="Main navigation"></nav>', () => `<nav id="navigation" aria-label="Main navigation">${navigation}</nav>`)
     .replace('href="#/"', 'href="/"').replace('href="#/contact"','href="/contact/"')
     .replace('<span id="year"></span>', `<span id="year">${new Date().getFullYear()}</span>`);
   // The existing noscript notice explains email contact. Keep JS-only forms
-  // inert until the client replaces this markup; no GET submission of enquiry data.
+  // inert until the client binds them; no GET submission of enquiry data.
   html = html.replace(/<form id="(home-contact-form|catalog-filters)"/g, '<form inert id="$1"');
   // Real relative URLs keep both deep documents and the original Pages mount
   // working without an HTML base element (which would break in-page anchors).
   html = html.replace(/\b(href|src)="(?:\.\/|\/)(?!\/)([^"\s]*)"/g, (_match,attribute,path) => `${attribute}="${prefix}${path}"`);
+  html = html.replace(/\b(srcset|imagesrcset)="([^"]+)"/g, (_match, attribute, candidates) => {
+    const relative = candidates.split(", ").map(candidate => candidate.replace(/^(?:\.\/|\/)(?!\/)/, prefix));
+    return `${attribute}="${relative.join(", ")}"`;
+  });
   return html;
 }
 

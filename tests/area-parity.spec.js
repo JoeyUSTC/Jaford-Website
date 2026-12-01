@@ -7,7 +7,7 @@ for (const area of listedTechnologies) {
     await page.goto('/');
     const section = page.locator(`#${area.id}`);
     const featured = await section.locator('.sector-card a').evaluateAll(links => links.map(a => ({
-      href:a.getAttribute('href'), src:a.querySelector('img').getAttribute('src'),
+      href:a.href, name:a.getAttribute('aria-label'), src:a.querySelector('img').src,
       artwork:a.querySelector('.product-artwork').getAttribute('style'),
     })));
     expect(featured).toHaveLength(featuredItemsForArea(area).length);
@@ -25,18 +25,20 @@ for (const area of listedTechnologies) {
     await expect(page.locator('main a[href*="/imperial-reducer"], main a[href*="/resin-development"], main a[href*="/functional-intermediate-development"]')).toHaveCount(0);
     await expect(page.locator('main a[href^="https://www.jaford.com"]')).toHaveCount(0);
     for (const selected of featured) {
-      const row = directory.filter({has:page.locator(`a[href="${selected.href}"]`)});
+      // Homepage labels can differ from directory titles, so match the route.
+      const url = new URL(selected.href);
+      const row = directory.filter({has:page.locator(`a[href="${url.pathname}${url.search}"]`)});
       await expect(row).toHaveCount(1);
-      await expect(row.locator('img')).toHaveAttribute('src', selected.src);
+      await expect(row.locator('img')).toHaveJSProperty('src', selected.src);
       expect(await row.locator('.product-artwork').getAttribute('style')).toBe(selected.artwork);
     }
     for (const selected of featured) {
       await page.goto('/');
-      await page.locator(`#${area.id} .sector-card a[href="${selected.href}"]`).click();
-      const item = resolveRoute(new URL(selected.href, 'https://jaford.com').pathname).item;
+      await page.locator(`#${area.id}`).getByRole('link', {name:selected.name,exact:true}).click();
+      const item = resolveRoute(new URL(selected.href).pathname).item;
       await expect(page.locator('h1')).toHaveText(item.name);
       const img = page.locator('.detail-page figure img');
-      await expect(img).toHaveAttribute('src', selected.src);
+      await expect(img).toHaveJSProperty('src', selected.src);
       await expect.poll(()=>img.evaluate(el=>el.complete && el.naturalWidth>0)).toBe(true);
       await expect(page.locator('.breadcrumbs')).toContainText(area.name);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);

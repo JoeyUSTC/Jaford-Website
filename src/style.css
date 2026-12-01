@@ -1140,7 +1140,7 @@ h1[tabindex="-1"]:focus,
   top: calc(-100% * var(--art-row));
 }
 
-/* Use the supplied brand artwork intact, displaying its logo region in the header. */
+/* Scale the lossless crop at the same ratio as the supplied brand artwork. */
 .wordmark { flex-shrink: 0; }
 .brand-logo {
   display: block;
@@ -1152,7 +1152,7 @@ h1[tabindex="-1"]:focus,
 .brand-logo img {
   mix-blend-mode: multiply;
   display: block;
-  width: 490px;
+  width: calc(896 * 490px / 3182);
   max-width: none;
   height: auto;
 }

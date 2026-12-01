@@ -161,3 +161,19 @@ export const productImages = {
     "alt": "Cathode powder sample and jar"
   }
 };
+
+const singleArtworkWidths = {
+  "images/products/custom-3d-printing-process.webp": [220, 440, 660, 1536],
+  "images/products/compact-carbonization-furnace.webp": [220, 440, 660, 1254],
+};
+
+export function artworkSources(art) {
+  const source = art.src || `images/products/${art.sheet}.webp`;
+  // The atlas candidates retain the same four quadrants. Width descriptors
+  // describe the entire bitmap, twice the width of the visible tile.
+  const widths = art.sheet ? [440, 880, 1254] : singleArtworkWidths[source] || [];
+  return widths.map((width, index) => [
+    index === widths.length - 1 ? source : source.replace(/\.webp$/, `-${width}.webp`),
+    width,
+  ]);
+}

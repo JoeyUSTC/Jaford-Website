@@ -228,7 +228,7 @@ document.addEventListener('click', event => {
   navigate(url.href);
 });
 
-function renderRoute(focus = false) {
+function renderRoute(focus = false, initial = false) {
   routeCleanups.forEach(cleanup => cleanup());
   routeCleanups = [];
   cancelAnimationFrame(counterFrame);
@@ -243,10 +243,18 @@ function renderRoute(focus = false) {
   }
   const query = params.size ? `?${params}` : '';
   const destination = siteURL(page.path) + query + (anchor ? `#${anchor}` : '');
+  const main = document.querySelector("#main");
+  // Only the first visit to a matching static document can reuse its HTML.
+  // Filters, contextual links, legacy fragments, and the owner view can differ.
+  const reuseMarkup = initial && main.dataset.prerenderedPath === page.path &&
+    url.pathname === siteURL(page.path) && !url.search && !url.hash.startsWith("#/") &&
+    page.type !== "owner";
   if (url.pathname + url.search + url.hash !== destination) history.replaceState({}, '', destination);
-  document.querySelector("#main").innerHTML = renderPage(page);
-  routeCleanups.push(initializeMaterialProfiles(document.querySelector("#main")));
-  applySEO(page);
+  if (!reuseMarkup) {
+    main.innerHTML = renderPage(page);
+    applySEO(page);
+  }
+  routeCleanups.push(initializeMaterialProfiles(main));
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   animateStats();
   const regionStat = document.querySelector(".region-stat");
@@ -328,7 +336,11 @@ function renderRoute(focus = false) {
     });
     filters.elements.category.addEventListener("change", apply);
   }
+  // Static forms are inert until their client handlers are in place.
+  for (const form of main.querySelectorAll("#home-contact-form[inert], #catalog-filters[inert]")) {
+    form.inert = false;
+  }
 }
 window.addEventListener("hashchange", () => renderRoute(true));
 window.addEventListener("popstate", () => renderRoute(true));
-renderRoute();
+renderRoute(false, true);

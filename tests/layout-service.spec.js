@@ -29,20 +29,20 @@ test("new 3D printing service shares its announcement and image across pages", a
   await expect(card.locator("h3")).toHaveText("Custom 3D Printing for R&D");
   await expect(card.locator(".card-title .service-badge")).toHaveText("New service");
   await expect(card.locator("p, figure .service-badge")).toHaveCount(0);
-  const src = await card.locator("img").getAttribute("src");
+  const src = await card.locator("img").evaluate(img => img.src);
   await card.locator("a").click();
   await expect(page.locator("h1")).toHaveText("Custom 3D Printing for R&D");
   await expect(page.locator(".service-introduction")).toHaveText("Custom Parts for Your Next Experiment");
   await expect(page.locator(".detail-description").first()).toContainText("materials research and equipment development");
   await expect(page.locator(".service-story")).toContainText("electrolyte compatibility, sealing, operating conditions and manufacturing feasibility");
-  await expect(page.locator("main img")).toHaveAttribute("src", src);
+  await expect(page.locator("main img")).toHaveJSProperty("src", src);
   expect(await page.locator("main img").evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   await expect(page.locator("main a[href$='.pdf'], main iframe, main embed, main object, main [data-inquiry], main [data-spec-id]")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Custom R&D", exact: true }).click();
   const directoryCard = page.locator(".capability-card").first();
   await expect(directoryCard.locator("h2")).toHaveText("Custom 3D Printing for R&D");
   await expect(directoryCard.locator(".capability-title .service-badge")).toHaveText("New service");
-  await expect(directoryCard.locator("img")).toHaveAttribute("src", src);
+  await expect(directoryCard.locator("img")).toHaveJSProperty("src", src);
 });
 
 test("molecule and polymer synthesis has one listing and preserves the former molecule link", async ({ page }) => {

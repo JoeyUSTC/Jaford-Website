@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicRoutes, compatibilityRoutes } from "../src/routes.js";
+import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = join(root, ".preview-dist");

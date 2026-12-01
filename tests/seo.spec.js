@@ -4,6 +4,22 @@ import {readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, extname} from 'node:path';
 import {listedTechnologies} from '../src/technologies.js';
 
+test('first load keeps the static content and activates the contact form', async ({page}) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const heading = document.querySelector('main h1');
+      if (!heading) return;
+      heading.dataset.initialHeading = 'true';
+      observer.disconnect();
+    });
+    observer.observe(document, {childList:true, subtree:true});
+  });
+  await page.goto('/contact/');
+  await expect(page.locator('main h1')).toHaveAttribute('data-initial-heading','true');
+  await expect(page.locator('#home-contact-form[inert]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Prepare email'})).toBeEnabled();
+});
+
 test('public pages have complete content and navigation without JavaScript', async({browser},testInfo)=>{
   const context=await browser.newContext({javaScriptEnabled:false,viewport:testInfo.project.use.viewport,isMobile:testInfo.project.use.isMobile,hasTouch:testInfo.project.use.hasTouch});
   const page=await context.newPage();
