@@ -2,12 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/../public/brand"
 
-# Keep the owner-supplied artwork for sharing and structured metadata. The
+# Keep the owner-supplied artwork for structured metadata. The
 # lossless crop covers the 137 × 29 header clip at its original CSS scale.
 magick jaford-brand.png -crop 896x192+0+0 +repage -strip \
   -define webp:lossless=true -define webp:method=6 jaford-wordmark.webp
-# Use the original J glyph at a legible size for the tab icon. The site
-# canvas keeps the silhouette visible against light and dark tab bars.
-magick jaford-wordmark.webp -crop 136x192+0+0 +repage -fuzz 4% -transparent white \
-  -trim +repage -resize 22x24 -gravity center -background '#f5f1e9' -extent 32x32 \
-  -alpha remove -strip -define png:compression-level=9 jaford-tab-j.png
+# Use the same original J glyph for every browser and site-preview icon.
+make_j_icon() {
+  local edge="$1" destination="$2"
+  magick jaford-wordmark.webp -crop 136x192+0+0 +repage -fuzz 4% -transparent white \
+    -trim +repage -resize "$((edge * 11 / 16))x$((edge * 3 / 4))" \
+    -gravity center -background '#f5f1e9' -extent "${edge}x${edge}" \
+    -alpha remove -strip -define png:compression-level=9 "$destination"
+}
+make_j_icon 32 jaford-tab-j.png
+make_j_icon 256 ../apple-touch-icon.png
+magick jaford-tab-j.png -define icon:auto-resize=32,16 ../favicon.ico

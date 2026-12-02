@@ -18,6 +18,24 @@ const output = resolve(process.env.SEO_BUILD_DIR || "dist");
 const read = route => readFileSync(resolve(output, route.slice(1), "index.html"),"utf8");
 const approvedExternalImages = new Set(Object.values(instrumentImages).map(image => image.src).filter(src => src.startsWith("https://")));
 
+test("site icons resolve from homepage and nested pages", () => {
+  for (const [route, prefix] of [["/", "./"], ["/characterization", "../"]]) {
+    const html = read(route);
+    assert.ok(html.includes(`rel="icon" type="image/x-icon" sizes="16x16 32x32" href="${prefix}favicon.ico"`), route);
+    assert.ok(html.includes(`rel="icon" type="image/png" sizes="32x32" href="${prefix}brand/jaford-tab-j.png"`), route);
+    assert.ok(html.includes(`rel="apple-touch-icon" sizes="256x256" href="${prefix}apple-touch-icon.png"`), route);
+    assert.match(html, /property="og:image" content="https:\/\/jaford\.com\/apple-touch-icon\.png"/);
+    assert.match(html, /name="twitter:image" content="https:\/\/jaford\.com\/apple-touch-icon\.png"/);
+  }
+  const png = readFileSync(resolve(output, "apple-touch-icon.png"));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 256]);
+  const ico = readFileSync(resolve(output, "favicon.ico"));
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.equal(ico.readUInt16LE(4), 2);
+  const dimensions = [6, 22].map(offset => `${ico[offset]}x${ico[offset + 1]}`).sort();
+  assert.deepEqual(dimensions, ["16x16", "32x32"]);
+});
+
 function checkExternalInstrumentImages(html, route) {
   const withoutImages = html.replace(/<img\b[^>]*>/g, tag => {
     if (!tag.includes("ustc.edu.cn")) return tag;

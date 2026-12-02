@@ -34,6 +34,7 @@ export function structuredData(page) {
 
 export function seoTags(page) {
   const e = escapeHtml, url = canonicalURL(page), graph = structuredData(page);
+  const previewIcon = `${origin}/apple-touch-icon.png`;
   return `<title>${e(page.title)}</title>
 <meta name="description" content="${e(page.description)}">
 <meta name="robots"${page.type === "owner" ? " data-private-insights" : ""} content="${page.indexable ? "index, follow, max-image-preview:large" : page.type === "owner" ? "noindex, nofollow, noarchive" : "noindex, follow"}">
@@ -43,12 +44,14 @@ ${page.type === "not-found" || page.type === "owner" ? "" : `<link rel="canonica
 <meta property="og:title" content="${e(page.title)}">
 <meta property="og:description" content="${e(page.description)}">
 <meta property="og:url" content="${e(url)}">
-<meta property="og:image" content="${origin}/brand/jaford-brand.png">
+<meta property="og:image" content="${previewIcon}">
+<meta property="og:image:width" content="256">
+<meta property="og:image:height" content="256">
 <meta property="og:image:alt" content="JAFORD">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${e(page.title)}">
 <meta name="twitter:description" content="${e(page.description)}">
-<meta name="twitter:image" content="${origin}/brand/jaford-brand.png">
+<meta name="twitter:image" content="${previewIcon}">
 ${graph ? `<script type="application/ld+json">${json(graph)}</script>` : ""}`;
 }
 
