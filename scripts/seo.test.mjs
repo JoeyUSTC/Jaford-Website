@@ -13,13 +13,14 @@ import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
 import { instrumentImages } from "../src/instrument-images.js";
+import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
 
 const output = resolve(process.env.SEO_BUILD_DIR || "dist");
 const read = route => readFileSync(resolve(output, route.slice(1), "index.html"),"utf8");
 const approvedExternalImages = new Set(Object.values(instrumentImages).map(image => image.src).filter(src => src.startsWith("https://")));
 
 test("site icons resolve from homepage and nested pages", () => {
-  for (const [route, prefix] of [["/", "./"], ["/characterization", "../"]]) {
+  for (const [route, prefix] of [["/", "./"], ["/characterization", "../"], [instrumentPath("C01"), "../../"]]) {
     const html = read(route);
     assert.ok(html.includes(`rel="icon" type="image/x-icon" sizes="16x16 32x32" href="${prefix}brand/jaford-tab-v2.ico"`), route);
     assert.ok(html.includes(`rel="icon" type="image/png" sizes="32x32" href="${prefix}brand/jaford-tab-v2.png"`), route);
@@ -44,15 +45,16 @@ test("site icons resolve from homepage and nested pages", () => {
 });
 
 function checkExternalInstrumentImages(html, route) {
+  const detail = route.startsWith("/instruments/");
   const withoutImages = html.replace(/<img\b[^>]*>/g, tag => {
     if (!tag.includes("ustc.edu.cn")) return tag;
     const src = tag.match(/\bsrc="([^"]+)"/)?.[1];
     assert.ok(approvedExternalImages.has(src), `${route}: unapproved instrument photo ${src}`);
     assert.match(src, /^https:\/\/cec\.ustc\.edu\.cn\/_upload\/article\/images\/[a-f0-9/-]+\.(?:jpg|png)$/);
-    assert.match(tag, /\bloading="lazy"/);
+    assert.match(tag, detail ? /\bloading="eager"/ : /\bloading="lazy"/);
     assert.match(tag, /\bdecoding="async"/);
     assert.match(tag, /\breferrerpolicy="no-referrer"/);
-    assert.match(tag, /\bfetchpriority="low"/);
+    assert.match(tag, detail ? /\bfetchpriority="high"/ : /\bfetchpriority="low"/);
     assert.doesNotMatch(tag, /\bsrcset=/);
     return "";
   });
@@ -162,6 +164,7 @@ test("moved URLs retain identity, content, parameters and static redirects",()=>
 
 test("paused business stays out of public discovery while its static details remain", () => {
   const paused = new Set(["/fuel-cells-electrolyzers", "/equipment-supplies", "/testing",
+    instrumentPath("C24"),
     ...[...fuelCellProducts, ...products.filter(item => item.category === "lab-supplies")].map(item => resolveRoute("/products/" + item.id).path),
     ...["stack-testing", "short-stack-testing", "full-stack-testing", "renewable-coupled-testing",
       ...characterizationServiceIds, ...testingServiceIds].map(id => "/services/" + id)]);
@@ -199,7 +202,50 @@ test("the 28 approved English instrument cards stay within their listed and dire
       const approved = instrumentImages[id.toUpperCase()].src;
       const expected = new URL(approved, "https://jaford.com/").href;
       assert.equal(new URL(src, `https://jaford.com${route}/`).href, expected, `${route}: instrument ${id}`);
+      const links = [...card.matchAll(/\bhref="([^"]+)"/g)].map(([, href]) => new URL(href, `https://jaford.com${route}/`).pathname);
+      assert.ok(links.includes(`${instrumentPath(id.toUpperCase())}/`), `${route}: detail link for ${id}`);
     }
+  }
+});
+
+test("instrument detail routes are static and follow their directory's search visibility", () => {
+  const paths = instrumentDirectory.map(entry => entry.path);
+  assert.equal(new Set(paths).size, 28);
+  assert.equal(instrumentPath("C01"), "/instruments/powder-x-ray-diffractometer");
+  assert.equal(instrumentPath("C24"), "/instruments/electrochemical-workstation");
+  assert.equal(resolveRoute("/instruments/not-a-model").type, "not-found");
+  const sitemap = readFileSync(resolve(output,"sitemap.xml"),"utf8");
+  const manifest = JSON.parse(readFileSync(resolve(output,"seo-manifest.json"),"utf8"));
+  for (const {path, item, area, group} of instrumentDirectory) {
+    const page = resolveRoute(`${path}/index.html?utm_source=test`);
+    const indexable = isAreaListed(area);
+    assert.equal(page.type, "instrument", path);
+    assert.equal(page.item, item, path);
+    assert.equal(page.area, area, path);
+    assert.equal(page.group, group, path);
+    assert.equal(page.indexable, indexable, path);
+    assert.equal(page.params.get("utm_source"), "test", path);
+    assert.match(path, /^\/instruments\/[a-z0-9]+(?:-[a-z0-9]+)+$/);
+    const url = `https://jaford.com${path}/`;
+    assert.equal(canonicalURL(page), url, path);
+    assert.equal(sitemap.includes(`<loc>${url}</loc>`), indexable, path);
+    assert.equal(Object.hasOwn(manifest.pages, url), indexable, path);
+    const html = read(path);
+    const main = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.ok(html.includes(`rel="canonical" href="${url}"`), path);
+    assert.match(html, indexable ? /name="robots" content="index, follow/ : /name="robots" content="noindex, follow/);
+    assert.ok(main.includes(item.name), path);
+    for (const model of item.models) assert.ok(main.includes(model), `${path}: model ${model}`);
+    const images = [...main.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)];
+    assert.equal(images.length, 1, path);
+    assert.equal(new URL(images[0][1], url).href, new URL(instrumentImages[item.id].src, "https://jaford.com/").href, path);
+    checkExternalInstrumentImages(main, path);
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    if (indexable) {
+      const data = JSON.parse(json[1])["@graph"];
+      const crumbs = data.find(node => node["@type"] === "BreadcrumbList");
+      assert.deepEqual(crumbs.itemListElement.map(crumb => crumb.item), ["https://jaford.com/", `https://jaford.com/${area.id}/`, url]);
+    } else assert.equal(json, null, path);
   }
 });
 

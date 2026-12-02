@@ -6,6 +6,8 @@ import { optionsFor } from "./specifications.js";
 import { cases } from "./cases.js";
 import { artworkSources, productImages } from "./product-images.js";
 import { instrumentImages } from "./instrument-images.js";
+import { instrumentPath } from "./instrument-directory.js";
+import { instrumentProfiles } from "./instrument-profiles.js";
 import { categories, products, services } from "./catalog.js";
 import { isAreaListed, isProductCategoryListed, isProductListed, isServiceListed } from "./visibility.js";
 import {
@@ -94,29 +96,63 @@ const legacy = () => !isAreaListed({id: "fuel-cells-electrolyzers"}) ? "" :
   `<aside class="legacy-ranges"><h3>Other JAFORD ranges</h3><p>Existing information on fuel cells, electrolyzers, electrocatalysis and advanced materials remains available.</p>${link(siteURL("/technologies/fuel-cells-electrolyzers"), "Fuel cells, electrolyzers & electrocatalysis")}${link(siteURL("/technologies/functional-materials"), "Advanced materials & synthesis")}</aside>`;
 const areaURL = (id) => siteURL(`/technologies/${id}`);
 const instrumentAnchor = instrument => `instrument-${instrument.id.toLowerCase()}`;
-function instrumentFigure(instrument, cardClass = "") {
+const instrumentURL = instrument => siteURL(instrumentPath(instrument.id));
+function instrumentFigure(instrument, cardClass = "", detail = false) {
   const image = instrumentImages[instrument.id];
   if (!image) return "";
   const figureClass = cardClass ? ` class="${cardClass}"` : "";
   const external = image.src.startsWith("https://");
   const src = external ? image.src : `${siteBase}${image.src}`;
-  const externalAttributes = external ? ' referrerpolicy="no-referrer" fetchpriority="low"' : "";
+  const priority = detail ? ' fetchpriority="high"' : external ? ' fetchpriority="low"' : "";
+  const referrer = external ? ' referrerpolicy="no-referrer"' : "";
+  const sizes = detail ? "(max-width: 640px) calc(100vw - 40px), 42vw" : cardClass ? "auto, 360px" : "auto, 220px";
   const responsive = !external && image.thumbnail
-    ? ` srcset="${siteBase}${image.thumbnail} 320w, ${siteBase}${image.src} 720w" sizes="auto, 220px" width="720" height="720"`
+    ? ` srcset="${siteBase}${image.thumbnail} 320w, ${siteBase}${image.src} 720w" sizes="${sizes}" width="720" height="720"`
     : "";
-  return `<figure${figureClass}><div class="product-artwork artwork-single instrument-artwork"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="lazy" decoding="async"${externalAttributes}></div></figure>`;
+  return `<figure${figureClass}><div class="product-artwork artwork-single instrument-artwork"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="${detail ? "eager" : "lazy"}" decoding="async"${referrer}${priority}></div></figure>`;
 }
 const instrumentModels = instrument =>
   `<ul class="instrument-models">${instrument.models.map(model => `<li>${e(model)}</li>`).join("")}</ul>`;
 function instrumentDirectory(groups = []) {
   return groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
     <article class="catalog-row product-module instrument-card" id="${instrumentAnchor(instrument)}" tabindex="-1">
-      ${instrumentFigure(instrument, "module-figure")}
-      <div class="module-content">
-        <h3>${e(instrument.name)}</h3>
-        ${instrumentModels(instrument)}
-      </div>
+      <a class="product-module-link" href="${e(instrumentURL(instrument))}" aria-label="${e(instrument.name)}">
+        ${instrumentFigure(instrument, "module-figure")}
+        <div class="module-content">
+          <h3>${e(instrument.name)}</h3>
+          ${instrumentModels(instrument)}
+        </div>
+      </a>
     </article>`).join("")}</div></section>`).join("");
+}
+
+export function instrumentDetailPage({ item, area }) {
+  const profiles = item.models.map(model => instrumentProfiles[item.id]?.find(profile => profile.model === model)).filter(Boolean);
+  const directory = `${areaURL(area.id)}#${instrumentAnchor(item)}`;
+  const modelHeading = model => item.models.length > 1 ? `<h3>${e(model)}</h3>` : "";
+  const specifications = profiles.filter(profile => profile.specs.length).map(({ model, specs }) => `<div class="instrument-profile">
+    ${modelHeading(model)}
+    <table class="instrument-specs" aria-label="Technical specifications for ${e(model)}">
+      <thead><tr><th scope="col">Parameter</th><th scope="col">Specification</th></tr></thead>
+      <tbody>${specs.map(([label, value]) => `<tr><th scope="row">${e(label)}</th><td>${e(value)}</td></tr>`).join("")}</tbody>
+    </table>
+  </div>`).join("");
+  const functions = profiles.filter(profile => profile.functions.length).map(({ model, functions }) => `<div class="instrument-profile">
+    ${modelHeading(model)}
+    <ul class="instrument-functions">${functions.map(item => `<li>${e(item)}</li>`).join("")}</ul>
+  </div>`).join("");
+  return `<article class="container detail-page instrument-detail">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${e(directory)}">${e(area.name)}</a></nav>
+    <section class="instrument-detail-layout" aria-label="Instrument Information">
+      <div class="instrument-summary"><h1 tabindex="-1">${e(item.name)}</h1>${instrumentModels(item)}</div>
+      ${instrumentFigure(item, "instrument-detail-photo", true)}
+    </section>
+    <div class="instrument-profiles">
+      ${specifications ? `<section class="instrument-detail-section" aria-labelledby="instrument-specifications"><h2 id="instrument-specifications">Technical Specifications</h2>${specifications}</section>` : ""}
+      ${functions ? `<section class="instrument-detail-section" aria-labelledby="instrument-functions"><h2 id="instrument-functions">Key Functions</h2>${functions}</section>` : ""}
+    </div>
+    <p class="instrument-credit">${specifications || functions ? "Instrument photograph and technical information" : "Instrument photograph"} from the Chemical Experiment Teaching Center, University of Science and Technology of China.</p>
+  </article>`;
 }
 // Family entries describe established ranges, not newly invented model specifications.
 const serviceBadge = badge => badge ? `<span class="service-badge"><svg class="service-flame" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.5 2c.8 3.7-.7 5.4-2.4 7.1-.8-1-1.2-2-1.2-3.2C6.3 9.2 4 12.4 4 15.7 4 20.3 7.6 23 12 23s8-2.8 8-7.3C20 10.4 16.7 6.2 13.5 2Z"/><path class="flame-core" d="M12.4 11.4c.4 2.5-2.9 4.2-2.9 6.4a2.6 2.6 0 0 0 5.2 0c0-2.3-1.3-4.3-2.3-6.4Z"/></svg>${e(badge)}</span>` : "";
@@ -129,7 +165,7 @@ function homeSector(area) {
   });
   const href = areaURL(area.id);
   for (const instrument of featuredInstrumentsForArea(area)) {
-    cards.push(homeCard(instrument.name, `${href}#${instrumentAnchor(instrument)}`, instrumentFigure(instrument), "", instrumentModels(instrument)));
+    cards.push(homeCard(instrument.name, instrumentURL(instrument), instrumentFigure(instrument), "", instrumentModels(instrument)));
   }
   return `<section class="section container home-sector" id="${area.id}"><div class="sector-heading"><h2>${area.name}</h2>${link(href, "Browse all")}</div>${cards.length ? `<div class="sector-grid">${cards.join("")}</div>` : ""}</section>`;
 }

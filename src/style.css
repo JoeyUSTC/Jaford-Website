@@ -1065,7 +1065,9 @@ h1[tabindex="-1"]:focus,
   color: var(--accent);
 }
 .product-module-link:hover h2,
-.product-module-link:focus-visible h2 {
+.product-module-link:focus-visible h2,
+.instrument-card .product-module-link:hover h3,
+.instrument-card .product-module-link:focus-visible h3 {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1315,6 +1317,7 @@ h1[tabindex="-1"]:focus,
 .area-services + .instrument-group, .instrument-group + .instrument-group { margin-top: 36px; }
 .instrument-models { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .sector-card .instrument-models { margin-top: 4px; font-size: 12px; }
+.sector-card a:has(.instrument-models) { height: 100%; }
 .sector-card a:hover h3 { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .home-contact { display: flex; justify-content: space-between; align-items: center; gap: 28px; padding-block: 48px; }
 .home-contact .contact-actions { margin: 0; }
@@ -1564,12 +1567,50 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .product-artwork { background: var(--canvas); isolation: isolate; }
 .product-artwork img { mix-blend-mode: darken; filter: brightness(1.04); }
 
-/* Keep photographs centred and inset even when the source reaches its edge. */
+/* Wider instrument frames give landscape photos room without tall card rows. */
+.instrument-card .module-figure .instrument-artwork {
+  max-width: none;
+  height: clamp(246px, 24vw, 260px);
+  aspect-ratio: auto;
+}
 .product-artwork.instrument-artwork img {
-  padding: clamp(8px, 5%, 12px);
+  width: 90%;
+  height: 90%;
+  inset: 5% auto auto 5%;
+  object-fit: contain;
   object-position: center;
   mix-blend-mode: multiply;
   filter: none;
+}
+
+.instrument-detail-layout {
+  display: grid;
+  grid-template-areas: "photo summary";
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  gap: 20px clamp(20px, 3vw, 48px);
+  align-items: center;
+}
+.instrument-summary { grid-area: summary; }
+.instrument-summary h1 { margin: 0 0 16px; }
+.instrument-summary .instrument-models { font-size: 16px; }
+.instrument-detail-photo { grid-area: photo; margin: 0; }
+.instrument-detail-photo .product-artwork { max-width: none; }
+.instrument-detail-photo .instrument-artwork img { width: 88%; height: 88%; inset: 6% auto auto 6%; }
+.instrument-profiles { max-width: 920px; margin-top: 32px; }
+.instrument-detail-section + .instrument-detail-section { margin-top: 34px; }
+.instrument-detail-section h2 { margin: 0 0 14px; font-size: 23px; }
+.instrument-profile + .instrument-profile { margin-top: 24px; }
+.instrument-profile h3 { margin: 0 0 8px; font-size: 15px; overflow-wrap: anywhere; }
+.instrument-specs { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.55; }
+.instrument-specs th, .instrument-specs td { padding: 9px 0; border-top: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.instrument-specs thead th { font-weight: 600; }
+.instrument-specs th:first-child { width: 39%; padding-inline-end: 14px; }
+.instrument-specs tbody th { color: var(--muted); font-weight: 500; }
+.instrument-functions { margin: 0; padding-inline-start: 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.instrument-functions li + li { margin-top: 4px; }
+.instrument-credit { margin: 28px 0 0; color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .instrument-detail-layout { grid-template-areas: "summary" "photo"; grid-template-columns: minmax(0, 1fr); }
 }
 
 .hard-carbon-options { max-width: 900px; margin-top: 32px; }

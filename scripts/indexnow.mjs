@@ -9,7 +9,7 @@ function pagesFrom(manifest) {
   if (manifest?.schemaVersion !== 1 || !manifest.pages || Array.isArray(manifest.pages) || Object.keys(manifest.pages).length > 10000) throw new Error("Invalid SEO manifest.");
   for (const [url,digest] of Object.entries(manifest.pages)) {
     const flatCategory = categorySlugs.some(slug => url === `${origin}/${slug}/`);
-    if ((!flatCategory && !/^https:\/\/jaford\.com\/(?:|(?:contact|products|services|cases)\/|(?:technologies|products|services|cases)\/[a-z0-9-]+\/)$/.test(url)) || !/^[a-f0-9]{64}$/.test(digest)) throw new Error("Unexpected manifest URL/digest.");
+    if ((!flatCategory && !/^https:\/\/jaford\.com\/(?:|(?:contact|products|services|cases)\/|(?:technologies|products|services|cases|instruments)\/[a-z0-9-]+\/)$/.test(url)) || !/^[a-f0-9]{64}$/.test(digest)) throw new Error("Unexpected manifest URL/digest.");
   }
   return manifest.pages;
 }

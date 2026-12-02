@@ -4,6 +4,7 @@ import { technologies, areaAliases, areasForProduct, areasForService, itemsForAr
 import { publicPath, internalPath } from "./url-paths.js";
 import { contactEmail } from "./contact-presence.js";
 import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
+import { instrumentFromPath } from "./instrument-directory.js";
 
 export const homeDescription = "JAFORD provides materials, consumables and equipment for research teams, and coordinates custom synthesis, processing and development through partner factories and laboratories.";
 const shortDescription = value => {
@@ -23,8 +24,9 @@ export function resolveRoute(raw = "/") {
     const id = path.startsWith(`/${prefix}/`) ? path.slice(prefix.length + 2) : "";
     if (aliases[id]) path = `/${prefix}/${aliases[id]}`;
   }
-  let type = "not-found", item, area, title = "Page not found — JAFORD", description = "This product or service link is not in the current catalog.";
+  let type = "not-found", item, area, group, title = "Page not found — JAFORD", description = "This product or service link is not in the current catalog.";
   let indexable = true;
+  const instrument = instrumentFromPath(path);
   if (path === "/") {
     type = "home"; title = "JAFORD"; description = homeDescription;
   } else if (path === "/contact") {
@@ -41,6 +43,11 @@ export function resolveRoute(raw = "/") {
   } else if (path === "/cases") {
     type = "cases"; title = "Case studies — JAFORD";
     description = "Custom development cases. How research teams work with JAFORD to move ideas into larger-scale trials and validation.";
+  } else if (instrument) {
+    ({item, area, group} = instrument);
+    type = "instrument"; title = `${item.name} — JAFORD`;
+    description = `${item.name} in the JAFORD ${area.name} directory. ${item.models.join(", ")}.`;
+    indexable = isAreaListed(area);
   } else if ((area = technologies.find(t => path === `/technologies/${t.id}`))) {
     type = "technology"; title = `${area.name} — JAFORD`;
     const items = itemsForArea(area);
@@ -62,5 +69,5 @@ export function resolveRoute(raw = "/") {
     indexable = cases.includes(item);
   } else indexable = false;
   if ((type === "technology" && !isAreaListed(area)) || (type === "product" && !isProductListed(item)) || (type === "service" && !isServiceListed(item))) indexable = false;
-  return {path:publicPath(path), params, type, item, area, title, description: shortDescription(description), indexable};
+  return {path:publicPath(path), params, type, item, area, group, title, description: shortDescription(description), indexable};
 }

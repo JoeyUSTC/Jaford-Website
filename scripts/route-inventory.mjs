@@ -3,6 +3,7 @@ import { cases, unnumberedCases, caseAliases } from "../src/cases.js";
 import { resolveRoute } from "../src/routes.js";
 import { technologies, areaAliases } from "../src/technologies.js";
 import { publicPath, movedPaths } from "../src/url-paths.js";
+import { instrumentDirectory } from "../src/instrument-directory.js";
 
 // Publishing needs the full inventory. In the browser, resolve only the requested route.
 const canonicalRoutes = [
@@ -10,6 +11,7 @@ const canonicalRoutes = [
   ...technologies.map(area => `/technologies/${area.id}`),
   ...products.map(product => `/products/${product.id}`),
   ...services.map(service => `/services/${service.id}`),
+  ...instrumentDirectory.map(entry => entry.path),
   ...cases.map(item => `/cases/${item.id}`),
 ].map(publicPath);
 

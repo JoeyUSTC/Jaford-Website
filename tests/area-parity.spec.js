@@ -4,6 +4,10 @@ import {resolveRoute} from '../src/routes.js';
 
 for (const area of listedTechnologies) {
   test(`${area.name}: every homepage selection belongs to its illustrated directory`, async ({page}) => {
+    await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"/>',
+    }));
     await page.goto('/');
     const section = page.locator(`#${area.id}`);
     const featured = await section.locator('.sector-card a').evaluateAll(links => links.map(a => ({
@@ -28,13 +32,6 @@ for (const area of listedTechnologies) {
     for (const selected of featured) {
       // Homepage labels can differ from directory titles, so match the route.
       const url = new URL(selected.href);
-      if (url.hash) {
-        const instrument = page.locator(url.hash);
-        await expect(instrument.getByRole('heading', {name:selected.name,exact:true})).toBeVisible();
-        if (selected.src) await expect(instrument.locator('img')).toHaveJSProperty('src', selected.src);
-        else await expect(instrument.locator('img')).toHaveCount(0);
-        continue;
-      }
       const row = directory.filter({has:page.locator(`a[href="${url.pathname}${url.search}"]`)});
       await expect(row).toHaveCount(1);
       await expect(row.locator('img')).toHaveJSProperty('src', selected.src);
@@ -44,11 +41,6 @@ for (const area of listedTechnologies) {
       await page.goto('/');
       await page.locator(`#${area.id}`).getByRole('link', {name:selected.name,exact:true}).click();
       const url = new URL(selected.href);
-      if (url.hash) {
-        await expect(page).toHaveURL(selected.href);
-        await expect(page.locator(url.hash).getByRole('heading', {name:selected.name,exact:true})).toBeInViewport();
-        continue;
-      }
       const item = resolveRoute(url.pathname).item;
       await expect(page.locator('h1')).toHaveText(item.name);
       const img = page.locator('.detail-page figure img');

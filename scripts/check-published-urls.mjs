@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { movedPaths } from "../src/url-paths.js";
 import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
+import { instrumentDirectory } from "../src/instrument-directory.js";
 
 // Run after Pages deployment, from a runner that can reach the public domain.
 const manifest = JSON.parse(readFileSync(".preview-dist/seo-manifest.json", "utf8"));
@@ -10,7 +11,8 @@ const request = url => fetch(url, {signal:AbortSignal.timeout(20000)});
 const version = await request(`${origin}/version.json?v=${manifest.revision}`);
 assert.equal(version.status, 200, "Published version status");
 assert.equal((await version.json()).revision, manifest.revision, "Published source revision");
-const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths)])];
+const instrumentDetails = instrumentDirectory.map(entry => entry.path);
+const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails])];
 const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]);
 const tabIcons = ["brand/jaford-tab-v2.ico", "brand/jaford-tab-v2.png", "brand/jaford-touch-v2.png"];
 const shareIcon = "brand/jaford-preview-v2.png";
@@ -41,6 +43,11 @@ for (let index = 0; index < paths.length; index += 4) {
     assert.match(html, /<main\b[^>]*>[\s\S]*?<h1\b/, `${url} static content`);
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (path === "/") verifyIconLinks(html, "./", url);
+    if (page.type === "instrument") {
+      assert.ok(html.includes(page.item.name), `${url} instrument name`);
+      for (const model of page.item.models) assert.ok(html.includes(model), `${url} instrument model ${model}`);
+      if (page.indexable) verifyIconLinks(html, "../../", url);
+    }
     if (expectedInstruments.has(path)) {
       const cards = [...html.matchAll(/<article\b[^>]*id="instrument-c\d{2}"[^>]*>([\s\S]*?)<\/article>/g)];
       assert.equal(cards.length, expectedInstruments.get(path), `${url} instrument cards`);

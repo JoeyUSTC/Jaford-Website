@@ -164,3 +164,46 @@ test('approved instrument directory is distinct from unlisted equipment and hist
   await expect(page.locator('select[name=category] option[value=lab-supplies]')).toHaveCount(0);
   await expect(page.locator('.product-module')).toHaveCount(0);
 });
+
+test('instrument photos and card text lead to readable model details', async ({page}) => {
+  await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"/>',
+  }));
+  await page.goto('/');
+  const title = 'Powder X-ray Diffractometer (XRD)';
+  const homeCard = page.locator('#characterization').getByRole('link', {name:title,exact:true});
+  await homeCard.locator('img').click();
+  await expect(page).toHaveURL(/\/instruments\/powder-x-ray-diffractometer\/$/);
+  await expect(page.getByRole('heading', {level:1})).toHaveText(title);
+  await page.reload();
+  await expect(page.locator('.instrument-summary .instrument-models li')).toHaveText(['Rigaku SmartLab SE', 'Rigaku SmartLab']);
+  await expect(page.getByRole('table', {name:'Technical specifications for Rigaku SmartLab SE',exact:true})).toBeVisible();
+  await expect(page.locator('.instrument-functions li').first()).toBeVisible();
+  const photo = page.locator('.instrument-detail-photo img');
+  await expect(photo).toHaveAttribute('loading', 'eager');
+  const photoLayout = await photo.evaluate(img => {
+    const styles = getComputedStyle(img);
+    const retained = img.getBoundingClientRect().width / img.parentElement.getBoundingClientRect().width;
+    return {fit:styles.objectFit, retained};
+  });
+  expect(photoLayout.fit).toBe('contain');
+  expect(photoLayout.retained).toBeGreaterThanOrEqual(0.8);
+  expect(photoLayout.retained).toBeLessThanOrEqual(0.9);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await page.getByRole('navigation', {name:'Breadcrumb'}).getByRole('link', {name:'Characterization'}).click();
+  await expect(page).toHaveURL(/\/characterization\/#instrument-c01$/);
+  const directoryCard = page.locator('#instrument-c01').getByRole('link', {name:title,exact:true});
+  await expect(directoryCard.locator('img')).toHaveAttribute('loading', 'lazy');
+  await directoryCard.focus();
+  await directoryCard.press('Enter');
+  await expect(page.getByRole('heading', {level:1})).toHaveText(title);
+
+  await page.goto('/testing/');
+  await page.locator('#instrument-c24 h3').click();
+  await expect(page).toHaveURL(/\/instruments\/electrochemical-workstation\/$/);
+  await expect(page.locator('.instrument-summary .instrument-models li')).toHaveText('CH Instruments CHI660D');
+  await page.getByRole('navigation', {name:'Breadcrumb'}).getByRole('link', {name:'Testing'}).click();
+  await expect(page).toHaveURL(/\/testing\/#instrument-c24$/);
+});
