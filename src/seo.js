@@ -34,7 +34,7 @@ export function structuredData(page) {
 
 export function seoTags(page) {
   const e = escapeHtml, url = canonicalURL(page), graph = structuredData(page);
-  const previewIcon = `${origin}/apple-touch-icon.png`;
+  const previewIcon = `${origin}/brand/jaford-preview-v2.png`;
   return `<title>${e(page.title)}</title>
 <meta name="description" content="${e(page.description)}">
 <meta name="robots"${page.type === "owner" ? " data-private-insights" : ""} content="${page.indexable ? "index, follow, max-image-preview:large" : page.type === "owner" ? "noindex, nofollow, noarchive" : "noindex, follow"}">

@@ -14,6 +14,14 @@ make_j_icon() {
     -gravity center -background '#f5f1e9' -extent "${edge}x${edge}" \
     -alpha remove -strip -define png:compression-level=9 "$destination"
 }
-make_j_icon 32 jaford-tab-j.png
-make_j_icon 256 ../apple-touch-icon.png
-magick jaford-tab-j.png -define icon:auto-resize=32,16 ../favicon.ico
+make_j_icon 32 jaford-tab-v2.png
+make_j_icon 180 jaford-touch-v2.png
+make_j_icon 256 jaford-preview-v2.png
+magick jaford-tab-v2.png -define icon:auto-resize=32,16 jaford-tab-v2.ico
+
+# Historical pages and browsers may still request these paths.
+cp jaford-tab-v2.ico ../favicon.ico
+cp jaford-preview-v2.png ../apple-touch-icon.png
+cp jaford-tab-v2.png jaford-tab-j.png
+cp jaford-tab-v2.png jaford-favicon.png
+make_j_icon 64 jaford-wordmark-icon.png

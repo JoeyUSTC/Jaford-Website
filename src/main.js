@@ -9,6 +9,11 @@ import { renderPage } from "./render-page.js";
 import { applySEO } from "./seo.js";
 import { siteBase, siteURL, pathFromURL } from "./urls.js";
 
+// Resolve relative build-time icon URLs before History API routing changes the base.
+for (const icon of document.head.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+  icon.setAttribute("href", icon.href);
+}
+
 document.querySelector("#navigation").innerHTML = listedTechnologies
   .map((t) => `<a href="${siteURL(`/technologies/${t.id}`)}">${t.nav}</a>`)
   .join("") + `<a href="${siteURL('/contact')}">Contact Us</a>`;

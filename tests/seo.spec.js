@@ -4,6 +4,15 @@ import {readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, extname} from 'node:path';
 import {listedTechnologies} from '../src/technologies.js';
 
+async function expectSiteIcons(page, base) {
+  const icons = page.locator('head link[rel="icon"], head link[rel="apple-touch-icon"]');
+  await expect.poll(() => icons.evaluateAll(links => links.map(link => link.href))).toEqual([
+    `${base}/brand/jaford-tab-v2.ico`,
+    `${base}/brand/jaford-tab-v2.png`,
+    `${base}/brand/jaford-touch-v2.png`,
+  ]);
+}
+
 test('first load keeps the static content and activates the contact form', async ({page}) => {
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {
@@ -79,10 +88,13 @@ test('clean URLs, legacy links, history and metadata stay in sync',async({page})
   await page.goto('/?utm_source=compat#/products/qms029d?area=battery-materials');
   await expect(page).toHaveURL(/\/products\/electrolyte\/\?utm_source=compat$/);
   await expect(page.locator('h1')).toHaveText('Electrolyte');
+  const base = new URL(page.url()).origin;
+  await expectSiteIcons(page, base);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://jaford.com/products/electrolyte/');
   await page.reload();
   await expect(page.locator('.breadcrumbs')).toContainText('Battery Technology');
   await page.locator('.wordmark').click();
+  await expectSiteIcons(page, base);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content',/^index,/);
   await page.goBack();
   await expect(page.locator('h1')).toHaveText('Electrolyte');
@@ -128,12 +140,16 @@ test('static documents also work beneath the original GitHub Pages mount',async(
   try{
     await page.goto(`${base}/services/custom-3d-printing/`);
     await expect(page.locator('h1')).toHaveText('Custom 3D Printing for R&D');
+    await expectSiteIcons(page, base);
     await expect(page.locator('.wordmark')).toHaveAttribute('href','/Jaford-Website/');
     expect(await page.locator('main img').evaluate(async img=>{await img.decode();return img.naturalWidth;})).toBeGreaterThan(0);
     await page.locator('.wordmark').click();
     await expect(page).toHaveURL(`${base}/`);
     await expect(page.locator('h1')).toHaveText('We Scale Innovation');
+    await expectSiteIcons(page, base);
     await page.locator('#custom-rd .sector-card a').first().click();
+    await expect(page).toHaveURL(`${base}/services/custom-3d-printing/`);
+    await expectSiteIcons(page, base);
     await page.reload();
     await expect(page.locator('.service-story')).toContainText('PLA, PETG');
     await page.goto(`${base}/#/technologies/advanced-materials`);

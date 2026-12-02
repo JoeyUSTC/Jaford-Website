@@ -21,15 +21,17 @@ const approvedExternalImages = new Set(Object.values(instrumentImages).map(image
 test("site icons resolve from homepage and nested pages", () => {
   for (const [route, prefix] of [["/", "./"], ["/characterization", "../"]]) {
     const html = read(route);
-    assert.ok(html.includes(`rel="icon" type="image/x-icon" sizes="16x16 32x32" href="${prefix}favicon.ico"`), route);
-    assert.ok(html.includes(`rel="icon" type="image/png" sizes="32x32" href="${prefix}brand/jaford-tab-j.png"`), route);
-    assert.ok(html.includes(`rel="apple-touch-icon" sizes="256x256" href="${prefix}apple-touch-icon.png"`), route);
-    assert.match(html, /property="og:image" content="https:\/\/jaford\.com\/apple-touch-icon\.png"/);
-    assert.match(html, /name="twitter:image" content="https:\/\/jaford\.com\/apple-touch-icon\.png"/);
+    assert.ok(html.includes(`rel="icon" type="image/x-icon" sizes="16x16 32x32" href="${prefix}brand/jaford-tab-v2.ico"`), route);
+    assert.ok(html.includes(`rel="icon" type="image/png" sizes="32x32" href="${prefix}brand/jaford-tab-v2.png"`), route);
+    assert.ok(html.includes(`rel="apple-touch-icon" sizes="180x180" href="${prefix}brand/jaford-touch-v2.png"`), route);
+    assert.match(html, /property="og:image" content="https:\/\/jaford\.com\/brand\/jaford-preview-v2\.png"/);
+    assert.match(html, /name="twitter:image" content="https:\/\/jaford\.com\/brand\/jaford-preview-v2\.png"/);
   }
-  const png = readFileSync(resolve(output, "apple-touch-icon.png"));
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, 256]);
-  const ico = readFileSync(resolve(output, "favicon.ico"));
+  for (const [path, size] of [["brand/jaford-tab-v2.png", 32], ["brand/jaford-touch-v2.png", 180], ["brand/jaford-preview-v2.png", 256]]) {
+    const png = readFileSync(resolve(output, path));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], path);
+  }
+  const ico = readFileSync(resolve(output, "brand/jaford-tab-v2.ico"));
   assert.equal(ico.readUInt16LE(2), 1);
   assert.equal(ico.readUInt16LE(4), 2);
   const dimensions = [6, 22].map(offset => `${ico[offset]}x${ico[offset + 1]}`).sort();
