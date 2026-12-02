@@ -22,6 +22,7 @@ test('first load keeps the static content and activates the contact form', async
 
 test('public pages have complete content and navigation without JavaScript', async({browser},testInfo)=>{
   const context=await browser.newContext({javaScriptEnabled:false,viewport:testInfo.project.use.viewport,isMobile:testInfo.project.use.isMobile,hasTouch:testInfo.project.use.hasTouch});
+  await context.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.abort());
   const page=await context.newPage();
   for(const [path,title] of [['/','We Scale Innovation'],['/battery-technology/','Battery Technology'],['/services/custom-3d-printing/','Custom 3D Printing for R&D'],['/products/hard-carbon/','Hard Carbon'],['/cases/resin-route-process-scale-up/','Taking a proposed resin route into kilogram-scale synthesis'],['/contact/','Contact Us']]){
     const response=await page.goto(`http://127.0.0.1:4173${path}`);

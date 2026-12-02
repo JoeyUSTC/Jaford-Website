@@ -24,7 +24,8 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
   test.setTimeout(90_000);
   await page.goto('/#/products');
   await expect(page.locator('a[href*="/imperial-reducer"]')).toHaveCount(0);
-  await page.getByRole('link', {name:'Glass Fiber Filter',exact:true}).click();
+  await expect(page.getByRole('link', {name:'Glass Fiber Filter',exact:true})).toHaveCount(0);
+  await page.goto('/products/glass-fiber-filter/');
   await expect(page.locator('h1')).toHaveText('Glass Fiber Filter');
   await expect(page.locator('main')).not.toContainText('1823-047');
   for (const [kind,items] of [['product',[...products,...retiredProducts]],['service',services]]) for(const item of items){

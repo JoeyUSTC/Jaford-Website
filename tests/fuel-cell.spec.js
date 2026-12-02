@@ -3,7 +3,7 @@ import {fuelCellProducts} from '../src/fuel-cell-products.js';
 import {services} from '../src/catalog.js';
 
 test('paused fuel-cell and electrolysis scope is unlisted but original pages remain intact', async ({page}) => {
-  for (const route of ['/', '/custom-rd/', '/testing-characterization/', '/products/', '/services/']) {
+  for (const route of ['/', '/custom-rd/', '/testing/', '/characterization/', '/products/', '/services/']) {
     await page.goto(route);
     await expect(page.locator('#navigation a[href*="fuel-cells-electrolyzers"], #fuel-cells-electrolyzers, .legacy-ranges')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/Fuel cells|Fuel Cells|electrolyzer|Electrocatalysis|Short-stack testing|Full-stack testing|Wind & solar/i);

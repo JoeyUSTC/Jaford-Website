@@ -5,11 +5,13 @@ import { socialIconPaths } from "./social-icons.js";
 import { optionsFor } from "./specifications.js";
 import { cases } from "./cases.js";
 import { artworkSources, productImages } from "./product-images.js";
+import { instrumentImages } from "./instrument-images.js";
 import { categories, products, services } from "./catalog.js";
-import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
+import { isAreaListed, isProductCategoryListed, isProductListed, isServiceListed } from "./visibility.js";
 import {
   areasForProduct,
   areasForService,
+  featuredInstrumentsForArea,
   itemsForArea,
   featuredItemsForArea,
   technologies,
@@ -91,10 +93,46 @@ const header = (eyebrow, title, text) =>
 const legacy = () => !isAreaListed({id: "fuel-cells-electrolyzers"}) ? "" :
   `<aside class="legacy-ranges"><h3>Other JAFORD ranges</h3><p>Existing information on fuel cells, electrolyzers, electrocatalysis and advanced materials remains available.</p>${link(siteURL("/technologies/fuel-cells-electrolyzers"), "Fuel cells, electrolyzers & electrocatalysis")}${link(siteURL("/technologies/functional-materials"), "Advanced materials & synthesis")}</aside>`;
 const areaURL = (id) => siteURL(`/technologies/${id}`);
+const instrumentAnchor = instrument => `instrument-${instrument.id.toLowerCase()}`;
+function instrumentFigure(instrument, cardClass = "") {
+  const image = instrumentImages[instrument.id];
+  if (!image) return "";
+  const figureClass = cardClass ? ` class="${cardClass}"` : "";
+  const external = image.src.startsWith("https://");
+  const src = external ? image.src : `${siteBase}${image.src}`;
+  const externalAttributes = external ? ' referrerpolicy="no-referrer" fetchpriority="low"' : "";
+  const responsive = !external && image.thumbnail
+    ? ` srcset="${siteBase}${image.thumbnail} 320w, ${siteBase}${image.src} 720w" sizes="auto, 220px" width="720" height="720"`
+    : "";
+  return `<figure${figureClass}><div class="product-artwork artwork-single"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="lazy" decoding="async"${externalAttributes}></div></figure>`;
+}
+const instrumentModels = instrument =>
+  `<ul class="instrument-models">${instrument.models.map(model => `<li>${e(model)}</li>`).join("")}</ul>`;
+function instrumentDirectory(groups = []) {
+  return groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
+    <article class="catalog-row product-module instrument-card" id="${instrumentAnchor(instrument)}" tabindex="-1">
+      ${instrumentFigure(instrument, "module-figure")}
+      <div class="module-content">
+        <h3>${e(instrument.name)}</h3>
+        ${instrumentModels(instrument)}
+      </div>
+    </article>`).join("")}</div></section>`).join("");
+}
 // Family entries describe established ranges, not newly invented model specifications.
 const serviceBadge = badge => badge ? `<span class="service-badge"><svg class="service-flame" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.5 2c.8 3.7-.7 5.4-2.4 7.1-.8-1-1.2-2-1.2-3.2C6.3 9.2 4 12.4 4 15.7 4 20.3 7.6 23 12 23s8-2.8 8-7.3C20 10.4 16.7 6.2 13.5 2Z"/><path class="flame-core" d="M12.4 11.4c.4 2.5-2.9 4.2-2.9 6.4a2.6 2.6 0 0 0 5.2 0c0-2.3-1.3-4.3-2.3-6.4Z"/></svg>${e(badge)}</span>` : "";
-const homeCard = (name, href, imageId, badge = "") => `<article class="sector-card"><a href="${e(href)}" aria-label="${e(name)}"><figure>${productArtwork({ id: imageId })}</figure><div class="card-title"><h3>${e(name)}</h3>${serviceBadge(badge)}</div></a></article>`;
-const homeSector = (id, title, cards) => `<section class="section container home-sector" id="${id}"><div class="sector-heading"><h2>${title}</h2>${link(areaURL(id), "Browse all")}</div><div class="sector-grid">${cards.map(card => homeCard(...card)).join("")}</div></section>`;
+const homeCard = (name, href, figure, badge = "", models = "") => `<article class="sector-card${figure ? "" : " text-only-card"}"><a href="${e(href)}" aria-label="${e(name)}">${figure}<div class="card-title"><h3>${e(name)}</h3>${serviceBadge(badge)}${models}</div></a></article>`;
+function homeSector(area) {
+  const cards = featuredItemsForArea(area).map(({kind, item}) => {
+    const href = kind === "product" ? productURL(item.id, area.id) : serviceURL(item.id, area.id);
+    const imageId = item.image || (kind === "product" ? item.id : serviceArtwork[item.id]);
+    return homeCard(area.homeLabels?.[item.id] || item.name, href, `<figure>${productArtwork({id: imageId})}</figure>`, item.badge);
+  });
+  const href = areaURL(area.id);
+  for (const instrument of featuredInstrumentsForArea(area)) {
+    cards.push(homeCard(instrument.name, `${href}#${instrumentAnchor(instrument)}`, instrumentFigure(instrument), "", instrumentModels(instrument)));
+  }
+  return `<section class="section container home-sector" id="${area.id}"><div class="sector-heading"><h2>${area.name}</h2>${link(href, "Browse all")}</div>${cards.length ? `<div class="sector-grid">${cards.join("")}</div>` : ""}</section>`;
+}
 const caseSummary = (item) => `<article class="case-summary"><h3><a href="${siteURL(`/cases/${item.id}`)}">${e(item.title)}</a></h3>${item.projectCode ? `<p class="project-code">${e(item.projectCode)}</p>` : ""}<p class="case-excerpt">${e(item.summary)}</p></article>`;
 const caseSummaries = () => cases.map(caseSummary).join("");
 const homeCases = (items = cases, area = null) => `<section class="section container home-cases${area ? " area-cases" : ""}" id="project-cases" aria-labelledby="project-cases-title"><div class="sector-heading"><h2 id="project-cases-title">Innovation in Practice</h2>${area ? "" : link(siteURL("/cases"), "View all cases")}</div><div id="case-track" class="home-case-track" tabindex="0" role="region" aria-label="${area ? e(area.name) : "Custom development"} case studies">${items.map(caseSummary).join("")}</div><div class="case-scroll-controls"><button type="button" class="case-scroll" data-case-scroll="-1" aria-controls="case-track" aria-label="Previous cases">Previous</button><button type="button" class="case-scroll" data-case-scroll="1" aria-controls="case-track" aria-label="Next cases">Next</button></div></section>`;
@@ -112,17 +150,20 @@ export function contactPage() {
 export function home() {
   return `<section class="container scale-intro" aria-labelledby="scale-title"><h1 id="scale-title" tabindex="-1">We Scale Innovation</h1><div class="impact-preview"><dl class="impact-stats"><div class="region-stat"><dt><button type="button" id="regions-trigger" class="region-trigger" aria-expanded="false" aria-controls="regions-popup"><span>Countries & regions</span><svg class="region-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m2 4 4 4 4-4"/></svg></button><div id="regions-popup" class="regions-popup" role="region" aria-labelledby="regions-trigger" hidden><ul>${enquiryRegions.map(region => `<li><span>${e(region.name)}</span></li>`).join("")}</ul></div></dt><dd data-count-target="9">9</dd></div><div><dt>Research teams</dt><dd data-count-target="20">20</dd></div><div><dt>Projects delivered</dt><dd data-count-target="88">88</dd></div></dl></div></section>
   ${homeCases()}
-  ${listedTechnologies.map(area => homeSector(area.id, area.name, featuredItemsForArea(area).map(({kind, item}) => [area.homeLabels?.[item.id] || item.name, kind === "product" ? productURL(item.id, area.id) : serviceURL(item.id, area.id), kind === "product" ? item.image || item.id : item.image || serviceArtwork[item.id], item.badge || ""]))).join("")}
+  ${listedTechnologies.map(homeSector).join("")}
   ${contactForm()}${socialPresence()}`;
 }
 export function technologyDetail(area) {
   const items = itemsForArea(area);
   const areaCases = area.casePrefix ? cases.filter(item => item.projectCode?.startsWith(area.casePrefix)) : [];
-  return `${header("", area.name, area.hideDescription ? "" : area.description)}${areaCases.length ? homeCases(areaCases, area) : ""}<section class="container catalog-section" aria-label="Materials, equipment and development support">${area.links.length ? `<div class="area-range"><h2>Materials & capabilities</h2>${area.links.map((item) => `<a class="text-link" href="${item.url}">${item.name}</a>`).join("")}</div>` : ""}${items.products.length ? `<div class="product-grid" aria-label="Products">${items.products.map((p) => productModule(p, productURL(p.id, area.id))).join("")}</div>` : ""}${items.services.length ? `<div class="area-services">${area.id === "testing-characterization" ? "" : `<h2 class="area-services-heading">Development capabilities</h2>`}<div class="product-grid">${items.services.map((s) => servicePreview(s, area.id)).join("")}</div></div>` : ""}</section>`;
+  const intro = header("", area.name, area.hideDescription ? "" : area.description);
+  const instrumentCards = instrumentDirectory(area.instrumentGroups);
+  if (!items.products.length && !items.services.length && !area.links.length && !instrumentCards) return intro;
+  return `${intro}${areaCases.length ? homeCases(areaCases, area) : ""}<section class="container catalog-section" aria-label="Materials, equipment and development support">${area.links.length ? `<div class="area-range"><h2>Materials & capabilities</h2>${area.links.map((item) => `<a class="text-link" href="${item.url}">${item.name}</a>`).join("")}</div>` : ""}${items.products.length ? `<div class="product-grid" aria-label="Products">${items.products.map((p) => productModule(p, productURL(p.id, area.id))).join("")}</div>` : ""}${items.services.length ? `<div class="area-services">${area.id === "testing" ? "" : `<h2 class="area-services-heading">Development capabilities</h2>`}<div class="product-grid">${items.services.map((s) => servicePreview(s, area.id)).join("")}</div></div>` : ""}${instrumentCards}</section>`;
 }
 export function productCatalog(params) {
   const listedProducts = products.filter(isProductListed);
-  const listedCategories = categories.filter(isAreaListed);
+  const listedCategories = categories.filter(category => isProductCategoryListed(category.id));
   const selected = listedCategories.some((c) => c.id === params.get("category"))
     ? params.get("category")
     : "";
@@ -145,7 +186,7 @@ export function productCatalog(params) {
       ),
   );
   const categoryNav = `<aside class="catalog-sidebar"><h2>Product categories</h2><nav aria-label="Product categories"><a href="${siteURL(`/products${query ? `?q=${encodeURIComponent(query)}` : ""}`)}" ${!selected ? 'aria-current="page"' : ""}>All products <span>${listedProducts.length}</span></a>${listedCategories.map(c=>`<a href="${e(siteURL(`/products?${new URLSearchParams({category:c.id,...(query?{q:query}:{})})}`))}" ${selected===c.id?'aria-current="page"':""}>${e(c.name)} <span>${listedProducts.filter(p=>p.category===c.id).length}</span></a>`).join("")}</nav><p>Model specifications and availability are confirmed with your quotation.</p></aside>`;
-  return `${header("Product index", "All products", "Browse materials, consumables and equipment by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map((p) => productModule(p, detailURL(p.id))).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div>${legacy()}</section>${contact()}`;
+  return `${header("Product index", "All products", "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map((p) => productModule(p, detailURL(p.id))).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div>${legacy()}</section>${contact()}`;
 }
 const hardCarbonProfiles = () => `<section class="hard-carbon-options" aria-labelledby="hard-carbon-options-title">
   <h2 id="hard-carbon-options-title">Hard Carbon Options</h2>

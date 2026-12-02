@@ -1031,7 +1031,8 @@ h1[tabindex="-1"]:focus,
   flex: 1;
   padding: 20px;
 }
-.product-module h2 {
+.product-module h2,
+.instrument-card h3 {
   font-size: 18px;
   line-height: 1.45;
   margin: 4px 0 12px;
@@ -1309,6 +1310,11 @@ h1[tabindex="-1"]:focus,
 .capability-title { margin-bottom: 8px; }
 .capability-title h2, .sector-card h3 { display: inline; }
 .sector-card h3 { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 500; }
+.text-only-card a { height: 100%; padding: 12px; border: 1px solid var(--line); background: var(--surface); }
+.text-only-card .card-title { margin: 0; }
+.area-services + .instrument-group, .instrument-group + .instrument-group { margin-top: 36px; }
+.instrument-models { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.sector-card .instrument-models { margin-top: 4px; font-size: 12px; }
 .sector-card a:hover h3 { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .home-contact { display: flex; justify-content: space-between; align-items: center; gap: 28px; padding-block: 48px; }
 .home-contact .contact-actions { margin: 0; }

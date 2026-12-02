@@ -33,7 +33,7 @@ export function resolveRoute(raw = "/") {
     type = "owner"; title = "Website insights — JAFORD"; description = "Private website insights."; indexable = false;
   } else if (path === "/products") {
     type = "products"; title = "Products — JAFORD";
-    description = "Browse materials, consumables and equipment by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.";
+    description = "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.";
     indexable = !params.get("q") && !params.get("category");
   } else if (path === "/services") {
     type = "services"; title = "Custom R&D & Services — JAFORD";
@@ -44,7 +44,10 @@ export function resolveRoute(raw = "/") {
   } else if ((area = technologies.find(t => path === `/technologies/${t.id}`))) {
     type = "technology"; title = `${area.name} — JAFORD`;
     const items = itemsForArea(area);
-    description = area.hideDescription ? `${area.name}: ${[...items.products, ...items.services].map(item => item.name).join(", ")}.` : area.description;
+    const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);
+    const offerings = [...items.products, ...items.services, ...instruments];
+    description = area.hideDescription && offerings.length ? `${area.name}: ${offerings.map(item => item.name).join(", ")}.` : area.description;
+    indexable = Boolean(offerings.length || area.links.length);
   } else if ((item = [...products, ...retiredProducts].find(p => path === `/products/${p.id}`))) {
     type = "product"; title = `${item.name} — JAFORD`; description = item.description;
     area = areasForProduct(item.id).find(t => t.id === params.get("area")) || areasForProduct(item.id)[0] || technologies.find(t => t.id === "equipment-supplies");

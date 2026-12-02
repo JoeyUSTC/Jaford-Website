@@ -5,10 +5,15 @@ test("homepage presents readable product information without errors or overflow"
 }, testInfo) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // Exercise image layout without depending on third-party uptime or access.
+  await page.route("https://cec.ustc.edu.cn/_upload/article/images/**", route => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+  }));
   await page.goto("/");
   await expect(page).toHaveTitle("JAFORD");
   await expect(page.locator("main > section")).toHaveCount(9);
-  await expect(page.locator(".sector-card")).toHaveCount(30);
+  await expect(page.locator(".sector-card")).toHaveCount(28);
   await expect(page.locator("h1")).toHaveText("We Scale Innovation");
   await expect(page.locator(".impact-stats dd")).toHaveText(["9", "20", "88"]);
   await expect(page.locator("#impact-preview-note")).toHaveCount(0);
@@ -16,28 +21,47 @@ test("homepage presents readable product information without errors or overflow"
   expect(await page.locator(".brand-logo img").evaluate(async (img) => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   await expect(page.locator(".home-sector .sector-description, .sector-card-description")).toHaveCount(0);
   await expect(page.locator("#functional-materials")).toContainText("MOFs");
-  await expect(page.locator("#equipment-supplies .sector-card h3").first()).toHaveText("Electrochemical Workstation");
-  await expect(page.locator("#testing-characterization .sector-card h3")).toHaveText(["SEM & TEM", "Li-ion & solid-state batteries", "Pouch cell testing", "Spectroscopy: XPS, FTIR, Raman & NMR", "X-ray diffraction (XRD)", "Surface area & porosity"]);
-  await expect(page.locator("#testing-characterization")).not.toContainText("Wind & solar direct-coupling tests");
+  await expect(page.locator("#equipment-supplies, #testing-characterization")).toHaveCount(0);
+  await expect(page.locator("#testing .sector-card h3")).toHaveText(["Li-ion & solid-state batteries", "Pouch cell testing", "Battery testing", "Electrochemical Workstation"]);
+  await expect(page.locator("#characterization h2")).toHaveText("Characterization");
+  await expect(page.locator("#characterization .sector-card")).toHaveCount(6);
+  await expect(page.locator("#testing .sector-card .instrument-models")).toHaveText("CH Instruments CHI660D");
+  await expect(page.locator("#characterization .sector-card .instrument-models")).toHaveCount(6);
+  const pictureFrames = await page.locator(".home-sector .product-artwork").evaluateAll(frames =>
+    frames.map(frame => {
+      const { width, height } = frame.getBoundingClientRect();
+      return Math.abs(width - height);
+    })
+  );
+  expect(pictureFrames.length).toBeGreaterThan(0);
+  expect(Math.max(...pictureFrames)).toBeLessThan(1);
   await expect(page.locator("#completed-projects")).toHaveCount(0);
   await expect(page.locator("#home-contact-form")).toHaveCount(1);
   await expect(page.locator(".home-hero a, .home-hero button")).toHaveCount(0);
   for (const sector of await page.locator(".home-sector").all()) {
-    await expect(sector.locator(".sector-card")).toHaveCount(6);
-    if (page.viewportSize().width >= 1280) {
+    const id = await sector.getAttribute("id");
+    const count = id === "testing" ? 4 : 6;
+    await expect(sector.locator(".sector-card")).toHaveCount(count);
+    if (count && page.viewportSize().width >= 1280) {
       const tops = await sector.locator("figure").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
-      expect(new Set(tops).size).toBe(1);
+      expect(new Set(tops).size).toBeLessThanOrEqual(1);
     }
   }
   for (const product of await page.locator(".sector-card").all()) {
-    await product.locator("img").scrollIntoViewIfNeeded();
-    expect(await product.locator("img").evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
+    const image = product.locator("img");
+    if (await image.count()) {
+      await image.scrollIntoViewIfNeeded();
+      expect(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
+      expect(await product.locator(".product-artwork").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 241, 233)");
+    } else {
+      await expect(product).toHaveClass(/\btext-only-card\b/);
+    }
     await expect(product.getByRole("heading", { level: 3 })).toBeVisible();
-    expect(await product.locator(".product-artwork").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 241, 233)");
   }
   // Count each shared atlas once, just as the browser cache does. Keep a
   // payload budget so replacement artwork cannot silently restore the slow page.
-  const imageURLs = await page.locator("img").evaluateAll(imgs => [...new Set(imgs.map(img => img.src))]);
+  const imageURLs = await page.locator("img").evaluateAll(imgs => [...new Set(imgs.map(img => img.src))]
+    .filter(src => new URL(src).origin === location.origin));
   const imageSizes = await Promise.all(imageURLs.map(async url => {
     const response = await page.request.get(url);
     expect(response.ok()).toBeTruthy();
@@ -83,7 +107,7 @@ test("technology navigation groups products and related services", async ({
     );
   expect(links.map(item => item.name)).toEqual([
     "Custom R&D", "Battery Technology",
-    "Functional Materials", "Testing & Characterization", "Equipment & Supplies", "Contact Us",
+    "Functional Materials", "Testing", "Characterization", "Contact Us",
   ]);
   await expect(page.locator("main > section").nth(2)).toHaveAttribute("id", "custom-rd");
   for (const item of links.filter(item => item.name !== "Contact Us")) {
@@ -192,10 +216,9 @@ test("navigation reaches services and mobile menu closes", async ({ page }) => {
   await expect(page).toHaveURL(/\/custom-rd\/$/);
   await expect(page.locator("h1")).toHaveText("Custom R&D");
   await expect(page.getByText("Technology area", {exact:true})).toHaveCount(0);
-  await expect(page.locator(".capability-card")).toHaveCount(11);
+  await expect(page.locator(".capability-card")).toHaveCount(10);
   await expect(page.locator(".capability-card").first()).toContainText("Custom 3D Printing for R&D");
-  await expect(page.locator(".capability-card").last()).toContainText("Material characterization");
-  await expect(page.locator(".capability-card").last()).toContainText("XPS");
+  await expect(page.locator(".capability-card").last()).toContainText("Battery testing");
   for (const img of await page.locator(".capability-card img").all()) {
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);

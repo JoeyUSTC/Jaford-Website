@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {listedTechnologies, itemsForArea, featuredItemsForArea} from '../src/technologies.js';
+import {listedTechnologies, itemsForArea, featuredInstrumentsForArea, featuredItemsForArea} from '../src/technologies.js';
 import {resolveRoute} from '../src/routes.js';
 
 for (const area of listedTechnologies) {
@@ -7,16 +7,17 @@ for (const area of listedTechnologies) {
     await page.goto('/');
     const section = page.locator(`#${area.id}`);
     const featured = await section.locator('.sector-card a').evaluateAll(links => links.map(a => ({
-      href:a.href, name:a.getAttribute('aria-label'), src:a.querySelector('img').src,
-      artwork:a.querySelector('.product-artwork').getAttribute('style'),
+      href:a.href, name:a.getAttribute('aria-label'), src:a.querySelector('img')?.src,
+      artwork:a.querySelector('.product-artwork')?.getAttribute('style'),
     })));
-    expect(featured).toHaveLength(featuredItemsForArea(area).length);
-    expect(new Set(featured.map(item=>item.href)).size).toBe(featuredItemsForArea(area).length);
+    expect(featured).toHaveLength(featuredItemsForArea(area).length + featuredInstrumentsForArea(area).length);
+    expect(new Set(featured.map(item=>item.href)).size).toBe(featured.length);
     await section.getByRole('link', {name:'Browse all',exact:true}).click();
     await expect(page.locator('h1')).toHaveText(area.name);
     const directory = page.locator('.product-module');
     const items = itemsForArea(area);
-    const total = items.products.length + items.services.length;
+    const instrumentCount = (area.instrumentGroups || []).reduce((sum, group) => sum + group.instruments.length, 0);
+    const total = items.products.length + items.services.length + instrumentCount;
     expect(total).toBeGreaterThanOrEqual(featured.length);
     await expect(directory).toHaveCount(total);
     if (area.id === 'functional-materials') {
@@ -27,6 +28,13 @@ for (const area of listedTechnologies) {
     for (const selected of featured) {
       // Homepage labels can differ from directory titles, so match the route.
       const url = new URL(selected.href);
+      if (url.hash) {
+        const instrument = page.locator(url.hash);
+        await expect(instrument.getByRole('heading', {name:selected.name,exact:true})).toBeVisible();
+        if (selected.src) await expect(instrument.locator('img')).toHaveJSProperty('src', selected.src);
+        else await expect(instrument.locator('img')).toHaveCount(0);
+        continue;
+      }
       const row = directory.filter({has:page.locator(`a[href="${url.pathname}${url.search}"]`)});
       await expect(row).toHaveCount(1);
       await expect(row.locator('img')).toHaveJSProperty('src', selected.src);
@@ -35,7 +43,13 @@ for (const area of listedTechnologies) {
     for (const selected of featured) {
       await page.goto('/');
       await page.locator(`#${area.id}`).getByRole('link', {name:selected.name,exact:true}).click();
-      const item = resolveRoute(new URL(selected.href).pathname).item;
+      const url = new URL(selected.href);
+      if (url.hash) {
+        await expect(page).toHaveURL(selected.href);
+        await expect(page.locator(url.hash).getByRole('heading', {name:selected.name,exact:true})).toBeInViewport();
+        continue;
+      }
+      const item = resolveRoute(url.pathname).item;
       await expect(page.locator('h1')).toHaveText(item.name);
       const img = page.locator('.detail-page figure img');
       await expect(img).toHaveJSProperty('src', selected.src);

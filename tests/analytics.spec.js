@@ -1,13 +1,22 @@
 import {test, expect} from '@playwright/test';
 import {dashboardHTML, dashboardScript} from '../analytics/dashboard.js';
 import {analyticsURL} from '../src/analytics.js';
+import {instrumentImages} from '../src/instrument-images.js';
 
 test('owner insights is unlisted and never embeds private records in GitHub Pages',async({page})=>{
   const external=[];
+  const instrumentPhotos=new Set(Object.values(instrumentImages).map(photo=>photo.src));
   const collector=analyticsURL(process.env.VITE_ANALYTICS_COLLECT_URL,'/collect');
   const admin=analyticsURL(process.env.VITE_ANALYTICS_ADMIN_URL,'/admin');
   if(collector)await page.route(collector,route=>route.fulfill({status:204}));
-  page.on('request',request=>{if(new URL(request.url()).origin!=='http://127.0.0.1:4173'&&request.url()!==collector)external.push(request.url());});
+  await page.route('https://cec.ustc.edu.cn/_upload/article/images/**',route=>route.abort());
+  page.on('request',request=>{
+    const url=request.url();
+    if(new URL(url).origin==='http://127.0.0.1:4173'||url===collector) return;
+    // A reviewed display image is independent of the analytics collector.
+    if(request.method()==='GET'&&request.resourceType()==='image'&&instrumentPhotos.has(url)) return;
+    external.push(url);
+  });
   await page.goto('/');
   await expect(page.locator('a[href*="owner-insights"]')).toHaveCount(0);
   await page.goto('/#/owner-insights');

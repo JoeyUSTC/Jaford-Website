@@ -1,18 +1,21 @@
-import { functionalCapabilities, testingCapabilities } from "./specialist-capabilities.js";
+import { functionalCapabilities } from "./specialist-capabilities.js";
 import { fuelCellProducts } from "./fuel-cell-products.js";
 import { products, services } from "./catalog.js";
-import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
+import { characterizationServiceIds, isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
+import { characterizationInstrumentGroups, testingInstrumentGroups } from "./instruments.js";
 
 const functionalMaterialIds = [
   ...functionalCapabilities.slice(0, 4).map(item => item.id),
   "functional-materials-development", "advanced-membrane-development",
 ];
+const featuredTestingIds = ["li-ion-solid-state-testing", "pouch-cell-testing", "battery-testing"];
 
 export const areaAliases = {
   "battery-materials": "battery-technology",
   "battery-cells": "battery-technology",
   electrocatalysis: "fuel-cells-electrolyzers",
   "advanced-materials": "functional-materials",
+  "testing-characterization": "testing",
   "lab-equipment": "equipment-supplies",
 };
 export const technologies = [
@@ -25,7 +28,7 @@ export const technologies = [
       "custom-3d-printing", "polymer-resin-synthesis", "synthesis-scale-up",
       "functional-materials-development", "carbonization-activation", "sintering-heat-treatment",
       "electrode-processing", "pouch-cell-customization", "research-procurement",
-      "battery-testing", "stack-testing", "renewable-coupled-testing", "material-characterization",
+      "battery-testing", "stack-testing", "renewable-coupled-testing",
     ], links: [],
   },
   {
@@ -53,11 +56,21 @@ export const technologies = [
   },
   {
     hideDescription: true,
-    id: "testing-characterization", nav: "Testing & Characterization", name: "Testing & Characterization",
-    description: "Battery testing, comparative validation and project-specific material characterization coordinated through partner laboratories.",
-    featuredIds: testingCapabilities.filter(isServiceListed).slice(0, 6).map(s => s.id),
-    homeDescription: "Testing coordinated with partner facilities; sample requirements, methods and operating conditions are agreed per project.",
-    productIds: [], serviceIds: [...testingCapabilities.slice(0, 5).map(s => s.id), "renewable-coupled-testing", ...testingCapabilities.slice(5).map(s => s.id)], links: [],
+    id: "testing", nav: "Testing", name: "Testing",
+    description: "Battery testing and comparative validation coordinated through partner laboratories.",
+    featuredIds: featuredTestingIds,
+    featuredInstrumentIds: ["C24"], instrumentGroups: testingInstrumentGroups,
+    productIds: [],
+    serviceIds: [...featuredTestingIds, "short-stack-testing", "full-stack-testing", "renewable-coupled-testing"],
+    links: [],
+  },
+  {
+    hideDescription: true,
+    id: "characterization", nav: "Characterization", name: "Characterization",
+    description: "JAFORD characterization directory.",
+    featuredIds: [],
+    featuredInstrumentIds: ["C01", "C02", "C04", "C13", "C14", "C22"], instrumentGroups: characterizationInstrumentGroups,
+    productIds: [], serviceIds: characterizationServiceIds, links: [],
   },
   {
     hideDescription: true,
@@ -75,6 +88,10 @@ export const itemsForArea = area => ({
   products: area.productIds.map(id => products.find(p => p.id === id)).filter(item => !isAreaListed(area) || isProductListed(item)),
   services: area.serviceIds.map(id => services.find(s => s.id === id)).filter(item => !isAreaListed(area) || isServiceListed(item)),
 });
+export const featuredInstrumentsForArea = area => {
+  const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);
+  return (area.featuredInstrumentIds || []).map(id => instruments.find(item => item.id === id));
+};
 
 // Homepage selections are always drawn from the category's full directory.
 export const featuredItemsForArea = area => area.featuredIds.map(id => {

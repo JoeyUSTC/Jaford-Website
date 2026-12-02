@@ -7,13 +7,33 @@ import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
 import { canonicalURL } from "../src/seo.js";
 import { categorySlugs, movedPaths } from "../src/url-paths.js";
-import { isAreaListed } from "../src/visibility.js";
+import { characterizationServiceIds, isAreaListed } from "../src/visibility.js";
+import { products } from "../src/catalog.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
+import { instrumentImages } from "../src/instrument-images.js";
 
 const output = resolve(process.env.SEO_BUILD_DIR || "dist");
 const read = route => readFileSync(resolve(output, route.slice(1), "index.html"),"utf8");
+const approvedExternalImages = new Set(Object.values(instrumentImages).map(image => image.src).filter(src => src.startsWith("https://")));
+
+function checkExternalInstrumentImages(html, route) {
+  const withoutImages = html.replace(/<img\b[^>]*>/g, tag => {
+    if (!tag.includes("ustc.edu.cn")) return tag;
+    const src = tag.match(/\bsrc="([^"]+)"/)?.[1];
+    assert.ok(approvedExternalImages.has(src), `${route}: unapproved instrument photo ${src}`);
+    assert.match(src, /^https:\/\/cec\.ustc\.edu\.cn\/_upload\/article\/images\/[a-f0-9/-]+\.(?:jpg|png)$/);
+    assert.match(tag, /\bloading="lazy"/);
+    assert.match(tag, /\bdecoding="async"/);
+    assert.match(tag, /\breferrerpolicy="no-referrer"/);
+    assert.match(tag, /\bfetchpriority="low"/);
+    assert.doesNotMatch(tag, /\bsrcset=/);
+    return "";
+  });
+  assert.doesNotMatch(withoutImages, /ustc\.edu\.cn/i, `${route}: USTC host appears outside reviewed photo sources`);
+}
+
 test("every sitemap URL has static original content, one canonical and valid local assets/links", () => {
   const sitemap = readFileSync(resolve(output,"sitemap.xml"),"utf8");
   const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
@@ -30,6 +50,12 @@ test("every sitemap URL has static original content, one canonical and valid loc
   assert.match(readFileSync(resolve(output,"indexnow-key.txt"),"utf8").trim(),/^[a-f0-9]{32}$/);
   for (const route of publicRoutes) {
     const page = resolveRoute(route), html = read(route);
+    assert.match(html, /<html lang="en">/i, route);
+    const decoded = html.replace(/&#(?:x([a-f\d]+)|(\d+));/gi, (entity, hex, dec) => {
+      const point = hex ? Number.parseInt(hex, 16) : Number(dec);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : entity;
+    });
+    assert.doesNotMatch(decoded, /\p{Script=Han}/u, `English HTML: ${route}`);
     assert.equal((html.match(/rel="canonical"/g)||[]).length, 1, route);
     assert.ok(html.includes(`rel="canonical" href="${canonicalURL(page)}"`), route);
     assert.match(html, /name="robots" content="index, follow/);
@@ -38,6 +64,7 @@ test("every sitemap URL has static original content, one canonical and valid loc
     const text = value => value.replace(/<[^>]*>/g, "").replace(/\s+/g," ").trim();
     assert.equal(text(content), text(renderPage(page)), `Original visible content: ${route}`);
     assert.ok(!html.includes('href="#/'), `Crawlable links: ${route}`);
+    checkExternalInstrumentImages(html, route);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(graph["@graph"].some(node=>node["@type"]==="WebSite"));
     assert.ok(!/aggregateRating|reviewCount|priceCurrency|sameAs/.test(JSON.stringify(graph)));
@@ -109,8 +136,9 @@ test("moved URLs retain identity, content, parameters and static redirects",()=>
 });
 
 test("paused business stays out of public discovery while its static details remain", () => {
-  const paused = new Set(["/fuel-cells-electrolyzers", ...fuelCellProducts.map(item => "/products/" + item.id),
-    ...["stack-testing", "short-stack-testing", "full-stack-testing", "renewable-coupled-testing"].map(id => "/services/" + id)]);
+  const paused = new Set(["/fuel-cells-electrolyzers", "/equipment-supplies",
+    ...[...fuelCellProducts, ...products.filter(item => item.category === "lab-supplies")].map(item => resolveRoute("/products/" + item.id).path),
+    ...["stack-testing", "short-stack-testing", "full-stack-testing", "renewable-coupled-testing", ...characterizationServiceIds].map(id => "/services/" + id)]);
   for (const path of paused) {
     assert.equal(resolveRoute(path).indexable, false, path);
     assert.ok(!publicRoutes.includes(path), path);
@@ -124,6 +152,25 @@ test("paused business stays out of public discovery while its static details rem
       const target = new URL(match[1].replace(/&amp;/g, "&"), base);
       if (target.origin !== base.origin) continue;
       assert.ok(!paused.has(resolveRoute(target.pathname).path), `${route}: paused link ${target.pathname}`);
+    }
+  }
+});
+test("the 28 approved English instrument cards stay within their two directories", () => {
+  const cards = path => [...read(path).matchAll(/id="instrument-(c\d{2})"/g)].map(match => match[1]);
+  const characterization = cards("/characterization");
+  const testing = cards("/testing");
+  assert.equal(characterization.length, 27);
+  assert.deepEqual(testing, ["c24"]);
+  assert.deepEqual([...characterization, ...testing].sort(), Array.from({length:28}, (_, index) => `c${String(index + 1).padStart(2,"0")}`));
+  for (const route of ["/testing", "/characterization"]) {
+    const content = read(route).match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.doesNotMatch(content, /[\u3400-\u9fff]|product-placeholder\.svg/i);
+    assert.match(read(route), /name="robots" content="index, follow/);
+    for (const [, id, card] of content.matchAll(/<article\b[^>]*id="instrument-(c\d{2})"[^>]*>([\s\S]*?)<\/article>/g)) {
+      const src = card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+      const approved = instrumentImages[id.toUpperCase()].src;
+      const expected = new URL(approved, "https://jaford.com/").href;
+      assert.equal(new URL(src, `https://jaford.com${route}/`).href, expected, `${route}: instrument ${id}`);
     }
   }
 });

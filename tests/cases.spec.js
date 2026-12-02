@@ -125,11 +125,37 @@ for (const [area, prefix, directorySelector] of [
   });
 }
 
-test('testing and equipment categories start directly with their offerings', async ({page}) => {
+test('testing has a dedicated directory and the historical category URL still works', async ({page}) => {
   await page.goto('/#/technologies/testing-characterization');
-  await expect(page.locator('.hero-description, .area-services-heading, #case-track')).toHaveCount(0);
-  await expect(page.locator('.capability-card')).toHaveCount(7);
-  await page.goto('/#/technologies/equipment-supplies');
-  await expect(page.locator('.hero-description, #case-track')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/testing\/$/);
+  await expect(page.locator('h1')).toHaveText('Testing');
+  await expect(page.locator('.hero-description, .area-services .area-services-heading, #case-track')).toHaveCount(0);
+  await expect(page.locator('.capability-card h2')).toHaveText(['Li-ion & solid-state batteries', 'Pouch cell testing', 'Battery testing']);
+  await expect(page.locator('#instrument-c24')).toContainText('CH Instruments CHI660D');
+  await page.goto('/testing-characterization/?utm_source=old');
+  await expect(page).toHaveURL(/\/testing\/\?utm_source=old$/);
+  await expect(page.locator('h1')).toHaveText('Testing');
+});
+
+test('approved instrument directory is distinct from unlisted equipment and historical services', async ({page}) => {
+  await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.abort());
+  await page.goto('/characterization/');
+  await expect(page.locator('h1')).toHaveText('Characterization');
+  await expect(page.locator('.instrument-card')).toHaveCount(27);
+  await expect(page.locator('#instrument-c24')).toHaveCount(0);
+  await expect(page.locator('#instrument-c01 .instrument-models li')).toHaveText(['Rigaku SmartLab SE', 'Rigaku SmartLab']);
+  await expect(page.locator('#instrument-c01 h3')).toBeVisible();
+  await expect(page.locator('#instrument-c18 .instrument-models li')).toHaveText('Shimadzu DTG-60H');
+  await expect(page.locator('#instrument-c26 .instrument-models li')).toHaveText('SPECS');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^index,/);
+  await page.goto('/equipment-supplies/');
+  await expect(page.locator('h1')).toHaveText('Equipment & Supplies');
   await expect(page.locator('.product-module')).toHaveCount(10);
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
+  await page.goto('/services/sem-tem-characterization/');
+  await expect(page.locator('h1')).toHaveText('SEM & TEM');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
+  await page.goto('/products/?category=lab-supplies&q=Electrochemical+Workstation');
+  await expect(page.locator('select[name=category] option[value=lab-supplies]')).toHaveCount(0);
+  await expect(page.locator('.product-module')).toHaveCount(0);
 });
