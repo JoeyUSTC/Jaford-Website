@@ -30,7 +30,7 @@ test('public pages have complete content and navigation without JavaScript', asy
     await expect(page.locator('h1')).toHaveText(title);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',`https://jaford.com${path}`);
     await expect(page.locator('meta[name=robots]')).toHaveAttribute('content',/^index,/);
-    await expect(page.locator('#navigation a')).toHaveCount(6);
+    await expect(page.locator('#navigation a')).toHaveCount(5);
     await expect(page.locator('main a[href^="#/"]')).toHaveCount(0);
     expect(await page.locator('main').innerText()).not.toBe('');
   }

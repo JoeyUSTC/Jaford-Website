@@ -104,7 +104,7 @@ function instrumentFigure(instrument, cardClass = "") {
   const responsive = !external && image.thumbnail
     ? ` srcset="${siteBase}${image.thumbnail} 320w, ${siteBase}${image.src} 720w" sizes="auto, 220px" width="720" height="720"`
     : "";
-  return `<figure${figureClass}><div class="product-artwork artwork-single"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="lazy" decoding="async"${externalAttributes}></div></figure>`;
+  return `<figure${figureClass}><div class="product-artwork artwork-single instrument-artwork"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="lazy" decoding="async"${externalAttributes}></div></figure>`;
 }
 const instrumentModels = instrument =>
   `<ul class="instrument-models">${instrument.models.map(model => `<li>${e(model)}</li>`).join("")}</ul>`;

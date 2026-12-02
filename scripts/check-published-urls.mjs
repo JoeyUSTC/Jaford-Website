@@ -18,10 +18,17 @@ for (let index = 0; index < paths.length; index += 4) {
   const batch = paths.slice(index, index + 4);
   const results = await Promise.allSettled(batch.map(async path => {
     const url = `${origin}${path === "/" ? "/" : path + "/"}`;
+    const start = performance.now();
     const response = await request(`${url}?v=${manifest.revision}`);
+    const headersMs = performance.now() - start;
     assert.equal(response.status, 200, `${url} status`);
     const html = await response.text();
-    assert.ok(html.includes(`rel="canonical" href="${canonicalURL(resolveRoute(path))}"`), `${url} canonical`);
+    if (path === "/characterization") {
+      console.log(`Published Characterization document: headers ${Math.round(headersMs)} ms, body complete ${Math.round(performance.now() - start)} ms, ${Buffer.byteLength(html)} decoded bytes (GitHub runner; photographs excluded).`);
+    }
+    const page = resolveRoute(path);
+    assert.ok(html.includes(`rel="canonical" href="${canonicalURL(page)}"`), `${url} canonical`);
+    if (!page.indexable) assert.match(html, /name="robots" content="noindex,/, `${url} noindex`);
     assert.match(html, /<main\b[^>]*>[\s\S]*?<h1\b/, `${url} static content`);
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (expectedInstruments.has(path)) {

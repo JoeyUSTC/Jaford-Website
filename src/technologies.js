@@ -1,14 +1,13 @@
 import { functionalCapabilities } from "./specialist-capabilities.js";
 import { fuelCellProducts } from "./fuel-cell-products.js";
 import { products, services } from "./catalog.js";
-import { characterizationServiceIds, isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
+import { characterizationServiceIds, isAreaListed, isProductListed, isServiceListed, testingServiceIds } from "./visibility.js";
 import { characterizationInstrumentGroups, testingInstrumentGroups } from "./instruments.js";
 
 const functionalMaterialIds = [
   ...functionalCapabilities.slice(0, 4).map(item => item.id),
   "functional-materials-development", "advanced-membrane-development",
 ];
-const featuredTestingIds = ["li-ion-solid-state-testing", "pouch-cell-testing", "battery-testing"];
 
 export const areaAliases = {
   "battery-materials": "battery-technology",
@@ -58,10 +57,10 @@ export const technologies = [
     hideDescription: true,
     id: "testing", nav: "Testing", name: "Testing",
     description: "Battery testing and comparative validation coordinated through partner laboratories.",
-    featuredIds: featuredTestingIds,
+    featuredIds: testingServiceIds,
     featuredInstrumentIds: ["C24"], instrumentGroups: testingInstrumentGroups,
     productIds: [],
-    serviceIds: [...featuredTestingIds, "short-stack-testing", "full-stack-testing", "renewable-coupled-testing"],
+    serviceIds: [...testingServiceIds, "short-stack-testing", "full-stack-testing", "renewable-coupled-testing"],
     links: [],
   },
   {
@@ -86,7 +85,11 @@ export const areasForProduct = id => technologies.filter(t => t.productIds.inclu
 export const areasForService = id => technologies.filter(t => t.serviceIds.includes(id));
 export const itemsForArea = area => ({
   products: area.productIds.map(id => products.find(p => p.id === id)).filter(item => !isAreaListed(area) || isProductListed(item)),
-  services: area.serviceIds.map(id => services.find(s => s.id === id)).filter(item => !isAreaListed(area) || isServiceListed(item)),
+  // The direct Testing directory retains its battery services even while
+  // unlisted. Independently paused services stay out of that directory.
+  services: area.serviceIds.map(id => services.find(s => s.id === id)).filter(item =>
+    isServiceListed(item) || (area.id === "testing" && testingServiceIds.includes(item.id)),
+  ),
 });
 export const featuredInstrumentsForArea = area => {
   const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);

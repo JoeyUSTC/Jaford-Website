@@ -1564,6 +1564,14 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .product-artwork { background: var(--canvas); isolation: isolate; }
 .product-artwork img { mix-blend-mode: darken; filter: brightness(1.04); }
 
+/* Keep photographs centred and inset even when the source reaches its edge. */
+.product-artwork.instrument-artwork img {
+  padding: clamp(8px, 5%, 12px);
+  object-position: center;
+  mix-blend-mode: multiply;
+  filter: none;
+}
+
 .hard-carbon-options { max-width: 900px; margin-top: 32px; }
 .hard-carbon-options h2 { margin: 0 0 12px; font-size: 23px; }
 .material-options-intro { max-width: 760px; margin: 0 0 20px; color: var(--muted); line-height: 1.7; }

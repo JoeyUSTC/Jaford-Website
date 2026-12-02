@@ -12,8 +12,8 @@ test("homepage presents readable product information without errors or overflow"
   }));
   await page.goto("/");
   await expect(page).toHaveTitle("JAFORD");
-  await expect(page.locator("main > section")).toHaveCount(9);
-  await expect(page.locator(".sector-card")).toHaveCount(28);
+  await expect(page.locator("main > section")).toHaveCount(8);
+  await expect(page.locator(".sector-card")).toHaveCount(24);
   await expect(page.locator("h1")).toHaveText("We Scale Innovation");
   await expect(page.locator(".impact-stats dd")).toHaveText(["9", "20", "88"]);
   await expect(page.locator("#impact-preview-note")).toHaveCount(0);
@@ -21,11 +21,9 @@ test("homepage presents readable product information without errors or overflow"
   expect(await page.locator(".brand-logo img").evaluate(async (img) => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   await expect(page.locator(".home-sector .sector-description, .sector-card-description")).toHaveCount(0);
   await expect(page.locator("#functional-materials")).toContainText("MOFs");
-  await expect(page.locator("#equipment-supplies, #testing-characterization")).toHaveCount(0);
-  await expect(page.locator("#testing .sector-card h3")).toHaveText(["Li-ion & solid-state batteries", "Pouch cell testing", "Battery testing", "Electrochemical Workstation"]);
+  await expect(page.locator("#equipment-supplies, #testing, #testing-characterization")).toHaveCount(0);
   await expect(page.locator("#characterization h2")).toHaveText("Characterization");
   await expect(page.locator("#characterization .sector-card")).toHaveCount(6);
-  await expect(page.locator("#testing .sector-card .instrument-models")).toHaveText("CH Instruments CHI660D");
   await expect(page.locator("#characterization .sector-card .instrument-models")).toHaveCount(6);
   const pictureFrames = await page.locator(".home-sector .product-artwork").evaluateAll(frames =>
     frames.map(frame => {
@@ -39,10 +37,8 @@ test("homepage presents readable product information without errors or overflow"
   await expect(page.locator("#home-contact-form")).toHaveCount(1);
   await expect(page.locator(".home-hero a, .home-hero button")).toHaveCount(0);
   for (const sector of await page.locator(".home-sector").all()) {
-    const id = await sector.getAttribute("id");
-    const count = id === "testing" ? 4 : 6;
-    await expect(sector.locator(".sector-card")).toHaveCount(count);
-    if (count && page.viewportSize().width >= 1280) {
+    await expect(sector.locator(".sector-card")).toHaveCount(6);
+    if (page.viewportSize().width >= 1280) {
       const tops = await sector.locator("figure").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
       expect(new Set(tops).size).toBeLessThanOrEqual(1);
     }
@@ -107,7 +103,7 @@ test("technology navigation groups products and related services", async ({
     );
   expect(links.map(item => item.name)).toEqual([
     "Custom R&D", "Battery Technology",
-    "Functional Materials", "Testing", "Characterization", "Contact Us",
+    "Functional Materials", "Characterization", "Contact Us",
   ]);
   await expect(page.locator("main > section").nth(2)).toHaveAttribute("id", "custom-rd");
   for (const item of links.filter(item => item.name !== "Contact Us")) {
@@ -216,9 +212,9 @@ test("navigation reaches services and mobile menu closes", async ({ page }) => {
   await expect(page).toHaveURL(/\/custom-rd\/$/);
   await expect(page.locator("h1")).toHaveText("Custom R&D");
   await expect(page.getByText("Technology area", {exact:true})).toHaveCount(0);
-  await expect(page.locator(".capability-card")).toHaveCount(10);
+  await expect(page.locator(".capability-card")).toHaveCount(9);
   await expect(page.locator(".capability-card").first()).toContainText("Custom 3D Printing for R&D");
-  await expect(page.locator(".capability-card").last()).toContainText("Battery testing");
+  await expect(page.locator(".capability-card").last()).toContainText("Research procurement");
   for (const img of await page.locator(".capability-card img").all()) {
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);

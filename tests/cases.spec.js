@@ -125,16 +125,21 @@ for (const [area, prefix, directorySelector] of [
   });
 }
 
-test('testing has a dedicated directory and the historical category URL still works', async ({page}) => {
+test('unlisted testing keeps its offerings and the historical category URL still works', async ({page}) => {
   await page.goto('/#/technologies/testing-characterization');
   await expect(page).toHaveURL(/\/testing\/$/);
   await expect(page.locator('h1')).toHaveText('Testing');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
   await expect(page.locator('.hero-description, .area-services .area-services-heading, #case-track')).toHaveCount(0);
   await expect(page.locator('.capability-card h2')).toHaveText(['Li-ion & solid-state batteries', 'Pouch cell testing', 'Battery testing']);
   await expect(page.locator('#instrument-c24')).toContainText('CH Instruments CHI660D');
   await page.goto('/testing-characterization/?utm_source=old');
   await expect(page).toHaveURL(/\/testing\/\?utm_source=old$/);
   await expect(page.locator('h1')).toHaveText('Testing');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
+  await page.getByRole('link', {name:'Battery testing',exact:true}).click();
+  await expect(page.locator('h1')).toHaveText('Battery testing');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex,/);
 });
 
 test('approved instrument directory is distinct from unlisted equipment and historical services', async ({page}) => {

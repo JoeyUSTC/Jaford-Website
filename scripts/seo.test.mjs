@@ -7,7 +7,7 @@ import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
 import { canonicalURL } from "../src/seo.js";
 import { categorySlugs, movedPaths } from "../src/url-paths.js";
-import { characterizationServiceIds, isAreaListed } from "../src/visibility.js";
+import { characterizationServiceIds, isAreaListed, testingServiceIds } from "../src/visibility.js";
 import { products } from "../src/catalog.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { contactEmail } from "../src/contact-presence.js";
@@ -136,9 +136,10 @@ test("moved URLs retain identity, content, parameters and static redirects",()=>
 });
 
 test("paused business stays out of public discovery while its static details remain", () => {
-  const paused = new Set(["/fuel-cells-electrolyzers", "/equipment-supplies",
+  const paused = new Set(["/fuel-cells-electrolyzers", "/equipment-supplies", "/testing",
     ...[...fuelCellProducts, ...products.filter(item => item.category === "lab-supplies")].map(item => resolveRoute("/products/" + item.id).path),
-    ...["stack-testing", "short-stack-testing", "full-stack-testing", "renewable-coupled-testing", ...characterizationServiceIds].map(id => "/services/" + id)]);
+    ...["stack-testing", "short-stack-testing", "full-stack-testing", "renewable-coupled-testing",
+      ...characterizationServiceIds, ...testingServiceIds].map(id => "/services/" + id)]);
   for (const path of paused) {
     assert.equal(resolveRoute(path).indexable, false, path);
     assert.ok(!publicRoutes.includes(path), path);
@@ -155,7 +156,7 @@ test("paused business stays out of public discovery while its static details rem
     }
   }
 });
-test("the 28 approved English instrument cards stay within their two directories", () => {
+test("the 28 approved English instrument cards stay within their listed and direct directories", () => {
   const cards = path => [...read(path).matchAll(/id="instrument-(c\d{2})"/g)].map(match => match[1]);
   const characterization = cards("/characterization");
   const testing = cards("/testing");
@@ -163,9 +164,11 @@ test("the 28 approved English instrument cards stay within their two directories
   assert.deepEqual(testing, ["c24"]);
   assert.deepEqual([...characterization, ...testing].sort(), Array.from({length:28}, (_, index) => `c${String(index + 1).padStart(2,"0")}`));
   for (const route of ["/testing", "/characterization"]) {
-    const content = read(route).match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    const html = read(route);
+    const content = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
     assert.doesNotMatch(content, /[\u3400-\u9fff]|product-placeholder\.svg/i);
-    assert.match(read(route), /name="robots" content="index, follow/);
+    assert.match(html, route === "/testing" ? /name="robots" content="noindex,/ : /name="robots" content="index, follow/);
+    checkExternalInstrumentImages(html, route);
     for (const [, id, card] of content.matchAll(/<article\b[^>]*id="instrument-(c\d{2})"[^>]*>([\s\S]*?)<\/article>/g)) {
       const src = card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
       const approved = instrumentImages[id.toUpperCase()].src;
