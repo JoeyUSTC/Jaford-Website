@@ -15,10 +15,11 @@ const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]
 const tabIcons = ["brand/jaford-tab-v2.ico", "brand/jaford-tab-v2.png", "brand/jaford-touch-v2.png"];
 const shareIcon = "brand/jaford-preview-v2.png";
 const legacyIcons = ["favicon.ico", "apple-touch-icon.png", "brand/jaford-tab-j.png",
-  "brand/jaford-favicon.png", "brand/jaford-wordmark-icon.png"];
+  "brand/jaford-favicon.png", "brand/jaford-wordmark-icon.png", "brand/jaford-brand.png"];
 function verifyIconLinks(html, prefix, url) {
   for (const icon of tabIcons) assert.ok(html.includes(`href="${prefix}${icon}"`), `${url} declares ${icon}`);
   assert.ok(html.includes(`property="og:image" content="${origin}/${shareIcon}"`), `${url} preview image`);
+  assert.ok(html.includes(`"logo":{"@type":"ImageObject","url":"${origin}/${shareIcon}"}`), `${url} Organization logo`);
 }
 // Keep concurrency bounded and collect every failure before reporting.
 const failures = [];

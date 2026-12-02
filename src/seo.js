@@ -5,11 +5,12 @@ import { hardCarbonOptions } from "./hard-carbon-options.js";
 
 export const origin = "https://jaford.com";
 export const canonicalURL = page => origin + (page.path === "/" ? "/" : `${page.path}/`);
+const brandIcon = `${origin}/brand/jaford-preview-v2.png`;
 const json = value => JSON.stringify(value).replace(/</g, "\\u003c");
 export function structuredData(page) {
   if (!page.indexable) return null;
   const url = canonicalURL(page);
-  const organization = {"@type":"Organization", "@id":`${origin}/#organization`, name:"JAFORD", url:`${origin}/`, email:contactEmail, logo:{"@type":"ImageObject",url:`${origin}/brand/jaford-brand.png`}};
+  const organization = {"@type":"Organization", "@id":`${origin}/#organization`, name:"JAFORD", url:`${origin}/`, email:contactEmail, logo:{"@type":"ImageObject",url:brandIcon}};
   const website = {"@type":"WebSite", "@id":`${origin}/#website`, url:`${origin}/`, name:"JAFORD", inLanguage:"en", publisher:{"@id":organization["@id"]}};
   const webpage = {"@type":page.type === "contact" ? "ContactPage" : ["products","services","cases","technology"].includes(page.type) ? "CollectionPage" : "WebPage", "@id":`${url}#webpage`, url, name:page.title, description:page.description, inLanguage:"en", isPartOf:{"@id":website["@id"]}};
   const graph = [organization, website, webpage];
@@ -34,7 +35,6 @@ export function structuredData(page) {
 
 export function seoTags(page) {
   const e = escapeHtml, url = canonicalURL(page), graph = structuredData(page);
-  const previewIcon = `${origin}/brand/jaford-preview-v2.png`;
   return `<title>${e(page.title)}</title>
 <meta name="description" content="${e(page.description)}">
 <meta name="robots"${page.type === "owner" ? " data-private-insights" : ""} content="${page.indexable ? "index, follow, max-image-preview:large" : page.type === "owner" ? "noindex, nofollow, noarchive" : "noindex, follow"}">
@@ -44,14 +44,14 @@ ${page.type === "not-found" || page.type === "owner" ? "" : `<link rel="canonica
 <meta property="og:title" content="${e(page.title)}">
 <meta property="og:description" content="${e(page.description)}">
 <meta property="og:url" content="${e(url)}">
-<meta property="og:image" content="${previewIcon}">
+<meta property="og:image" content="${brandIcon}">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta property="og:image:alt" content="JAFORD">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${e(page.title)}">
 <meta name="twitter:description" content="${e(page.description)}">
-<meta name="twitter:image" content="${previewIcon}">
+<meta name="twitter:image" content="${brandIcon}">
 ${graph ? `<script type="application/ld+json">${json(graph)}</script>` : ""}`;
 }
 

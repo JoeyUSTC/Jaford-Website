@@ -28,7 +28,7 @@ The owner works from mobile Codex Cloud sessions and wants to describe website c
 
 ## Make and deliver changes
 
-- Use only the owner-supplied logo in `public/brand/jaford-brand.png` with the owner-approved headline “We Scale Innovation”. Do not invent alternative logos, favicons or slogans. Remove the old “From Innovation…” lead. The primary message is scaling and validating laboratory innovations. Keep engagement-model explanations off the homepage; the owner now requests a scrollable anonymous case-study collection after the slogan/statistics preview, before Custom R&D; never publish client-specific workbook responses.
+- Use only the owner-supplied logo in `assets/brand/jaford-brand-original.png` with the owner-approved headline “We Scale Innovation”. Keep the original public favicon URL `/brand/jaford-brand.png` serving the square J crop. Do not invent alternative logos, favicons or slogans. Remove the old “From Innovation…” lead. The primary message is scaling and validating laboratory innovations. Keep engagement-model explanations off the homepage; the owner now requests a scrollable anonymous case-study collection after the slogan/statistics preview, before Custom R&D; never publish client-specific workbook responses.
 - All visitor-facing website content must be English only, including captions, specifications, navigation, accessibility labels and inquiry messages. Do not add bilingual Chinese labels.
 
 - Prioritize desktop usability and visual layout when desktop/mobile design tradeoffs arise. Homepage products should read as a horizontal collection on wide PC screens, with responsive readable layouts on mobile; avoid making desktop inherit narrow mobile composition.

@@ -26,12 +26,17 @@ test("site icons resolve from homepage and nested pages", () => {
     assert.ok(html.includes(`rel="apple-touch-icon" sizes="180x180" href="${prefix}brand/jaford-touch-v2.png"`), route);
     assert.match(html, /property="og:image" content="https:\/\/jaford\.com\/brand\/jaford-preview-v2\.png"/);
     assert.match(html, /name="twitter:image" content="https:\/\/jaford\.com\/brand\/jaford-preview-v2\.png"/);
+    const structuredData = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const organization = structuredData["@graph"].find(entry => entry["@type"] === "Organization");
+    assert.equal(organization.logo.url, "https://jaford.com/brand/jaford-preview-v2.png", route);
   }
   for (const [path, size] of [["brand/jaford-tab-v2.png", 32], ["brand/jaford-touch-v2.png", 180], ["brand/jaford-preview-v2.png", 256]]) {
     const png = readFileSync(resolve(output, path));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], path);
   }
   const ico = readFileSync(resolve(output, "brand/jaford-tab-v2.ico"));
+  assert.deepEqual(readFileSync(resolve(output, "brand/jaford-brand.png")),
+    readFileSync(resolve(output, "brand/jaford-preview-v2.png")), "earliest favicon URL");
   assert.equal(ico.readUInt16LE(2), 1);
   assert.equal(ico.readUInt16LE(4), 2);
   const dimensions = [6, 22].map(offset => `${ico[offset]}x${ico[offset + 1]}`).sort();

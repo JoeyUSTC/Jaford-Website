@@ -2,9 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../public/brand"
 
-# Keep the owner-supplied artwork for structured metadata. The
-# lossless crop covers the 137 × 29 header clip at its original CSS scale.
-magick jaford-brand.png -crop 896x192+0+0 +repage -strip \
+# The lossless crop covers the 137 × 29 header clip at its original CSS scale.
+magick ../../assets/brand/jaford-brand-original.png -crop 896x192+0+0 +repage -strip \
   -define webp:lossless=true -define webp:method=6 jaford-wordmark.webp
 # Use the same original J glyph for every browser and site-preview icon.
 make_j_icon() {
@@ -24,4 +23,5 @@ cp jaford-tab-v2.ico ../favicon.ico
 cp jaford-preview-v2.png ../apple-touch-icon.png
 cp jaford-tab-v2.png jaford-tab-j.png
 cp jaford-tab-v2.png jaford-favicon.png
+cp jaford-preview-v2.png jaford-brand.png
 make_j_icon 64 jaford-wordmark-icon.png
