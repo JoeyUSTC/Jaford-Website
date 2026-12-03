@@ -239,7 +239,10 @@ export const instrumentProfiles = {
     {
       model: "Kaiser Optical Systems Raman Rxn2",
       specs: [],
-      functions: [],
+      functions: [
+        "Characterize materials in inorganic, organic, electrochemical, catalytic and biochemical reactions using Raman spectroscopy.",
+        "Investigate toxic substances and isotopes, and study processes in fluid chemistry, environmental chemistry and biochemistry.",
+      ],
     },
   ],
   C11: [

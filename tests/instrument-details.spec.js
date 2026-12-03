@@ -6,15 +6,31 @@ import { instrumentProfiles } from '../src/instrument-profiles.js';
 
 test.use({ javaScriptEnabled: false });
 
+// Decode the browser's actual srcset choice. CSS pixel dimensions may be
+// density-corrected by the browser, so check pixel dimensions on the bitmap.
+async function checkPhoto(image, id) {
+  await image.scrollIntoViewIfNeeded();
+  const decoded = await image.evaluate(async img => {
+    await img.decode();
+    const resource = await fetch(img.currentSrc);
+    const bitmap = await createImageBitmap(await resource.blob());
+    const dimensions = [bitmap.width, bitmap.height];
+    bitmap.close();
+    return {url: img.currentSrc, origin: location.origin, dimensions};
+  });
+  const variant = instrumentImages[id].variants.find(file =>
+    new URL(file.src, decoded.origin).href === decoded.url);
+  expect(variant, `${id} loaded an approved local rendition: ${decoded.url}`).toBeDefined();
+  expect(new URL(decoded.url).origin).toBe(decoded.origin);
+  expect(decoded.dimensions).toEqual([variant.width, variant.height]);
+}
+
 for (const [directory, groups] of [
   ['testing', testingInstrumentGroups],
   ['characterization', characterizationInstrumentGroups],
 ]) {
   test(`${directory} instrument cards and model details work without JavaScript`, async ({page}) => {
     test.slow();
-    // The source host can be unavailable. Navigation, dimensions, text and image
-    // identity should still work without downloading external photos during CI.
-    await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.abort());
     const instruments = groups.flatMap(group => group.instruments);
     await page.goto(`/${directory}/`);
     const cards = page.locator('main article.instrument-card');
@@ -26,10 +42,9 @@ for (const [directory, groups] of [
       const anchor = `instrument-${id.toLowerCase()}`;
       const link = page.locator(`#${anchor}`).getByRole('link', {name, exact:true});
       const image = link.locator('img');
-      const url = new URL(instrumentImages[id].src, page.url()).href;
       await expect(link.getByRole('heading')).toHaveText(name);
       await expect(link.locator('.instrument-models li')).toHaveText(models);
-      await expect(image).toHaveJSProperty('src', url);
+      await checkPhoto(image, id);
       const availableWidth = await image.evaluate(img => {
         const style = getComputedStyle(img);
         const width = img.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -48,7 +63,7 @@ for (const [directory, groups] of [
       const title = info.getByRole('heading', {level:1});
       await expect(title).toHaveText(name);
       await expect(info.locator('.instrument-models li')).toHaveText(models);
-      await expect(info.locator('img')).toHaveJSProperty('src', url);
+      await checkPhoto(info.locator('img'), id);
       await expect(info.locator('img')).toHaveCSS('object-fit', 'contain');
       const photoBox = await info.locator('figure').boundingBox();
       const titleBox = await title.boundingBox();

@@ -97,19 +97,28 @@ const legacy = () => !isAreaListed({id: "fuel-cells-electrolyzers"}) ? "" :
 const areaURL = (id) => siteURL(`/technologies/${id}`);
 const instrumentAnchor = instrument => `instrument-${instrument.id.toLowerCase()}`;
 const instrumentURL = instrument => siteURL(instrumentPath(instrument.id));
-function instrumentFigure(instrument, cardClass = "", detail = false) {
+function instrumentPhotoSizes(slot, image) {
+  if (slot === "home") return "auto, (max-width: 640px) 45vw, (max-width: 1100px) 30vw, 200px";
+  if (slot === "directory") return "auto, (max-width: 640px) 90vw, (max-width: 1100px) 45vw, min(416px, 30vw)";
+  // The detail figure is square, so portrait photographs use less of its width.
+  const scale = Math.min(1, image.width / image.height);
+  const sized = value => Number((value * scale).toFixed(2));
+  return `(max-width: 640px) calc(${sized(88)}vw - ${sized(35)}px), min(${sized(515)}px, ${sized(36)}vw)`;
+}
+function instrumentFigure(instrument, slot = "home") {
   const image = instrumentImages[instrument.id];
   if (!image) return "";
-  const figureClass = cardClass ? ` class="${cardClass}"` : "";
-  const external = image.src.startsWith("https://");
-  const src = external ? image.src : `${siteBase}${image.src}`;
-  const priority = detail ? ' fetchpriority="high"' : external ? ' fetchpriority="low"' : "";
-  const referrer = external ? ' referrerpolicy="no-referrer"' : "";
-  const sizes = detail ? "(max-width: 640px) calc(100vw - 40px), 42vw" : cardClass ? "auto, 360px" : "auto, 220px";
-  const responsive = !external && image.thumbnail
-    ? ` srcset="${siteBase}${image.thumbnail} 320w, ${siteBase}${image.src} 720w" sizes="${sizes}" width="720" height="720"`
-    : "";
-  return `<figure${figureClass}><div class="product-artwork artwork-single instrument-artwork"><img src="${e(src)}"${responsive} alt="${e(image.alt || instrument.name)}" loading="${detail ? "eager" : "lazy"}" decoding="async"${referrer}${priority}></div></figure>`;
+  const detail = slot === "detail";
+  const figureClass = detail ? ' class="instrument-detail-photo"' : slot === "directory" ? ' class="module-figure"' : "";
+  const { variants } = image;
+  const fallback = detail
+    ? variants.find(variant => variant.width >= 720) || variants.at(-1)
+    : image;
+  const src = `${siteBase}${fallback.src}`;
+  const priority = detail ? ' fetchpriority="high"' : "";
+  const candidates = variants.map(({src, width}) => `${siteBase}${src} ${width}w`).join(", ");
+  const responsive = variants.length > 1 ? ` srcset="${e(candidates)}" sizes="${instrumentPhotoSizes(slot, fallback)}"` : "";
+  return `<figure${figureClass}><div class="product-artwork artwork-single instrument-artwork"><img src="${e(src)}"${responsive} width="${fallback.width}" height="${fallback.height}" alt="${e(image.alt || instrument.name)}" loading="${detail ? "eager" : "lazy"}" decoding="async"${priority}></div></figure>`;
 }
 const instrumentModels = instrument =>
   `<ul class="instrument-models">${instrument.models.map(model => `<li>${e(model)}</li>`).join("")}</ul>`;
@@ -117,7 +126,7 @@ function instrumentDirectory(groups = []) {
   return groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
     <article class="catalog-row product-module instrument-card" id="${instrumentAnchor(instrument)}" tabindex="-1">
       <a class="product-module-link" href="${e(instrumentURL(instrument))}" aria-label="${e(instrument.name)}">
-        ${instrumentFigure(instrument, "module-figure")}
+        ${instrumentFigure(instrument, "directory")}
         <div class="module-content">
           <h3>${e(instrument.name)}</h3>
           ${instrumentModels(instrument)}
@@ -145,7 +154,7 @@ export function instrumentDetailPage({ item, area }) {
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${e(directory)}">${e(area.name)}</a></nav>
     <section class="instrument-detail-layout" aria-label="Instrument Information">
       <div class="instrument-summary"><h1 tabindex="-1">${e(item.name)}</h1>${instrumentModels(item)}</div>
-      ${instrumentFigure(item, "instrument-detail-photo", true)}
+      ${instrumentFigure(item, "detail")}
     </section>
     <div class="instrument-profiles">
       ${specifications ? `<section class="instrument-detail-section" aria-labelledby="instrument-specifications"><h2 id="instrument-specifications">Technical Specifications</h2>${specifications}</section>` : ""}

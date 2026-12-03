@@ -5,11 +5,6 @@ test("homepage presents readable product information without errors or overflow"
 }, testInfo) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  // Exercise image layout without depending on third-party uptime or access.
-  await page.route("https://cec.ustc.edu.cn/_upload/article/images/**", route => route.fulfill({
-    contentType: "image/svg+xml",
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
-  }));
   await page.goto("/");
   await expect(page).toHaveTitle("JAFORD");
   await expect(page.locator("main > section")).toHaveCount(8);
@@ -56,7 +51,7 @@ test("homepage presents readable product information without errors or overflow"
   }
   // Count each shared atlas once, just as the browser cache does. Keep a
   // payload budget so replacement artwork cannot silently restore the slow page.
-  const imageURLs = await page.locator("img").evaluateAll(imgs => [...new Set(imgs.map(img => img.src))]
+  const imageURLs = await page.locator("img").evaluateAll(imgs => [...new Set(imgs.map(img => img.currentSrc || img.src))]
     .filter(src => new URL(src).origin === location.origin));
   const imageSizes = await Promise.all(imageURLs.map(async url => {
     const response = await page.request.get(url);

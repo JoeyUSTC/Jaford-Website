@@ -1,13 +1,10 @@
 import {test, expect} from '@playwright/test';
 import {listedTechnologies, itemsForArea, featuredInstrumentsForArea, featuredItemsForArea} from '../src/technologies.js';
 import {resolveRoute} from '../src/routes.js';
+import {instrumentImages} from '../src/instrument-images.js';
 
 for (const area of listedTechnologies) {
   test(`${area.name}: every homepage selection belongs to its illustrated directory`, async ({page}) => {
-    await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"/>',
-    }));
     await page.goto('/');
     const section = page.locator(`#${area.id}`);
     const featured = await section.locator('.sector-card a').evaluateAll(links => links.map(a => ({
@@ -44,8 +41,14 @@ for (const area of listedTechnologies) {
       const item = resolveRoute(url.pathname).item;
       await expect(page.locator('h1')).toHaveText(item.name);
       const img = page.locator('.detail-page figure img');
-      await expect(img).toHaveJSProperty('src', selected.src);
-      await expect.poll(()=>img.evaluate(el=>el.complete && el.naturalWidth>0)).toBe(true);
+      await img.evaluate(photo => photo.decode());
+      if (resolveRoute(url.pathname).type === 'instrument') {
+        const family = instrumentImages[item.id].variants.map(file => new URL(file.src, url.origin).href);
+        expect(family).toContain(selected.src);
+        expect(family).toContain(await img.evaluate(photo => photo.currentSrc));
+      } else {
+        await expect(img).toHaveJSProperty('src', selected.src);
+      }
       await expect(page.locator('.breadcrumbs')).toContainText(area.name);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
       await page.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:area.name,exact:true}).click();

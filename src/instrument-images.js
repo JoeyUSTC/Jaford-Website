@@ -1,8 +1,8 @@
 // These are the exact photo selections approved in the instrument review.
-// A local WebP and optional thumbnail can replace an individual source.
-const photo = path => ({ src: `https://cec.ustc.edu.cn/_upload/article/images/${path}` });
+// Original links are retained for provenance. Pages request local WebP files.
+const photo = path => `https://cec.ustc.edu.cn/_upload/article/images/${path}`;
 
-export const instrumentImages = {
+const approvedPhotoSources = {
   C01: photo("cc/02/1b23e6f949ce885c2e819a28277b/63e5bf9c-dc61-482b-8dae-086fab269064.jpg"),
   C02: photo("97/1d/4d2573044a33acbdce17b5872dc0/e4e7c1bc-7e1a-4165-8987-672059b6506e.jpg"),
   C03: photo("d9/7f/6eb76fb4495880429f4133c0c91b/30f4cdf3-25c6-4abe-9004-752905db3c66.jpg"),
@@ -32,3 +32,43 @@ export const instrumentImages = {
   C27: photo("6b/28/b61e49dc4f21980cf6152addf158/c999a902-9553-40da-b51a-a37bbcbfdc8b.png"),
   C28: photo("10/c4/8fcbb83446f9b715851795536368/dfe3a2e4-9694-4718-8b75-980d0fb0c619.jpg"),
 };
+
+// Encoded pixel dimensions, smallest to largest. Source photos smaller than
+// a target width are retained at their original dimensions instead of enlarged.
+const photoVariantDimensions = {
+  C01: [[360, 287], [720, 574], [1080, 861]],
+  C02: [[360, 262], [720, 524], [1080, 785]],
+  C03: [[360, 255], [720, 509], [1080, 764]],
+  C04: [[360, 360], [485, 485]],
+  C05: [[360, 240], [720, 480], [1080, 720]],
+  C06: [[360, 233], [720, 467], [1080, 700]],
+  C07: [[324, 318]],
+  C08: [[336, 317]],
+  C09: [[360, 280], [720, 560], [1080, 840]],
+  C10: [[360, 314], [720, 628], [732, 638]],
+  C11: [[360, 251], [720, 503], [1080, 754]],
+  C12: [[360, 246], [720, 491], [1080, 737]],
+  C13: [[360, 270], [720, 540], [1080, 810]],
+  C14: [[360, 270], [720, 540], [1080, 810]],
+  C15: [[360, 418], [720, 835], [1080, 1253]],
+  C16: [[360, 256], [720, 511], [1080, 767]],
+  C17: [[360, 267], [720, 533], [1080, 800]],
+  C18: [[360, 284], [720, 569], [1080, 853]],
+  C19: [[360, 277], [720, 554], [1080, 830]],
+  C20: [[360, 203], [720, 406], [1080, 609]],
+  C21: [[360, 239], [720, 479], [1080, 718]],
+  C22: [[360, 270], [720, 540], [801, 601]],
+  C23: [[360, 243], [720, 486], [1080, 729]],
+  C24: [[360, 243], [720, 486], [1080, 728]],
+  C25: [[360, 230], [720, 459], [1080, 689]],
+  C26: [[360, 261], [720, 521], [1080, 782]],
+  C27: [[360, 224], [467, 290]],
+  C28: [[360, 256], [720, 512], [1080, 768]],
+};
+
+export const instrumentImages = Object.fromEntries(Object.entries(approvedPhotoSources).map(([id, sourceUrl]) => {
+  const variants = photoVariantDimensions[id].map(([width, height]) => ({
+    src: `images/instruments/${id.toLowerCase()}-${width}.webp`, width, height,
+  }));
+  return [id, { ...variants[0], sourceUrl, variants }];
+}));

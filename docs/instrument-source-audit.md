@@ -4,7 +4,7 @@ The 10 public instrument categories of the Chemical Experiment Teaching Center a
 
 ## Coverage by model
 
-A dash denotes an absent section. “Hold” denotes a source entry whose hardware identity needs confirmation. Some performance figures appear within functions on the original pages and stay with those functions. Source links below refer to individual instrument records.
+A dash denotes an absent section. Some performance figures appear within functions on the original pages and stay with those functions. Source links below refer to individual instrument records.
 
 | Card | Existing model | Parameter table | Function list | Source |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ A dash denotes an absent section. “Hold” denotes a source entry whose hardwa
 | C07 | Waters ACQUITY UPLC H-Class PLUS / Xevo G2-XS QTof | Yes | Yes | [Record 543211](https://cec.ustc.edu.cn/2021/1116/c30073a543211/page.htm) |
 | C08 | Thermo Scientific Dionex Aquion | Yes | Yes | [Record 543212](https://cec.ustc.edu.cn/2021/1116/c30073a543212/page.htm) |
 | C09 | Agilent 7100 | Yes | Yes | [Record 543213](https://cec.ustc.edu.cn/2021/1116/c30073a543213/page.htm) |
-| C10 | Kaiser Optical Systems Raman Rxn2 | — | Hold | [Record 543214](https://cec.ustc.edu.cn/2021/1116/c30074a543214/page.htm) |
+| C10 | Kaiser Optical Systems Raman Rxn2 | — | Yes | [Record 543214](https://cec.ustc.edu.cn/2021/1116/c30074a543214/page.htm), [asset 2020548309](https://yqzx.ustc.edu.cn/instrument/view?id=3364) |
 | C11 | Hitachi F-4600 | — | Yes | [Record 543216](https://cec.ustc.edu.cn/2021/1116/c30074a543216/page.htm) |
 | C11 | PerkinElmer LS 55 | — | Yes | [Record 543215](https://cec.ustc.edu.cn/2021/1116/c30074a543215/page.htm) |
 | C12 | Shimadzu UV-3600 Plus | — | Yes | [Record 543217](https://cec.ustc.edu.cn/2021/1116/c30074a543217/page.htm) |
@@ -53,7 +53,7 @@ A dash denotes an absent section. “Hold” denotes a source entry whose hardwa
 - **C02, NMR.** The source uses AVAVCE in the two Bruker names. The public catalog uses AVANCE. The two center records spell the JEOL suffix S1 and SI respectively. No suffix or frequency has been inferred.
 - **C03, Agilent 7890 Series.** The detail lists “7890N” while the equipment inventory identifies the 7890 family. The table identifies the reported configuration and flags the unresolved suffix.
 - **C05, HPLC.** The header of the source record incorrectly names an NMR instrument. The performance section explicitly identifies Agilent 1260, and the center’s inventory independently lists Agilent 1260 HPLC systems.
-- **C10, Raman.** The detail record names METTLER TOLEDO iC Raman 4.4. The inventory identifies the matching instrument type as Kaiser RamanRXN2. The software label does not establish the hardware identity of the detail record. The card retains its existing photo and model. Hold the applications pending identification. The record describes Raman characterization in inorganic, organic, electrochemical, catalytic and biochemical reactions and applications to toxic substances, isotopes, fluid chemistry, environmental chemistry and biochemistry.
+- **C10, Raman.** The center's inventory identifies its fiber-coupled dual-channel analyzer as Kaiser RamanRXN2. The [university instrument directory](https://gxpt.ustc.edu.cn/ins/index.html?page=26&xyid=3) links the RamanRXn2 model to asset 2020548309, whose applications match the center's record. The center lists iC Raman 4.4 in the model field. [METTLER TOLEDO identifies iC Raman as software](https://www.mt.com/us/en/home/products/L1_AutochemProducts/automated-reactor-in-situ-analysis-software/ic-raman-instruments.html). The center provides no technical specification table. Its fiber bend radius is a handling precaution.
 - **C14, Agilent 7800.** The source omits detection-limit units and leaves the sensitivity symbol M undefined. Both limitations are identified alongside the reported figures.
 - **C15, ICP–OES.** The source configuration for the PerkinElmer 7000 Series table is specifically 7000 DV. The equipment inventory spells it OPTIMA7000d. The source prints the iCAP detector designation as RACID86.
 - **C18, DTG-60H.** Both source records use the wording “phase-transition stability”. Both links are retained above.
@@ -62,3 +62,9 @@ A dash denotes an absent section. “Hold” denotes a source entry whose hardwa
 - **C26, NAP-XPS.** The reviewed record identifies the manufacturer SPECS without a separate model number. The two pressure values belong to different operations in the functional description.
 
 The missing parameter sections are itemized in the model table. The source comparison uses the [public category index](https://cec.ustc.edu.cn/fzgpfx_30074/list.htm) and the [center equipment inventory](https://cec.ustc.edu.cn/yqsbpzqk/list.htm). Site credit identifies the origin of the data and photographs. English text is written from the reported technical facts.
+
+## Photographs
+
+The 28 original photo URLs are recorded in `src/instrument-images.js`. The [source checksums](instrument-photo-sources.sha256) identify the reviewed JPEG or PNG for each card. Save any originals needed for reproduction under the instrument IDs and extensions in that file. The website serves the WebP copies checked into `public/images/instruments/`.
+
+The images were encoded with Pillow 12.0.0 and libwebp 1.6.0. Apply EXIF orientation and convert embedded color profiles to sRGB. Resize proportionally with Lanczos to widths of 360, 720 and 1080 pixels, capped at the native width. Encode each distinct size once at quality 84 with method 6, preserving transparency and the complete frame. Standard builds use the checked-in files directly.

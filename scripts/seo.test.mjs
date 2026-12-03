@@ -17,7 +17,6 @@ import { instrumentDirectory, instrumentPath } from "../src/instrument-directory
 
 const output = resolve(process.env.SEO_BUILD_DIR || "dist");
 const read = route => readFileSync(resolve(output, route.slice(1), "index.html"),"utf8");
-const approvedExternalImages = new Set(Object.values(instrumentImages).map(image => image.src).filter(src => src.startsWith("https://")));
 
 test("site icons resolve from homepage and nested pages", () => {
   for (const [route, prefix] of [["/", "./"], ["/characterization", "../"], [instrumentPath("C01"), "../../"]]) {
@@ -44,22 +43,66 @@ test("site icons resolve from homepage and nested pages", () => {
   assert.deepEqual(dimensions, ["16x16", "32x32"]);
 });
 
-function checkExternalInstrumentImages(html, route) {
-  const detail = route.startsWith("/instruments/");
-  const withoutImages = html.replace(/<img\b[^>]*>/g, tag => {
-    if (!tag.includes("ustc.edu.cn")) return tag;
-    const src = tag.match(/\bsrc="([^"]+)"/)?.[1];
-    assert.ok(approvedExternalImages.has(src), `${route}: unapproved instrument photo ${src}`);
-    assert.match(src, /^https:\/\/cec\.ustc\.edu\.cn\/_upload\/article\/images\/[a-f0-9/-]+\.(?:jpg|png)$/);
-    assert.match(tag, detail ? /\bloading="eager"/ : /\bloading="lazy"/);
-    assert.match(tag, /\bdecoding="async"/);
-    assert.match(tag, /\breferrerpolicy="no-referrer"/);
-    assert.match(tag, detail ? /\bfetchpriority="high"/ : /\bfetchpriority="low"/);
-    assert.doesNotMatch(tag, /\bsrcset=/);
-    return "";
-  });
-  assert.doesNotMatch(withoutImages, /ustc\.edu\.cn/i, `${route}: USTC host appears outside reviewed photo sources`);
+// Read the emitted HTML from its real route. A root-relative catalog path or
+// a detail path missing "../" can work in one build and fail at a nested URL.
+function checkLocalInstrumentImage(tag, id, pageURL, detail) {
+  const {variants} = instrumentImages[id];
+  const origin = new URL(pageURL).origin;
+  const approved = new Map(variants.map(file => [new URL(file.src, origin).href, file]));
+  const attribute = key => tag.match(new RegExp(`\\s${key}="([^"]+)"`))?.[1];
+  const resolveAsset = path => {
+    assert.match(path || "", /^\.{1,2}\//, `${pageURL}: relative instrument asset`);
+    return new URL(path, pageURL).href;
+  };
+  const fallback = approved.get(resolveAsset(attribute("src")));
+  assert.ok(fallback, `${pageURL}: approved instrument ${id}`);
+  assert.equal(Number(attribute("width")), fallback.width, pageURL);
+  assert.equal(Number(attribute("height")), fallback.height, pageURL);
+  assert.equal(attribute("loading"), detail ? "eager" : "lazy", pageURL);
+  assert.equal(attribute("decoding"), "async", pageURL);
+  if (detail) assert.equal(attribute("fetchpriority"), "high", pageURL);
+  else assert.notEqual(attribute("fetchpriority"), "high", pageURL);
+
+  // Small source photos may only have a single native-resolution rendition.
+  const srcset = attribute("srcset");
+  if (variants.length > 1) assert.ok(srcset && attribute("sizes"), pageURL);
+  if (srcset) {
+    const described = srcset.split(",").map(entry => {
+      const [path, width] = entry.trim().split(/\s+/);
+      const file = approved.get(resolveAsset(path));
+      assert.ok(file, `${pageURL}: unexpected ${id} candidate ${path}`);
+      assert.equal(width, `${file.width}w`, pageURL);
+      return file.src;
+    });
+    assert.deepEqual(described.sort(), variants.map(file => file.src).sort(), pageURL);
+  }
 }
+
+test("every reviewed instrument photo has distinct local WebP renditions", () => {
+  assert.deepEqual(Object.keys(instrumentImages).sort(), instrumentDirectory.map(({item}) => item.id).sort());
+  const paths = new Set();
+  const sources = new Set();
+  for (const [id, image] of Object.entries(instrumentImages)) {
+    assert.match(image.sourceUrl, /^https:\/\/cec\.ustc\.edu\.cn\/_upload\/article\/images\/[a-f0-9/-]+\.(?:jpg|png)$/i, id);
+    assert.ok(!sources.has(image.sourceUrl), id);
+    sources.add(image.sourceUrl);
+    assert.ok(image.variants.length, id);
+    assert.ok(image.variants.some(file => file.src === image.src), id);
+    for (const file of image.variants) {
+      assert.match(file.src, /^images\/instruments\/[a-z0-9-]+\.webp$/, id);
+      assert.ok(!paths.has(file.src), file.src);
+      paths.add(file.src);
+      assert.ok(Number.isInteger(file.width) && file.width > 0, file.src);
+      assert.ok(Number.isInteger(file.height) && file.height > 0, file.src);
+      const bytes = readFileSync(resolve(output, file.src));
+      assert.equal(bytes.toString("ascii", 0, 4), "RIFF", file.src);
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP", file.src);
+      assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, file.src);
+      const cap = file.src === image.src ? 32 * 1024 : 160 * 1024;
+      assert.ok(bytes.length <= cap, `${file.src}: ${bytes.length} bytes exceeds ${cap}`);
+    }
+  }
+});
 
 test("every sitemap URL has static original content, one canonical and valid local assets/links", () => {
   const sitemap = readFileSync(resolve(output,"sitemap.xml"),"utf8");
@@ -91,7 +134,7 @@ test("every sitemap URL has static original content, one canonical and valid loc
     const text = value => value.replace(/<[^>]*>/g, "").replace(/\s+/g," ").trim();
     assert.equal(text(content), text(renderPage(page)), `Original visible content: ${route}`);
     assert.ok(!html.includes('href="#/'), `Crawlable links: ${route}`);
-    checkExternalInstrumentImages(html, route);
+    assert.doesNotMatch(html, /<img\b[^>]*cec\.ustc\.edu\.cn/i, route);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(graph["@graph"].some(node=>node["@type"]==="WebSite"));
     assert.ok(!/aggregateRating|reviewCount|priceCurrency|sameAs/.test(JSON.stringify(graph)));
@@ -196,12 +239,11 @@ test("the 28 approved English instrument cards stay within their listed and dire
     const content = html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
     assert.doesNotMatch(content, /[\u3400-\u9fff]|product-placeholder\.svg/i);
     assert.match(html, route === "/testing" ? /name="robots" content="noindex,/ : /name="robots" content="index, follow/);
-    checkExternalInstrumentImages(html, route);
+    assert.doesNotMatch(html, /<img\b[^>]*cec\.ustc\.edu\.cn/i, route);
     for (const [, id, card] of content.matchAll(/<article\b[^>]*id="instrument-(c\d{2})"[^>]*>([\s\S]*?)<\/article>/g)) {
-      const src = card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
-      const approved = instrumentImages[id.toUpperCase()].src;
-      const expected = new URL(approved, "https://jaford.com/").href;
-      assert.equal(new URL(src, `https://jaford.com${route}/`).href, expected, `${route}: instrument ${id}`);
+      const image = card.match(/<img\b[^>]*>/)?.[0];
+      assert.ok(image, `${route}: instrument ${id}`);
+      checkLocalInstrumentImage(image, id.toUpperCase(), `https://jaford.com${route}/`, false);
       const links = [...card.matchAll(/\bhref="([^"]+)"/g)].map(([, href]) => new URL(href, `https://jaford.com${route}/`).pathname);
       assert.ok(links.includes(`${instrumentPath(id.toUpperCase())}/`), `${route}: detail link for ${id}`);
     }
@@ -236,10 +278,9 @@ test("instrument detail routes are static and follow their directory's search vi
     assert.match(html, indexable ? /name="robots" content="index, follow/ : /name="robots" content="noindex, follow/);
     assert.ok(main.includes(item.name), path);
     for (const model of item.models) assert.ok(main.includes(model), `${path}: model ${model}`);
-    const images = [...main.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)];
+    const images = main.match(/<img\b[^>]*>/g) || [];
     assert.equal(images.length, 1, path);
-    assert.equal(new URL(images[0][1], url).href, new URL(instrumentImages[item.id].src, "https://jaford.com/").href, path);
-    checkExternalInstrumentImages(main, path);
+    checkLocalInstrumentImage(images[0], item.id, url, true);
     const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     if (indexable) {
       const data = JSON.parse(json[1])["@graph"];

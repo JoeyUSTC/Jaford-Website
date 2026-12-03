@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { movedPaths } from "../src/url-paths.js";
 import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
-import { instrumentDirectory } from "../src/instrument-directory.js";
+import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
+import { instrumentImages } from "../src/instrument-images.js";
+import { chromium } from "@playwright/test";
 
 // Run after Pages deployment, from a runner that can reach the public domain.
 const manifest = JSON.parse(readFileSync(".preview-dist/seo-manifest.json", "utf8"));
@@ -46,6 +48,12 @@ for (let index = 0; index < paths.length; index += 4) {
     if (page.type === "instrument") {
       assert.ok(html.includes(page.item.name), `${url} instrument name`);
       for (const model of page.item.models) assert.ok(html.includes(model), `${url} instrument model ${model}`);
+      if (page.item.id === "C10") {
+        assert.match(html, /id="instrument-functions"[\s\S]+using Raman spectroscopy/, `${url} verified Raman applications`);
+      }
+      const image = html.match(/<main\b[^>]*>[\s\S]*?<img\b[^>]*\bsrc="([^"]+)"/)?.[1];
+      const family = instrumentImages[page.item.id].variants.map(file => new URL(file.src, origin).href);
+      assert.ok(image && family.includes(new URL(image, url).href), `${url} approved local instrument photo`);
       if (page.indexable) verifyIconLinks(html, "../../", url);
     }
     if (expectedInstruments.has(path)) {
@@ -78,4 +86,67 @@ for (const path of [...tabIcons, shareIcon, ...legacyIcons]) {
     : /^image\/png\b/, url);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(`.preview-dist/${path}`), url);
   console.log(`Verified published site icon: ${url}`);
+}
+
+// These two photos previously timed out on the source host. Load each detail
+// like a first-time visitor and verify the actual Chromium-selected WebP
+// response against the artifact Chromium should receive for that instrument.
+async function checkPublishedPhoto(browser, device, options, id, attempt = 1) {
+  const url = `${origin}${instrumentPath(id)}/`;
+  const page = await browser.newPage(options);
+  const images = new Map();
+  page.on("response", response => {
+    if (response.request().resourceType() === "image") images.set(response.url(), response);
+  });
+  let documentStatus;
+  try {
+    const document = await page.goto(url, {waitUntil: "domcontentloaded", timeout: 45000});
+    documentStatus = document.status();
+    assert.equal(documentStatus, 200, url);
+    const report = await page.locator(".instrument-detail-photo img").evaluate(async image => {
+      const start = performance.now();
+      let timer;
+      try {
+        await Promise.race([
+          image.decode(),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(Error("Photo decode timeout")), 45000); }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+      const entry = performance.getEntriesByName(image.currentSrc).at(-1);
+      return {src: image.currentSrc, naturalWidth: image.naturalWidth,
+        resourceMs: entry ? Math.round(entry.duration) : null, decodeWaitMs: Math.round(performance.now() - start),
+        navigationToDecodedMs: Math.round(performance.now())};
+    }, undefined, {timeout: 45000});
+    const chosen = instrumentImages[id].variants.find(file => new URL(file.src, origin).href === report.src);
+    assert.ok(chosen && report.naturalWidth > 0, `${device} ${url}: decoded local photo ${report.src}`);
+    const response = images.get(report.src);
+    assert.equal(response?.status(), 200, report.src);
+    assert.match(response.headers()["content-type"] || "", /^image\/webp\b/, report.src);
+    const bytes = await response.body();
+    assert.ok(bytes.equals(readFileSync(`.preview-dist/${chosen.src}`)), `Published bytes differ for ${chosen.src}`);
+    console.log("Published instrument photo", JSON.stringify({device, id, attempt, ...report, bytes: bytes.length}));
+    return;
+  } catch (error) {
+    const statuses = [documentStatus, ...[...images.values()].map(response => response.status())];
+    const transient = statuses.some(status => status === 429 || status >= 500) ||
+      /timed? ?out|timeout|net::ERR_(?:CONNECTION|HTTP2|NETWORK|NAME_NOT_RESOLVED)/i.test(error.message);
+    if (attempt === 2 || !transient) throw error;
+    console.warn(`Retrying ${device} ${url} after ${error.message}`);
+  } finally {
+    await page.close();
+  }
+  await checkPublishedPhoto(browser, device, options, id, attempt + 1);
+}
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? {executablePath: process.env.CHROMIUM_PATH} : {});
+try {
+  for (const id of ["C23", "C24"]) {
+    await checkPublishedPhoto(browser, "desktop", {viewport: {width: 1440, height: 1000}}, id);
+    await checkPublishedPhoto(browser, "mobile", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true}, id);
+  }
+} finally {
+  await browser.close();
 }

@@ -143,7 +143,6 @@ test('unlisted testing keeps its offerings and the historical category URL still
 });
 
 test('approved instrument directory is distinct from unlisted equipment and historical services', async ({page}) => {
-  await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.abort());
   await page.goto('/characterization/');
   await expect(page.locator('h1')).toHaveText('Characterization');
   await expect(page.locator('.instrument-card')).toHaveCount(27);
@@ -166,10 +165,6 @@ test('approved instrument directory is distinct from unlisted equipment and hist
 });
 
 test('instrument photos and card text lead to readable model details', async ({page}) => {
-  await page.route('https://cec.ustc.edu.cn/_upload/article/images/**', route => route.fulfill({
-    contentType: 'image/svg+xml',
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"/>',
-  }));
   await page.goto('/');
   const title = 'Powder X-ray Diffractometer (XRD)';
   const homeCard = page.locator('#characterization').getByRole('link', {name:title,exact:true});
