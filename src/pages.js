@@ -64,7 +64,7 @@ const productArtwork = (p, slot, tag = "div") => {
   const candidates = artworkSrcset(art);
   const responsive = candidates ? ` srcset="${candidates}" sizes="${artworkSizes(art, slot)}"` : "";
   const image = `<img src="${siteBase}${source}"${responsive} alt="${e(art.alt)} — illustration" loading="${slot ? "eager" : "lazy"}" decoding="async"${slot ? ' fetchpriority="high"' : ""}>`;
-  if (art.src) return `<${tag} class="product-artwork artwork-single">${image}</${tag}>`;
+  if (art.src) return `<${tag} class="product-artwork artwork-single${art.cutout ? " cutout" : ""}">${image}</${tag}>`;
   return `<${tag} class="product-artwork" style="--art-column:${art.column};--art-row:${art.row}">${image}</${tag}>`;
 };
 
@@ -99,7 +99,7 @@ function productModule(p, href, media) {
       ? materialPhoto(batteryProductPhoto(p), `Sample · ${p.specs.Model}`)
       : `<figure class="module-figure">${productArtwork(p)}</figure>`;
   }
-  return `<article class="catalog-row product-module${media ? "" : " product-module-text"}"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}">${media}<div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}<div class="module-purchase"><span class="module-cta">View product</span></div></div></a></article>`;
+  return `<article class="catalog-row product-module${media ? "" : " product-module-text"}"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}">${media}<div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}</div></a></article>`;
 }
 const contact = () =>
   `<section class="section container service-section contact-section" id="contact"><div class="section-heading"><h2>Discuss your requirements</h2></div><div class="service-content"><p>Share your application, model or material, required quantity and timeline. We will review specifications, availability and scope before quoting.</p><div class="contact-actions">${inquiry("Send an Inquiry", "Other technical requirement")}<a class="contact-email" href="mailto:${contactEmail}">${contactEmail}</a></div></div></section>`;
@@ -362,7 +362,7 @@ function materialCollection(p) {
   const sections = families.map(family => materialFamily(family, category(p.category).name)).join("");
   return `<div class="material-collection"><nav id="material-families" aria-labelledby="material-index-title">
     <h2 id="material-index-title">Material families</h2><div class="material-index">${contents}</div></nav>
-    <p class="collection-note">Select a material family to see its specifications and available configurations. Use the JAFORD reference when enquiring about a grade or processing option.</p>
+    <p class="collection-note">Include the JAFORD reference in your enquiry.</p>
     ${sections}</div>`;
 }
 
@@ -370,7 +370,8 @@ const batteryCardSizes = "(max-width: 640px) min(44vw, 220px), (max-width: 1100p
 
 function batteryIllustration(base, alt, priority) {
   const path = e(siteBase + base);
-  return `<span class="battery-card-image"><img src="${path}-320.webp"
+  const cutout = base.startsWith("images/battery-groups/") || base === "images/battery-sections/carbon-materials";
+  return `<span class="battery-card-image${cutout ? " cutout" : ""}"><img src="${path}-320.webp"
     srcset="${path}-320.webp 320w, ${path}-640.webp 640w" sizes="${priority ? "" : "auto, "}${batteryCardSizes}"
     width="320" height="320" loading="${priority ? "eager" : "lazy"}"${priority ? ' fetchpriority="high"' : ""} decoding="async" alt="${e(alt)} — illustration"></span>`;
 }
@@ -456,7 +457,7 @@ function batterySection(section, priority) {
   const titleId = `section-title-${e(section.id)}`;
   return `<details class="battery-section" id="${e(section.id)}" name="battery-sections">
     <summary aria-labelledby="${titleId}"><h2>${batteryTileArt(batterySectionArtwork(section, priority))}<span class="battery-section-title" id="${titleId}">${e(section.name)}</span></h2></summary>
-    <div class="battery-section-body"><p class="battery-section-description">${e(section.description)}</p>
+    <div class="battery-section-body">${section.description ? `<p class="battery-section-description">${e(section.description)}</p>` : ""}
       ${items}${variants}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
 }
 
@@ -537,7 +538,7 @@ const serviceArtwork = {
   "renewable-coupled-testing": "renewable-testing",
   "research-procurement": "glass-reactor-2000ml",
 };
-const servicePreview = (s, areaId) => `<article class="catalog-row product-module capability-card"><a class="product-module-link" href="${serviceURL(s.id, areaId)}" aria-label="${e(s.name)}"><figure class="module-figure">${productArtwork({id: s.image || serviceArtwork[s.id]})}</figure><div class="module-content"><div class="capability-title"><h2>${e(s.name)}</h2>${serviceBadge(s.badge)}</div><p class="module-description">${e(s.preview || s.description)}</p><span class="module-cta">View details</span></div></a></article>`;
+const servicePreview = (s, areaId) => `<article class="catalog-row product-module capability-card"><a class="product-module-link" href="${serviceURL(s.id, areaId)}" aria-label="${e(s.name)}"><figure class="module-figure">${productArtwork({id: s.image || serviceArtwork[s.id]})}</figure><div class="module-content"><div class="capability-title"><h2>${e(s.name)}</h2>${serviceBadge(s.badge)}</div><p class="module-description">${e(s.preview || s.description)}</p></div></a></article>`;
 const modelList = (item, kind = "product") => !showModelSpecifications ? "" : `<section class="model-options" aria-label="Models and specifications"><h2>${kind === "service" ? "Types / options" : "Models / options"}</h2><ul class="model-list">${optionsFor(item, kind).map(spec => `<li class="model-option"><span class="model-name">${e(spec.name)}</span><button type="button" class="spec-link" data-spec-id="${e(spec.id)}" aria-label="Spec: ${e(spec.name)}">Spec</button></li>`).join("")}</ul></section>`;
 export function serviceDetail(s, areaId) {
   const area = areasForService(s.id).find(t => t.id === areaId) || areasForService(s.id)[0];

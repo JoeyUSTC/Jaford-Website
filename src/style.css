@@ -1729,3 +1729,39 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .social-douyin { color: var(--ink); }
   .social-linkedin { color: #75b8ff; }
 }
+
+/* Give the directory the first screen and keep related figures together. */
+@media (min-width: 900px) {
+  .scale-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, .85fr);
+    align-items: center;
+    gap: 5%;
+    padding-block: clamp(48px, 5vw, 78px);
+  }
+  .scale-intro h1 { margin: 0; max-width: 13ch; font-size: clamp(44px, 4.8vw, 72px); line-height: 1.04; letter-spacing: -.045em; color: var(--brand-blue); }
+  .impact-stats { gap: 18px; }
+  .impact-stats > div { padding-inline-start: 16px; border-inline-start: 1px solid var(--line); }
+  .impact-stats dd { font-size: clamp(40px, 3.4vw, 54px); }
+  .impact-stats dt { font-size: 14px; }
+}
+.home-sector .sector-heading { align-items: baseline; }
+.home-sector .sector-heading h2 { font-size: clamp(23px, 2.2vw, 33px); letter-spacing: -.035em; }
+.home-sector .card-title { padding-top: 10px; border-top: 1px solid var(--line); margin-top: 0; }
+.home-sector .sector-card a:hover .card-title { border-color: var(--brand-blue); }
+.home-sector .sector-card figure { overflow: hidden; }
+.home-sector .sector-card .product-artwork { width: 94%; }
+.battery-directory .battery-group-card,
+.battery-section > summary { border-radius: 4px; overflow: hidden; }
+.battery-section-body { padding-top: 10px; }
+.battery-option-body .instrument-specs { max-width: 760px; }
+@media (prefers-color-scheme: dark) {
+  .home-sector .sector-card figure { background: var(--illustration-matte); }
+  .home-sector .sector-card:has(.instrument-artwork) figure { background: #d5d6d3; }
+}
+.product-artwork.cutout img, .battery-card-image.cutout img { mix-blend-mode: normal; filter: none; }
+@media (prefers-color-scheme: dark) {
+  .sector-card .product-artwork.cutout, .product-artwork.cutout, .module-figure:has(.cutout),
+  .battery-card-image.cutout, .battery-tile-art:has(.cutout),
+  .home-sector .sector-card figure:has(.cutout) { background: var(--surface); }
+}

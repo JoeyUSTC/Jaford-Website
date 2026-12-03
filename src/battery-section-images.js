@@ -2,7 +2,7 @@ const product = id => ({ product: id });
 const illustration = (id, alt, directory = "battery-sections") => ({ base: `images/${directory}/${id}`, alt });
 
 export const batterySectionImages = {
-  "carbon-materials": product("biomass-derived-hard-carbon"),
+  "carbon-materials": illustration("carbon-materials", "Porous carbon granules in a sample dish"),
   "cathode-powders": product("nfpp-powder"),
   "anode-powders": product("cvd-silicon-carbon"),
   binders: product("al-3001a"),

@@ -6,12 +6,11 @@ export const batteryGroups = [
     id: "electrode-materials",
     name: "Electrode Materials",
     description: "Carbon materials, active powders, binders and current collectors for electrode development.",
-    alt: "Electrode material powders in a glass vial, a sample dish and a small pile",
+    alt: "Electrode powders and copper foil in a sample dish",
     sections: [
       {
         id: "carbon-materials",
         name: "Carbon Materials",
-        description: "Compare sodium-ion hard carbon, hosts for silicon deposition and carbons for capacitor electrodes. Explore other research carbons by pore structure, particle shape or physical form.",
         art: "carbon-materials",
         products: ["hard-carbon", "spherical-porous-carbon"],
         collection: "research-carbons",
@@ -33,7 +32,6 @@ export const batteryGroups = [
       {
         id: "cathode-powders",
         name: "Cathode Powders",
-        description: "NFPP powders for sodium-ion cathode research, including a rate-oriented grade.",
         art: "cathode-powders",
         variants: [
           { name: "NFPP", product: "nfpp-powder", option: "NFPP" },
@@ -61,7 +59,6 @@ export const batteryGroups = [
       {
         id: "current-collectors",
         name: "Current Collectors",
-        description: "Compare copper, aluminum and other metal collectors by substrate, coating and structure. Related processing options include surface finishes for electrode sheets.",
         art: "current-collectors",
         collection: "current-collectors",
         families: materialCollections["current-collectors"].map(family => family.slug),
@@ -86,7 +83,7 @@ export const batteryGroups = [
       {
         id: "model-specific-electrolytes",
         name: "Model-Specific Electrolytes",
-        description: "Quote the model code to confirm the formulation and compatibility with your cell.",
+        description: "Formulation and cell compatibility are confirmed by model.",
         art: "model-specific-electrolytes",
         variants: [
           { name: "QMS029D", product: "electrolyte", option: "QMS029D" },
@@ -120,7 +117,6 @@ export const batteryGroups = [
       {
         id: "cathode-sheets",
         name: "Cathode Sheets",
-        description: "Single-sided or double-sided NFPP cathodes and double-sided P2 cut sheets for sodium-ion research.",
         art: "cathode-sheets",
         variants: [
           { name: "Single-sided NFPP sheet", product: "cathode-electrodes", option: "NFPP — Single-sided" },
@@ -131,7 +127,7 @@ export const batteryGroups = [
       {
         id: "anode-sheets",
         name: "Anode Sheets",
-        description: "Discuss a coating trial for your anode formulation, including hard carbon. Specify the current collector, target mass loading, coating sides and sheet dimensions for project assessment.",
+        description: "For a coating trial, specify the anode material, current collector, target mass loading, coating sides and sheet dimensions.",
         art: "anode-sheets",
         service: "electrode-processing",
         enquiryOnly: true,
@@ -147,7 +143,6 @@ export const batteryGroups = [
       {
         id: "dry-pouch-cells",
         name: "Dry Pouch Cells",
-        description: "Dry sodium-ion and lithium-ion pouch cells for research teams working with their own electrolyte.",
         art: "dry-pouch-cells",
         variants: [
           { name: "Sodium-ion dry pouch cell", product: "research-pouch-cells", option: "Sodium-ion — dry cell" },
@@ -157,7 +152,6 @@ export const batteryGroups = [
       {
         id: "filled-pouch-cells",
         name: "Filled and Formed Pouch Cells",
-        description: "Sodium-ion and lithium-ion research pouch cells supplied after electrolyte filling and formation.",
         art: "filled-pouch-cells",
         variants: [
           { name: "Sodium-ion filled and formed pouch cell", product: "research-pouch-cells", option: "Sodium-ion — filled and formed" },
@@ -167,7 +161,6 @@ export const batteryGroups = [
       {
         id: "prismatic-cells",
         name: "Prismatic Cells",
-        description: "EVE LF100LA prismatic lithium iron phosphate cell.",
         art: "prismatic-cells",
         products: ["eve-lf100la"],
       },
