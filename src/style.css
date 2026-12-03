@@ -1610,6 +1610,29 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .instrument-specs tbody th { color: var(--muted); font-weight: 500; }
 .instrument-functions { margin: 0; padding-inline-start: 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .instrument-functions li + li { margin-top: 4px; }
+.instrument-methods {
+  border-block: 1px solid var(--line);
+  margin-block: 0 28px;
+}
+.instrument-methods summary {
+  width: fit-content; padding-block: 14px; cursor: pointer;
+  color: var(--brand-blue); font-weight: 600;
+}
+.instrument-methods nav {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  column-gap: 24px; padding: 0 0 14px;
+}
+.instrument-methods nav a, .instrument-summary .instrument-models a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--brand-blue); text-decoration: underline; text-underline-offset: 4px;
+}
+.instrument-methods nav a { border-top: 1px solid var(--line); font-size: 14px; }
+.instrument-summary .instrument-models li + li { border-top: 1px solid var(--line); }
+.instrument-summary .instrument-models { width: fit-content; max-width: 100%; }
+.instrument-group h2:is(:target, :focus), .instrument-profile:is(:target, :focus) h3 { color: var(--brand-blue); }
+.instrument-profile .instrument-specs :is(th, td) { padding-inline: clamp(8px, 1.5vw, 16px); }
+.instrument-profile .instrument-specs tbody tr:nth-child(odd) { background: var(--surface); }
+.instrument-profile .instrument-specs td { font-variant-numeric: tabular-nums; }
 .instrument-credit { margin: 28px 0 0; color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) {
   .instrument-detail-layout { grid-template-areas: "summary" "photo"; grid-template-columns: minmax(0, 1fr); }

@@ -136,7 +136,11 @@ function instrumentFigure(instrument, slot = "home") {
 const instrumentModels = instrument =>
   `<ul class="instrument-models">${instrument.models.map(model => `<li>${e(model)}</li>`).join("")}</ul>`;
 function instrumentDirectory(groups = []) {
-  return groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
+  const methodId = group => "method-" + group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const index = groups.length > 1 ? `<details class="instrument-methods">
+    <summary>Browse by method</summary><nav aria-label="Characterization methods">${groups.map(group =>
+      `<a href="#${methodId(group)}">${e(group.title)}</a>`).join("")}</nav></details>` : "";
+  return index + groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading" id="${methodId(group)}" tabindex="-1">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
     <article class="catalog-row product-module instrument-card" id="${instrumentAnchor(instrument)}" tabindex="-1">
       <a class="product-module-link" href="${e(instrumentURL(instrument))}" aria-label="${e(instrument.name)}">
         ${instrumentFigure(instrument, "directory")}
@@ -152,21 +156,27 @@ export function instrumentDetailPage({ item, area }) {
   const profiles = item.models.map(model => instrumentProfiles[item.id]?.find(profile => profile.model === model)).filter(Boolean);
   const directory = `${areaURL(area.id)}#${instrumentAnchor(item)}`;
   const modelHeading = model => item.models.length > 1 ? `<h3>${e(model)}</h3>` : "";
-  const specifications = profiles.filter(profile => profile.specs.length).map(({ model, specs }) => `<div class="instrument-profile">
+  const modelId = model => `instrument-model-${item.models.indexOf(model) + 1}`;
+  const modelList = item.models.length === 1 ? instrumentModels(item) : `<ul class="instrument-models">${item.models.map(model => {
+    const profile = profiles.find(entry => entry.model === model);
+    const hasDetails = profile && (profile.specs.length || profile.functions.length);
+    return `<li>${hasDetails ? `<a href="#${modelId(model)}">${e(model)}</a>` : e(model)}</li>`;
+  }).join("")}</ul>`;
+  const specifications = profiles.filter(profile => profile.specs.length).map(({ model, specs }) => `<div class="instrument-profile" id="${modelId(model)}" tabindex="-1">
     ${modelHeading(model)}
     <table class="instrument-specs" aria-label="Technical specifications for ${e(model)}">
       <thead><tr><th scope="col">Parameter</th><th scope="col">Specification</th></tr></thead>
       <tbody>${specs.map(([label, value]) => `<tr><th scope="row">${e(label)}</th><td>${e(value)}</td></tr>`).join("")}</tbody>
     </table>
   </div>`).join("");
-  const functions = profiles.filter(profile => profile.functions.length).map(({ model, functions }) => `<div class="instrument-profile">
+  const functions = profiles.filter(profile => profile.functions.length).map(({ model, functions, specs }) => `<div class="instrument-profile"${specs.length ? "" : ` id="${modelId(model)}" tabindex="-1"`}>
     ${modelHeading(model)}
     <ul class="instrument-functions">${functions.map(item => `<li>${e(item)}</li>`).join("")}</ul>
   </div>`).join("");
   return `<article class="container detail-page instrument-detail">
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${e(directory)}">${e(area.name)}</a></nav>
     <section class="instrument-detail-layout" aria-label="Instrument Information">
-      <div class="instrument-summary"><h1 tabindex="-1">${e(item.name)}</h1>${instrumentModels(item)}</div>
+      <div class="instrument-summary"><h1 tabindex="-1">${e(item.name)}</h1>${modelList}</div>
       ${instrumentFigure(item, "detail")}
     </section>
     <div class="instrument-profiles">
