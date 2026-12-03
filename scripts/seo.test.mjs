@@ -8,7 +8,8 @@ import { renderPage } from "../src/render-page.js";
 import { canonicalURL } from "../src/seo.js";
 import { categorySlugs, movedPaths } from "../src/url-paths.js";
 import { characterizationServiceIds, isAreaListed, testingServiceIds } from "../src/visibility.js";
-import { products } from "../src/catalog.js";
+import { productCollections, products } from "../src/catalog.js";
+import { optionsFor } from "../src/specifications.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
@@ -185,6 +186,36 @@ test("search variants are noindex; attribution/context variants share a clean ca
   assert.equal(resolveRoute('/index.html').path,'/');
   assert.equal(resolveRoute('/missing').indexable,false);
 });
+
+test("research material collections are discoverable, canonical product pages without generic PDFs", () => {
+  const home = read("/");
+  const battery = read("/battery-technology");
+  const directory = read("/products");
+  const hrefs = (html, route) => [...html.matchAll(/\bhref="([^"]+)"/g)]
+    .map(([, href]) => new URL(href.replace(/&amp;/g, "&"), `https://jaford.com${route}`).pathname);
+  assert.ok(hrefs(home, "/").includes("/products/research-carbons/"));
+  assert.ok(!hrefs(home, "/").includes("/products/spherical-porous-carbon/"));
+  assert.ok(hrefs(battery, "/battery-technology/").includes("/products/spherical-porous-carbon/"));
+  const caseTrack = battery.indexOf('id="case-track"');
+  assert.ok(caseTrack >= 0 && caseTrack < battery.indexOf('aria-label="Products"'));
+  for (const collection of productCollections) {
+    const path = `/products/${collection.id}`;
+    const page = resolveRoute(`${path}/?from=catalog`);
+    const html = read(path);
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+    assert.equal(page.type, "product", path);
+    assert.equal(page.item, collection, path);
+    assert.equal(page.area.id, "battery-technology", path);
+    assert.ok(page.indexable && publicRoutes.includes(path), path);
+    assert.ok(hrefs(battery, "/battery-technology/").includes(`${path}/`), path);
+    assert.ok(hrefs(directory, "/products/").includes(`${path}/`), path);
+    assert.ok(html.includes(`<h1 tabindex="-1">${collection.name}</h1>`), path);
+    assert.ok(data.some(node => node["@type"] === "CollectionPage" && node.url === canonicalURL(page)), path);
+    assert.ok(!data.some(node => ["Product", "Offer"].includes(node["@type"])), path);
+    assert.deepEqual(optionsFor(collection), [], path);
+  }
+});
+
 test("moved URLs retain identity, content, parameters and static redirects",()=>{
   for (const [oldPath,newPath] of Object.entries(movedPaths)) {
     const previous=resolveRoute(oldPath),current=resolveRoute(newPath);

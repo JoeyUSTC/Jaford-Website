@@ -474,10 +474,24 @@ const grouped = groups.map(([id, name, description, children]) => {
 });
 // Replace each family at its first original position, preserving directory order.
 export const retiredProducts = legacyProducts.filter(product => product.id === "imperial-reducer");
-export const products = legacyProducts.filter(product => !retiredProducts.includes(product)).flatMap(product => {
-  const family = grouped.find(group => group.memberIds.includes(product.id));
-  return family ? (family.memberIds[0] === product.id ? [family] : []) : [product];
-});
+export const productCollections = [
+  {
+    ...p("research-carbons", "battery-materials", "Research Carbons", "Carbon materials for electrode, porosity and adsorption studies, including sodium-ion hard carbon, catalyst supports and industrial adsorbents.", [], {}, []),
+    collection: true,
+  },
+  {
+    ...p("current-collectors", "electrodes-cells", "Current Collectors", "Current collector materials organized by material and form for battery electrode development.", [], {}, []),
+    collection: true,
+    image: "copper-sheet",
+  },
+];
+export const products = [
+  ...legacyProducts.filter(product => !retiredProducts.includes(product)).flatMap(product => {
+    const family = grouped.find(group => group.memberIds.includes(product.id));
+    return family ? (family.memberIds[0] === product.id ? [family] : []) : [product];
+  }),
+  ...productCollections,
+];
 const s = (id, name, description, scope, inputs, deliverables, boundary) => ({
   id,
   name,

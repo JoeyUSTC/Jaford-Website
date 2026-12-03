@@ -12,7 +12,8 @@ export function structuredData(page) {
   const url = canonicalURL(page);
   const organization = {"@type":"Organization", "@id":`${origin}/#organization`, name:"JAFORD", url:`${origin}/`, email:contactEmail, logo:{"@type":"ImageObject",url:brandIcon}};
   const website = {"@type":"WebSite", "@id":`${origin}/#website`, url:`${origin}/`, name:"JAFORD", inLanguage:"en", publisher:{"@id":organization["@id"]}};
-  const webpage = {"@type":page.type === "contact" ? "ContactPage" : ["products","services","cases","technology"].includes(page.type) ? "CollectionPage" : "WebPage", "@id":`${url}#webpage`, url, name:page.title, description:page.description, inLanguage:"en", isPartOf:{"@id":website["@id"]}};
+  const collectionPage = page.item?.collection || ["products","services","cases","technology"].includes(page.type);
+  const webpage = {"@type":page.type === "contact" ? "ContactPage" : collectionPage ? "CollectionPage" : "WebPage", "@id":`${url}#webpage`, url, name:page.title, description:page.description, inLanguage:"en", isPartOf:{"@id":website["@id"]}};
   const graph = [organization, website, webpage];
   if (["product", "service", "instrument", "case"].includes(page.type)) {
     const parent = page.type === "case" ? {name:"Case studies",path:"/cases/"} : {name:page.area.name,path:`${publicPath(`/technologies/${page.area.id}`)}/`};

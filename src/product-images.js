@@ -1,5 +1,6 @@
 // Representative AI-generated artwork, not model photographs. See docs/product-images.md.
 export const productImages = {
+  "research-carbons": { sheet: "powders-instrument", column: 1, row: 0, alt: "Representative porous carbon material" },
   "custom-3d-printing": { src: "images/products/custom-3d-printing-process.webp", alt: "Conceptual filament printer depositing a custom lithium-ion research-cell housing, with a separate conventional electrode stack and an assembled cell connected for testing" },
   "fuel-mea": { src: "images/products/fuel-mea.svg", alt: "Conceptual layered membrane electrode assembly; not a specific layer configuration" },
   "fuel-ccm": { src: "images/products/fuel-ccm.svg", alt: "Conceptual catalyst layers on a membrane" },

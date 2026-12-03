@@ -4,6 +4,7 @@ import { materialOptions, analogs } from "./spec-data.js";
 
 export const specifications = new Map();
 export function optionsFor(item, kind = "product") {
+  if (item.collection) return [];
   const options = materialOptions[item.id] || item.variants || (item.models?.length ? item.models : [item.name]).map(name => ({ name, specs: item.specs || {} }));
   return options.map((option, index) => {
     const id = `${kind}-${item.id}-${index}`;

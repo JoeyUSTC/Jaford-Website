@@ -94,7 +94,12 @@ document.addEventListener("click", (event) => {
   }
   const button = event.target.closest("[data-inquiry]");
   if (!button) return;
+  if (button.matches("a")) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+  }
   homeContactSource = null;
+  form.dataset.materialRef = button.dataset.materialRef || "";
   form.elements.topic.value =
     button.dataset.topic || "Other technical requirement";
   const model = document.querySelector("#product-model");
@@ -134,7 +139,8 @@ form.addEventListener("submit", (event) => {
   inquiryText = `JAFORD — Product / R&D inquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\nOrganization: ${fields.organization.trim() || "Not specified"}\nArea of interest: ${fields.topic}\n${fields.item ? `Product / service: ${fields.item}\n` : ""}\nQuantity: ${fields.quantity.trim() || "To discuss"}\nRequired timeline: ${fields.timeline.trim() || "To discuss"}\n\nRequirements:\n${fields.requirements.trim()}`;
   document.querySelector("#inquiry-preview").textContent = inquiryText;
   const email = document.querySelector("#email-inquiry");
-  email.href = `mailto:${contactEmail}?subject=${encodeURIComponent(`JAFORD inquiry — ${fields.topic}`)}&body=${encodeURIComponent(inquiryText)}`;
+  const subject = `JAFORD inquiry — ${fields.topic}${form.dataset.materialRef ? " · " + form.dataset.materialRef : ""}`;
+  email.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inquiryText)}`;
   form.hidden = true;
   result.hidden = false;
   email.focus();
@@ -319,6 +325,7 @@ function renderRoute(focus = false, initial = false) {
   const target = anchor
     ? document.getElementById(anchor)
     : document.querySelector("h1");
+  if (target?.matches("details.material-grade")) target.open = true;
   if (focus && target) {
     target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });

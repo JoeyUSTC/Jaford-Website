@@ -33,7 +33,7 @@ export const technologies = [
   {
     casePrefix: "PBT", hideDescription: true,
     id: "battery-technology", nav: "Battery Technology", name: "Battery Technology",
-    featuredIds: ["hard-carbon", "spherical-porous-carbon", "cvd-silicon-carbon", "nfpp-powder", "battery-binders", "electrolyte"],
+    featuredIds: ["hard-carbon", "research-carbons", "cvd-silicon-carbon", "nfpp-powder", "battery-binders", "electrolyte"],
     description: "Materials, binders, electrolytes, electrodes and cells for lithium-ion and sodium-ion battery research.",
     productIds: products.filter(p => ["battery-materials", "binders-electrolytes", "electrodes-cells"].includes(p.category)).map(p => p.id),
     serviceIds: [], links: [],

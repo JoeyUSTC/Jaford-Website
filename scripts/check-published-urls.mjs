@@ -5,6 +5,8 @@ import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
 import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
 import { instrumentImages } from "../src/instrument-images.js";
+import { materialCollections } from "../src/research-materials.js";
+import { productCollections } from "../src/catalog.js";
 import { chromium } from "@playwright/test";
 
 // Run after Pages deployment, from a runner that can reach the public domain.
@@ -14,7 +16,8 @@ const version = await request(`${origin}/version.json?v=${manifest.revision}`);
 assert.equal(version.status, 200, "Published version status");
 assert.equal((await version.json()).revision, manifest.revision, "Published source revision");
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
-const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails])];
+const collectionDetails = productCollections.map(item => `/products/${item.id}`);
+const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails])];
 const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]);
 const tabIcons = ["brand/jaford-tab-v2.ico", "brand/jaford-tab-v2.png", "brand/jaford-touch-v2.png"];
 const shareIcon = "brand/jaford-preview-v2.png";
@@ -45,6 +48,17 @@ for (let index = 0; index < paths.length; index += 4) {
     assert.match(html, /<main\b[^>]*>[\s\S]*?<h1\b/, `${url} static content`);
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (path === "/") verifyIconLinks(html, "./", url);
+    if (page.item?.collection) {
+      assert.ok(html.includes(page.item.name), `${url} collection name`);
+      for (const family of materialCollections[page.item.id]) {
+        assert.ok(html.includes(`id="${family.slug}"`), `${url} family ${family.slug}`);
+        for (const {ref} of family.grades) {
+          assert.ok(html.includes(`id="${ref}"`) && html.includes(`data-material-ref="${ref}"`), `${url} grade and enquiry ${ref}`);
+        }
+      }
+      assert.match(html, /name="robots" content="index, follow/, `${url} collection indexable`);
+      assert.match(html, /"@type":"CollectionPage"/, `${url} collection metadata`);
+    }
     if (page.type === "instrument") {
       assert.ok(html.includes(page.item.name), `${url} instrument name`);
       for (const model of page.item.models) assert.ok(html.includes(model), `${url} instrument model ${model}`);

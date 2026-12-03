@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { products, retiredProducts, services, productAliases, serviceAliases } from '../src/catalog.js';
+import { products, productCollections, retiredProducts, services, productAliases, serviceAliases } from '../src/catalog.js';
 import { areasForService } from '../src/technologies.js';
 import { specifications } from '../src/specifications.js';
 import { cases } from '../src/cases.js';
+import { materialCollections } from '../src/research-materials.js';
 
 test('family search keeps model keywords and return filters', async ({page}) => {
   await page.goto('/#/products?category=binders-electrolytes&q=electrolyte%20qms029d');
@@ -17,6 +18,26 @@ test('family search keeps model keywords and return filters', async ({page}) => 
   await page.getByLabel('Search products').fill('no-matching-product');
   await page.getByRole('button',{name:'Search',exact:true}).click();
   await expect(page.getByRole('heading',{name:'No products match these filters'})).toBeVisible();
+});
+
+test('research material collections are searchable by a name or a public grade reference', async ({page}) => {
+  for (const collection of productCollections) {
+    const families = materialCollections[collection.id];
+    const reference = families.flatMap(family => family.grades).find(grade => grade.ref).ref;
+    for (const query of [families[0].name, reference]) {
+      const filters = new URLSearchParams({category: collection.category, q: query});
+      await page.goto(`/products/?${filters}`);
+      await page.getByRole('link', {name: collection.name, exact: true}).click();
+      await expect(page.locator('h1')).toHaveText(collection.name);
+      const target = query === reference ? reference : families[0].slug;
+      await expect(page).toHaveURL(new RegExp('#' + target + '$'));
+      if (target === reference) await expect(page.locator('#' + reference)).toHaveAttribute('open', '');
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://jaford.com/products/${collection.id}/`);
+      await page.getByRole('link', {name: 'Back to search results'}).click();
+      await expect(page.getByLabel('Search products')).toHaveValue(query);
+      await expect(page.getByLabel('Category', {exact: true})).toHaveValue(collection.category);
+    }
+  }
 });
 
 test('all offerings, legacy links and PDFs remain available',async({page,request},info)=>{
