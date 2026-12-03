@@ -54,7 +54,18 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
     await expect(page.locator('h1')).toHaveText(item.name);
     await expect(page.locator('.model-options, .model-list, [data-spec-id]')).toHaveCount(0);
     await expect(page.getByRole('button',{name:/Request.*quotation/i})).toHaveCount(0);
-    for(const image of await page.locator('main img').all()) expect(await image.evaluate(async el=>{await el.decode();return el.naturalWidth>0;})).toBe(true);
+    const images = page.locator('main img');
+    await expect(images).not.toHaveCount(0);
+    const decodedImages = await images.evaluateAll(async elements => {
+      // Check the assets inside collapsed disclosures and below the viewport too.
+      // The collection browser tests exercise the ordinary lazy-loading path.
+      return Promise.all(elements.map(async image => {
+        image.loading = 'eager';
+        await image.decode();
+        return {src: image.currentSrc, width: image.naturalWidth};
+      }));
+    });
+    for (const {src, width} of decodedImages) expect(width, src).toBeGreaterThan(0);
   }
   for(const [old,family] of Object.entries(productAliases)){
     await page.goto('/#/products/'+old);

@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { resolveRoute } from "../src/routes.js";
 import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
+import { escapeHtml } from "../src/pages.js";
 import { canonicalURL } from "../src/seo.js";
 import { categorySlugs, movedPaths } from "../src/url-paths.js";
 import { characterizationServiceIds, isAreaListed, testingServiceIds } from "../src/visibility.js";
@@ -192,12 +193,20 @@ test("research material collections are discoverable, canonical product pages wi
   const battery = read("/battery-technology");
   const directory = read("/products");
   const hrefs = (html, route) => [...html.matchAll(/\bhref="([^"]+)"/g)]
-    .map(([, href]) => new URL(href.replace(/&amp;/g, "&"), `https://jaford.com${route}`).pathname);
+    .map(([, href]) => {
+      const url = new URL(href.replace(/&amp;/g, "&"), `https://jaford.com${route}`);
+      return url.pathname + url.hash;
+    });
   assert.ok(hrefs(home, "/").includes("/products/research-carbons/"));
   assert.ok(!hrefs(home, "/").includes("/products/spherical-porous-carbon/"));
   assert.ok(hrefs(battery, "/battery-technology/").includes("/products/spherical-porous-carbon/"));
+  assert.ok(hrefs(read("/products/hard-carbon"), "/products/hard-carbon/").includes("/products/research-carbons/#sodium-ion-hard-carbon"));
   const caseTrack = battery.indexOf('id="case-track"');
   assert.ok(caseTrack >= 0 && caseTrack < battery.indexOf('aria-label="Products"'));
+  const publishedReferences = {
+    "research-carbons": [["JF-RC", 101, 116], ["JF-RC", 201, 233]],
+    "current-collectors": [["JF-CC", 301, 333]],
+  };
   for (const collection of productCollections) {
     const path = `/products/${collection.id}`;
     const page = resolveRoute(`${path}/?from=catalog`);
@@ -209,10 +218,18 @@ test("research material collections are discoverable, canonical product pages wi
     assert.ok(page.indexable && publicRoutes.includes(path), path);
     assert.ok(hrefs(battery, "/battery-technology/").includes(`${path}/`), path);
     assert.ok(hrefs(directory, "/products/").includes(`${path}/`), path);
-    assert.ok(html.includes(`<h1 tabindex="-1">${collection.name}</h1>`), path);
+    assert.ok(html.includes(`<h1 tabindex="-1">${escapeHtml(collection.name)}</h1>`), path);
     assert.ok(data.some(node => node["@type"] === "CollectionPage" && node.url === canonicalURL(page)), path);
     assert.ok(!data.some(node => ["Product", "Offer"].includes(node["@type"])), path);
     assert.deepEqual(optionsFor(collection), [], path);
+    const ids = [...html.matchAll(/<details\b[^>]*\bid="(JF-(?:RC|CC)-\d{3})"/g)].map(match => match[1]);
+    const unique = new Set(ids);
+    assert.equal(unique.size, ids.length, `${path}: unique public reference anchors`);
+    for (const [prefix, start, end] of publishedReferences[collection.id]) {
+      for (let number = start; number <= end; number++) {
+        assert.ok(unique.has(`${prefix}-${number}`), `${path}: preserved ${prefix}-${number}`);
+      }
+    }
   }
 });
 

@@ -3,6 +3,12 @@ import {listedTechnologies, itemsForArea, featuredInstrumentsForArea, featuredIt
 import {resolveRoute} from '../src/routes.js';
 import {instrumentImages} from '../src/instrument-images.js';
 
+const detailHeroImages = {
+  product: '.detail-intro > .product-figure img',
+  service: '.service-overview > figure img',
+  instrument: 'figure.instrument-detail-photo img',
+};
+
 for (const area of listedTechnologies) {
   test(`${area.name}: every homepage selection belongs to its illustrated directory`, async ({page}) => {
     await page.goto('/');
@@ -38,11 +44,12 @@ for (const area of listedTechnologies) {
       await page.goto('/');
       await page.locator(`#${area.id}`).getByRole('link', {name:selected.name,exact:true}).click();
       const url = new URL(selected.href);
-      const item = resolveRoute(url.pathname).item;
+      const {item, type} = resolveRoute(url.pathname);
       await expect(page.locator('h1')).toHaveText(item.name);
-      const img = page.locator('.detail-page figure img');
+      const img = page.locator('main ' + detailHeroImages[type]);
+      await expect(img).toHaveCount(1);
       await img.evaluate(photo => photo.decode());
-      if (resolveRoute(url.pathname).type === 'instrument') {
+      if (type === 'instrument') {
         const family = instrumentImages[item.id].variants.map(file => new URL(file.src, url.origin).href);
         expect(family).toContain(selected.src);
         expect(family).toContain(await img.evaluate(photo => photo.currentSrc));

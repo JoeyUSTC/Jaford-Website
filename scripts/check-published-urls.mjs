@@ -5,6 +5,9 @@ import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
 import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
 import { instrumentImages } from "../src/instrument-images.js";
+import { escapeHtml } from "../src/pages.js";
+import { materialFigures } from "../src/material-figures.js";
+import { materialPhotos } from "../src/material-photos.js";
 import { materialCollections } from "../src/research-materials.js";
 import { productCollections } from "../src/catalog.js";
 import { chromium } from "@playwright/test";
@@ -18,6 +21,7 @@ assert.equal((await version.json()).revision, manifest.revision, "Published sour
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
 const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails])];
+const collectionMedia = new Set();
 const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]);
 const tabIcons = ["brand/jaford-tab-v2.ico", "brand/jaford-tab-v2.png", "brand/jaford-touch-v2.png"];
 const shareIcon = "brand/jaford-preview-v2.png";
@@ -49,9 +53,18 @@ for (let index = 0; index < paths.length; index += 4) {
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (path === "/") verifyIconLinks(html, "./", url);
     if (page.item?.collection) {
-      assert.ok(html.includes(page.item.name), `${url} collection name`);
+      assert.ok(html.includes(`<h1 tabindex="-1">${escapeHtml(page.item.name)}</h1>`), `${url} collection name`);
       for (const family of materialCollections[page.item.id]) {
         assert.ok(html.includes(`id="${family.slug}"`), `${url} family ${family.slug}`);
+        const media = [
+          ...(materialFigures[family.slug] || []),
+          materialPhotos[family.slug],
+          ...family.grades.map(({ref}) => materialPhotos[ref]),
+        ].filter(Boolean);
+        for (const asset of media) {
+          assert.ok(html.includes(asset.src), `${url} material image ${asset.src}`);
+          collectionMedia.add(asset.src);
+        }
         for (const {ref} of family.grades) {
           assert.ok(html.includes(`id="${ref}"`) && html.includes(`data-material-ref="${ref}"`), `${url} grade and enquiry ${ref}`);
         }
@@ -82,6 +95,13 @@ for (let index = 0; index < paths.length; index += 4) {
   });
 }
 assert.equal(failures.length, 0, failures.join("\n"));
+for (const path of collectionMedia) {
+  const response = await request(`${origin}/${path}?v=${manifest.revision}`);
+  assert.equal(response.status, 200, path);
+  assert.match(response.headers.get("content-type") || "", /^image\/webp\b/, path);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(`.preview-dist/${path}`), path);
+}
+console.log(`Verified ${collectionMedia.size} published material photographs and measurement figures.`);
 console.log(`Verified deployed revision ${manifest.revision} and ${paths.length} public new/legacy URLs.`);
 // Check the plain URLs a browser requests, including any legacy cached icon links.
 for (const [path, prefix] of [["/", "./"], ["/characterization/", "../"]]) {

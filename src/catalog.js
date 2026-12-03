@@ -476,11 +476,11 @@ const grouped = groups.map(([id, name, description, children]) => {
 export const retiredProducts = legacyProducts.filter(product => product.id === "imperial-reducer");
 export const productCollections = [
   {
-    ...p("research-carbons", "battery-materials", "Research Carbons", "Carbon materials for electrode, porosity and adsorption studies, including sodium-ion hard carbon, catalyst supports and industrial adsorbents.", [], {}, []),
+    ...p("research-carbons", "battery-materials", "Electrode & Porous Carbons", "Explore activated carbon for supercapacitors, hard carbon for sodium-ion anodes, and porous carbons for catalyst supports and adsorption. Compare material structures and specifications for your research.", [], {}, []),
     collection: true,
   },
   {
-    ...p("current-collectors", "electrodes-cells", "Current Collectors", "Current collector materials organized by material and form for battery electrode development.", [], {}, []),
+    ...p("current-collectors", "electrodes-cells", "Current Collectors", "Compare metal foils and porous current collectors for battery electrodes. Coatings, surface finishes and other processing options are grouped with the relevant materials.", [], {}, []),
     collection: true,
     image: "copper-sheet",
   },

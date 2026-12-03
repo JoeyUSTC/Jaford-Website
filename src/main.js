@@ -325,7 +325,11 @@ function renderRoute(focus = false, initial = false) {
   const target = anchor
     ? document.getElementById(anchor)
     : document.querySelector("h1");
-  if (target?.matches("details.material-grade")) target.open = true;
+  if (target?.matches("details.material-grade")) {
+    const options = target.closest("details.selection-fold");
+    if (options) options.open = true;
+    target.open = true;
+  }
   if (focus && target) {
     target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });

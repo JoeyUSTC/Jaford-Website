@@ -2,6 +2,8 @@ import { siteBase, siteURL } from "./urls.js";
 import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence.js";
 import { hardCarbonOptions } from "./hard-carbon-options.js";
 import { materialCollections } from "./research-materials.js";
+import { materialPhotos } from "./material-photos.js";
+import { materialFigures } from "./material-figures.js";
 import { socialIconPaths } from "./social-icons.js";
 import { optionsFor } from "./specifications.js";
 import { cases } from "./cases.js";
@@ -249,6 +251,29 @@ const hardCarbonProfiles = () => `<section class="hard-carbon-options" aria-labe
   <ul class="material-option-list">${hardCarbonOptions.map(option => `<li><details class="material-route" name="hard-carbon-material-profile"><summary aria-controls="material-profile-${option.id}"><span>${e(option.name)}</span><span class="material-profile-label">Material profile <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></span></summary><div class="material-profile" id="material-profile-${option.id}"><table><caption class="visually-hidden">${e(option.name)} — material profile</caption><tbody>${[["Precursor family", option.family], ["Typical precursor", option.precursor], ["Research focus", option.focus], ["Selection considerations", option.selection]].map(([key,value]) => `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("")}</tbody></table></div></details></li>`).join("")}</ul>
 </section>`;
 
+function materialPhoto(key, showCaption = false) {
+  const photo = materialPhotos[key];
+  if (!photo) return "";
+  const sources = photo.variants.map(image => `${siteBase}${image.src} ${image.width}w`).join(", ");
+  const responsive = photo.variants.length > 1
+    ? ` srcset="${e(sources)}" sizes="(max-width: 640px) min(85vw, 320px), 250px"` : "";
+  const caption = showCaption ? `<figcaption>${e(photo.alt)}</figcaption>` : "";
+  return `<figure class="material-photo">
+    <img src="${e(siteBase + photo.src)}"${responsive} width="${photo.width}" height="${photo.height}" alt="${e(photo.alt)}" loading="lazy" decoding="async">${caption}
+  </figure>`;
+}
+
+function materialPlots(family) {
+  const plots = materialFigures[family.slug];
+  if (!plots?.length) return "";
+  return `<div class="material-measurements"><h3>Example measurements</h3>
+    <p>These curves show measured trends for this material family. Axis scales are omitted.</p>
+    <div class="material-plot-grid">${plots.map(plot => `<figure class="material-plot">
+      <img src="${e(siteBase + plot.src)}" width="${plot.width}" height="${plot.height}" loading="lazy" decoding="async" alt="${e(plot.alt)}">
+      <figcaption>${e(plot.caption)}<span class="visually-hidden plot-axes"> Horizontal axis: ${e(plot.xAxis)}. Vertical axis: ${e(plot.yAxis)}.</span></figcaption>
+    </figure>`).join("")}</div></div>`;
+}
+
 function materialGrade(family, grade, topic) {
   const label = family.name.toLowerCase() === grade.variant.toLowerCase() ? family.name : `${family.name} · ${grade.variant}`;
   const item = `${label} (${grade.ref})`;
@@ -257,9 +282,32 @@ function materialGrade(family, grade, topic) {
   const table = rows ? `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>` : "";
   return `<li><details class="material-grade" id="${e(grade.ref)}">
     <summary><span class="grade-name">${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span><span class="grade-action">${rows ? "View spec" : "Details"}</span></summary>
-    <div class="grade-body">${grade.summary ? `<p>${e(grade.summary)}</p>` : !rows ? "<p>Please enquire for grade-specific data.</p>" : ""}${table}
+    <div class="grade-body">${grade.summary ? `<p>${e(grade.summary)}</p>` : !rows ? "<p>Please enquire for grade-specific data.</p>" : ""}${materialPhoto(grade.ref)}${table}
       <a class="grade-enquiry" href="${e(mail)}" data-inquiry data-item="${e(item)}" data-material-ref="${e(grade.ref)}" data-topic="${e(topic)}">Enquire about ${e(grade.ref)}</a>
     </div></details></li>`;
+}
+
+const selectionLabels = {
+  model: "Documented models",
+  material: "Material types",
+  grade: "Grades and specification ranges",
+  option: "Configurations and processing options",
+};
+
+function materialFamily(family, topic) {
+  const selections = Object.entries(selectionLabels).map(([kind, label]) => {
+    const grades = family.grades.filter(grade => grade.kind === kind);
+    if (!grades.length) return "";
+    const list = `<ul class="grade-list">${grades.map(grade => materialGrade(family, grade, topic)).join("")}</ul>`;
+    if (kind === "option" && grades.length > 1) {
+      return `<details class="material-selections selection-fold" data-kind="${kind}"><summary>${label}</summary>${list}</details>`;
+    }
+    return `<div class="material-selections" data-kind="${kind}"><h3>${label}</h3>${list}</div>`;
+  }).join("");
+  const photo = materialPhoto(family.slug, true);
+  return `<section class="material-family" id="${e(family.slug)}">
+    <div class="family-intro${photo ? " with-photo" : ""}"><div><h2>${e(family.name)}</h2><p>${e(family.summary)}</p></div>${photo}</div>
+    ${selections}${materialPlots(family)}</section>`;
 }
 
 function materialCollection(p) {
@@ -272,28 +320,25 @@ function materialCollection(p) {
   }
   const contents = [...groups].map(([group, entries]) => `<div><h3>${e(group)}</h3><ul>
     ${entries.map(family => `<li><a href="#${e(family.slug)}">${e(family.name)}</a></li>`).join("")}</ul></div>`).join("");
-  const sections = families.map(family => `<section class="material-family" id="${e(family.slug)}">
-    <h2>${e(family.name)}</h2><p>${e(family.summary)}</p>
-    <ul class="grade-list">${family.grades.map(grade => materialGrade(family, grade, category(p.category).name)).join("")}</ul>
-    </section>`).join("");
+  const sections = families.map(family => materialFamily(family, category(p.category).name)).join("");
   return `<div class="material-collection"><nav id="material-families" aria-labelledby="material-index-title">
     <h2 id="material-index-title">Material families</h2><div class="material-index">${contents}</div></nav>
-    <p class="collection-note">Quote the JAFORD reference when enquiring. Batch specifications and availability are confirmed before order.</p>
+    <p class="collection-note">Select a material family to see its specifications and available configurations. Use the JAFORD reference when enquiring about a grade or processing option.</p>
     ${sections}</div>`;
 }
 
 function relatedMaterials(id) {
   const ranges = {
     "research-carbons": [["spherical-porous-carbon", "Spherical porous carbon for silicon deposition"], ["current-collectors", "Current Collectors"]],
-    "current-collectors": [["research-carbons", "Research Carbons"]],
-    "spherical-porous-carbon": [["research-carbons", "Explore other research carbons"]],
+    "current-collectors": [["research-carbons", "Electrode & Porous Carbons"]],
+    "spherical-porous-carbon": [["research-carbons", "Explore electrode and porous carbons"]],
     "hard-carbon": [["research-carbons", "View hard-carbon grades", "sodium-ion-hard-carbon"]],
     "copper-sheet": [["current-collectors", "Explore electrode current collectors"]],
   };
   const links = ranges[id];
   if (!links) return "";
   return `<nav class="related-materials" aria-label="Related materials">${links.map(([product, name, anchor]) =>
-    link(siteURL(`/products/${product}`) + (anchor ? "#" + anchor : ""), name)).join("")}</nav>`;
+    link(siteURL(`/products/${product}`) + (anchor ? "#" + anchor : ""), e(name))).join("")}</nav>`;
 }
 
 export function productDetail(p, areaId, params = new URLSearchParams()) {
