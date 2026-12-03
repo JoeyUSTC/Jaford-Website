@@ -1693,3 +1693,39 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .grade-action { grid-column: 2; grid-row: 1 / 3; align-self: center; }
   .grade-body { margin-left: 0; }
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #1b2024;
+    --surface: #252b30;
+    --surface-muted: #30383e;
+    --ink: #eef0ef;
+    --muted: #b9c1c5;
+    --line: #465057;
+    --accent: #a0c9be;
+    --brand-blue: #91bce8;
+    --illustration-matte: #aaafb0;
+  }
+  .brand-logo { isolation: isolate; }
+  .brand-logo img {
+    filter: invert(1) hue-rotate(180deg) brightness(1.25);
+    mix-blend-mode: screen;
+  }
+  .module-figure, .battery-tile-art, .battery-card-image,
+  .product-artwork, .sector-card .product-artwork, .battery-section .product-artwork {
+    background: var(--illustration-matte);
+  }
+  .product-artwork img, .battery-card-image img { mix-blend-mode: multiply; }
+  .product-artwork.instrument-artwork { background: #d5d6d3; }
+  .product-artwork.instrument-artwork img { mix-blend-mode: normal; }
+  .material-photo img { background: transparent; }
+  .spec-dialog, .spec-close, .contact-panel { background: var(--surface); color: var(--ink); }
+  .contact-field input, .contact-field textarea, .spec-dialog { border-color: var(--line); }
+  .contact-field label span { color: #efac9e; }
+  .home-contact .button:hover, ::selection { background: #374b5a; color: var(--ink); }
+  .text-link:hover { color: var(--ink); }
+  .service-badge { background: #432f20; color: #ffcc9d; border-color: #98663e; }
+  .social-douyin { color: var(--ink); }
+  .social-linkedin { color: #75b8ff; }
+}
