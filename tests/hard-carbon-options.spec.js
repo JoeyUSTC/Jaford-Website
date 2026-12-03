@@ -12,7 +12,13 @@ test('hard-carbon route profiles support hover, keyboard, touch and route change
   if (info.project.name === 'desktop') {
     await summary.hover();
     await expect(first).toHaveAttribute('open', '');
-    await first.locator('.material-profile').hover();
+    const panel = first.locator('.material-profile');
+    const bounds = await panel.boundingBox();
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize().height);
+    const scrollBeforePanel = await page.evaluate(() => scrollY);
+    await panel.hover();
+    expect(await page.evaluate(() => scrollY)).toBe(scrollBeforePanel);
     await expect(first.locator('table')).toBeVisible();
     await page.locator('h1').hover();
     await expect(first).not.toHaveAttribute('open');
@@ -45,10 +51,10 @@ test('hard-carbon route profiles support hover, keyboard, touch and route change
   await expect(routes.last().locator('table')).toBeVisible();
 });
 
-test('hard-carbon profiles remain readable without JavaScript', async ({browser}, info) => {
+test('hard-carbon profiles remain readable without JavaScript', async ({browser, baseURL}, info) => {
   const context = await browser.newContext({javaScriptEnabled:false,viewport:info.project.use.viewport,isMobile:info.project.use.isMobile,hasTouch:info.project.use.hasTouch});
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4173/products/hard-carbon/');
+  await page.goto(new URL('/products/hard-carbon/', baseURL).href);
   const routes = page.locator('.material-route');
   await expect(routes).toHaveCount(6);
   await routes.first().locator('summary').click();

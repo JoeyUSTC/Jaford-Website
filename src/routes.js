@@ -1,7 +1,8 @@
 import { products, retiredProducts, services, productAliases, serviceAliases } from "./catalog.js";
 import { cases, unnumberedCases, caseAliases } from "./cases.js";
 import { technologies, areaAliases, areasForProduct, areasForService, itemsForArea } from "./technologies.js";
-import { publicPath, internalPath } from "./url-paths.js";
+import { batteryGroups } from "./battery-directory.js";
+import { batteryGroupPath, publicPath, internalPath } from "./url-paths.js";
 import { contactEmail } from "./contact-presence.js";
 import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
 import { instrumentFromPath } from "./instrument-directory.js";
@@ -27,6 +28,7 @@ export function resolveRoute(raw = "/") {
   let type = "not-found", item, area, group, title = "Page not found — JAFORD", description = "This product or service link is not in the current catalog.";
   let indexable = true;
   const instrument = instrumentFromPath(path);
+  const batteryGroup = batteryGroups.find(entry => batteryGroupPath(entry.id) === path);
   if (path === "/") {
     type = "home"; title = "JAFORD"; description = homeDescription;
   } else if (path === "/contact") {
@@ -43,6 +45,12 @@ export function resolveRoute(raw = "/") {
   } else if (path === "/cases") {
     type = "cases"; title = "Case studies — JAFORD";
     description = "Custom development cases. How research teams work with JAFORD to move ideas into larger-scale trials and validation.";
+  } else if (batteryGroup) {
+    type = "battery-group";
+    item = batteryGroup;
+    area = technologies.find(t => t.id === "battery-technology");
+    title = `${item.name} — Battery Technology — JAFORD`;
+    description = item.description;
   } else if (instrument) {
     ({item, area, group} = instrument);
     type = "instrument"; title = `${item.name} — JAFORD`;
@@ -52,7 +60,7 @@ export function resolveRoute(raw = "/") {
     type = "technology"; title = `${area.name} — JAFORD`;
     const items = itemsForArea(area);
     const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);
-    const offerings = [...items.products, ...items.services, ...instruments];
+    const offerings = area.id === "battery-technology" ? batteryGroups : [...items.products, ...items.services, ...instruments];
     description = area.hideDescription && offerings.length ? `${area.name}: ${offerings.map(item => item.name).join(", ")}.` : area.description;
     indexable = Boolean(offerings.length || area.links.length);
   } else if ((item = [...products, ...retiredProducts].find(p => path === `/products/${p.id}`))) {

@@ -49,7 +49,7 @@ export function initializeMaterialProfiles(root) {
     panel.style.removeProperty("top");
     if (!route.open || !window.matchMedia("(min-width: 641px)").matches) return;
     const list = route.closest(".material-option-list").getBoundingClientRect();
-    const minimum = Math.max(0, 16 - list.top);
+    const minimum = 16 - list.top;
     const maximum = Math.max(minimum, window.innerHeight - 16 - list.top - panel.offsetHeight);
     const desired = Math.max(minimum, route.getBoundingClientRect().top - list.top);
     panel.style.top = `${Math.min(desired, maximum)}px`;

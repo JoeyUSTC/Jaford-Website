@@ -7,11 +7,12 @@ import { publicRoutes, compatibilityRoutes } from "./route-inventory.mjs";
 import { renderPage } from "../src/render-page.js";
 import { escapeHtml } from "../src/pages.js";
 import { canonicalURL } from "../src/seo.js";
-import { categorySlugs, movedPaths } from "../src/url-paths.js";
+import { batteryGroupPath, categorySlugs, movedPaths } from "../src/url-paths.js";
 import { characterizationServiceIds, isAreaListed, testingServiceIds } from "../src/visibility.js";
 import { productCollections, products } from "../src/catalog.js";
 import { optionsFor } from "../src/specifications.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
+import { batteryGroups } from "../src/battery-directory.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
 import { materialFigures } from "../src/material-figures.js";
@@ -20,6 +21,10 @@ import { instrumentDirectory, instrumentPath } from "../src/instrument-directory
 
 const output = resolve(process.env.SEO_BUILD_DIR || "dist");
 const read = route => readFileSync(resolve(output, route.slice(1), "index.html"),"utf8");
+const hrefs = (html, route) => [...html.matchAll(/\bhref="([^"]+)"/g)].map(([, href]) => {
+  const url = new URL(href.replace(/&amp;/g, "&"), `https://jaford.com${route}`);
+  return url.pathname + url.hash;
+});
 
 test("site icons resolve from homepage and nested pages", () => {
   for (const [route, prefix] of [["/", "./"], ["/characterization", "../"], [instrumentPath("C01"), "../../"]]) {
@@ -190,20 +195,9 @@ test("search variants are noindex; attribution/context variants share a clean ca
 });
 
 test("research material collections are discoverable, canonical product pages without generic PDFs", () => {
-  const home = read("/");
-  const battery = read("/battery-technology");
   const directory = read("/products");
-  const hrefs = (html, route) => [...html.matchAll(/\bhref="([^"]+)"/g)]
-    .map(([, href]) => {
-      const url = new URL(href.replace(/&amp;/g, "&"), `https://jaford.com${route}`);
-      return url.pathname + url.hash;
-    });
-  assert.ok(hrefs(home, "/").includes("/products/research-carbons/"));
-  assert.ok(!hrefs(home, "/").includes("/products/spherical-porous-carbon/"));
-  assert.ok(hrefs(battery, "/battery-technology/").includes("/products/spherical-porous-carbon/"));
+  assert.ok(hrefs(directory, "/products/").includes("/products/spherical-porous-carbon/"));
   assert.ok(hrefs(read("/products/hard-carbon"), "/products/hard-carbon/").includes("/products/research-carbons/#sodium-ion-hard-carbon"));
-  const caseTrack = battery.indexOf('id="case-track"');
-  assert.ok(caseTrack >= 0 && caseTrack < battery.indexOf('aria-label="Products"'));
   const publishedReferences = {
     "research-carbons": [["JF-RC", 101, 116], ["JF-RC", 201, 233]],
     "current-collectors": [["JF-CC", 301, 333]],
@@ -217,7 +211,6 @@ test("research material collections are discoverable, canonical product pages wi
     assert.equal(page.item, collection, path);
     assert.equal(page.area.id, "battery-technology", path);
     assert.ok(page.indexable && publicRoutes.includes(path), path);
-    assert.ok(hrefs(battery, "/battery-technology/").includes(`${path}/`), path);
     assert.ok(hrefs(directory, "/products/").includes(`${path}/`), path);
     assert.ok(html.includes(`<h1 tabindex="-1">${escapeHtml(collection.name)}</h1>`), path);
     assert.ok(data.some(node => node["@type"] === "CollectionPage" && node.url === canonicalURL(page)), path);
@@ -232,6 +225,39 @@ test("research material collections are discoverable, canonical product pages wi
       }
     }
   }
+});
+
+test("the Battery directory and all five pictured categories are crawlable static pages", () => {
+  const parent = "/battery-technology/";
+  const paths = ["electrode-materials", "electrolytes", "battery-separators", "electrode-sheets", "battery-cells"]
+    .map(slug => parent + slug);
+  const expectedLinks = paths.map(path => `${path}/`);
+  const home = read("/").match(/<section\b[^>]*\bid="battery-technology"[^>]*>[\s\S]*?<\/section>/)[0];
+  const directory = read(parent.slice(0, -1));
+  const linksToChildren = (html, route) => hrefs(html, route).filter(path => path.startsWith(parent) && path.split("#")[0] !== parent);
+  assert.deepEqual(linksToChildren(home, "/"), expectedLinks);
+  assert.deepEqual(linksToChildren(directory, parent), expectedLinks);
+  assert.ok(!hrefs(home, "/").includes("/products/research-carbons/"));
+  const batteryDirectory = directory.indexOf("battery-directory");
+  assert.ok(batteryDirectory >= 0 && batteryDirectory < directory.indexOf('id="case-track"'));
+  let subcategories = 0;
+  for (const path of paths) {
+    const page = resolveRoute(path);
+    const html = read(path);
+    assert.equal(page.type, "battery-group", path);
+    assert.equal(page.area.id, "battery-technology", path);
+    assert.ok(page.indexable && publicRoutes.includes(path), path);
+    assert.ok(html.includes(`<link rel="canonical" href="https://jaford.com${path}/">`), path);
+    assert.match(html, /<main\b[^>]*>[\s\S]*?<details\b[^>]*class="[^"\n]*\bbattery-section\b/, path);
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+    assert.ok(graph.some(node => node["@type"] === "CollectionPage" && node.url === canonicalURL(page)), path);
+    assert.ok(!graph.some(node => ["Product", "Offer"].includes(node["@type"])), path);
+    const cards = [...html.matchAll(/<details\b[^>]*class="[^"\n]*\bbattery-section\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>/g)];
+    assert.ok(cards.length > 0, path);
+    for (const [, summary] of cards) assert.match(summary, /<img\b[^>]*\bsrc="[^"]+"/, path);
+    subcategories += cards.length;
+  }
+  assert.equal(subcategories, 13);
 });
 
 test("static carbon collection ships the measured plots and preserves their former image URLs", () => {
@@ -364,7 +390,7 @@ test("instrument detail routes are static and follow their directory's search vi
   }
 });
 
-test("only hard carbon exposes researched route guides; public contact stays consistent", () => {
+test("hard carbon guides, Battery lists and public contact stay consistent", () => {
   for (const route of new Set([...publicRoutes, ...compatibilityRoutes, '/owner-insights'])) {
     const page = resolveRoute(route), html = read(route);
     assert.ok(!html.includes('kiki.li@jaford.com'), route);
@@ -376,9 +402,17 @@ test("only hard carbon exposes researched route guides; public contact stays con
       if (page.item?.id === 'hard-carbon') {
         assert.equal(list.numberOfItems, 6);
         assert.deepEqual(list.itemListElement.map(item=>item.name), hardCarbonOptions.map(item=>item.name));
+      } else if (page.type === "battery-group" || (page.type === "technology" && page.area.id === "battery-technology")) {
+        const url = canonicalURL(page);
+        const expected = page.type === "battery-group"
+          ? page.item.sections.map(section => [section.name, `${url}#${section.id}`])
+          : batteryGroups.map(group => [group.name, `https://jaford.com${batteryGroupPath(group.id)}/`]);
+        assert.equal(list.numberOfItems, expected.length, route);
+        assert.equal(list["@id"], `${url}#categories`, route);
+        assert.deepEqual(list.itemListElement.map(item => [item.name, item.url]), expected, route);
       } else assert.equal(list, undefined, route);
     }
-    if (page.item?.id === 'hard-carbon') {
+    if (page.item?.id === 'hard-carbon' || page.path === '/battery-technology/electrode-materials') {
       assert.equal((html.match(/class="material-route"/g)||[]).length, 6, route);
       for (const item of hardCarbonOptions) {
         assert.ok(html.includes(item.name), route);

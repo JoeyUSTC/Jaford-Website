@@ -1,5 +1,6 @@
 import { escapeHtml } from "./pages.js";
-import { publicPath } from "./url-paths.js";
+import { batteryGroups } from "./battery-directory.js";
+import { batteryGroupPath, publicPath } from "./url-paths.js";
 import { contactEmail } from "./contact-presence.js";
 import { hardCarbonOptions } from "./hard-carbon-options.js";
 
@@ -12,14 +13,23 @@ export function structuredData(page) {
   const url = canonicalURL(page);
   const organization = {"@type":"Organization", "@id":`${origin}/#organization`, name:"JAFORD", url:`${origin}/`, email:contactEmail, logo:{"@type":"ImageObject",url:brandIcon}};
   const website = {"@type":"WebSite", "@id":`${origin}/#website`, url:`${origin}/`, name:"JAFORD", inLanguage:"en", publisher:{"@id":organization["@id"]}};
-  const collectionPage = page.item?.collection || ["products","services","cases","technology"].includes(page.type);
+  const collectionPage = page.item?.collection || ["products","services","cases","technology","battery-group"].includes(page.type);
   const webpage = {"@type":page.type === "contact" ? "ContactPage" : collectionPage ? "CollectionPage" : "WebPage", "@id":`${url}#webpage`, url, name:page.title, description:page.description, inLanguage:"en", isPartOf:{"@id":website["@id"]}};
   const graph = [organization, website, webpage];
-  if (["product", "service", "instrument", "case"].includes(page.type)) {
+  if (["product", "service", "instrument", "case", "battery-group"].includes(page.type)) {
     const parent = page.type === "case" ? {name:"Case studies",path:"/cases/"} : {name:page.area.name,path:`${publicPath(`/technologies/${page.area.id}`)}/`};
     const crumbs = [{name:"Home",url:`${origin}/`},{name:parent.name,url:origin+parent.path},{name:page.item.name || page.item.title,url}];
     graph.push({"@type":"BreadcrumbList","@id":`${url}#breadcrumb`,itemListElement:crumbs.map((crumb,i)=>({"@type":"ListItem",position:i+1,name:crumb.name,item:crumb.url}))});
     webpage.breadcrumb = {"@id":`${url}#breadcrumb`};
+  }
+  if (page.type === "battery-group" || (page.type === "technology" && page.area.id === "battery-technology")) {
+    const entries = page.type === "battery-group"
+      ? page.item.sections.map(section => ({name: section.name, url: `${url}#${section.id}`}))
+      : batteryGroups.map(group => ({name: group.name, url: `${origin}${batteryGroupPath(group.id)}/`}));
+    const listId = url + "#categories";
+    graph.push({"@type":"ItemList", "@id":listId, numberOfItems:entries.length,
+      itemListElement:entries.map((entry, index) => ({"@type":"ListItem", position:index + 1, ...entry}))});
+    webpage.mainEntity = {"@id":listId};
   }
   // No prices, reviews, credentials, unavailable model data or supplier claims.
   if (page.type === "service") {

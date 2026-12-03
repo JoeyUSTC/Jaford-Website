@@ -9,7 +9,7 @@ const detailHeroImages = {
   instrument: 'figure.instrument-detail-photo img',
 };
 
-for (const area of listedTechnologies) {
+for (const area of listedTechnologies.filter(item => item.id !== 'battery-technology')) {
   test(`${area.name}: every homepage selection belongs to its illustrated directory`, async ({page}) => {
     await page.goto('/');
     const section = page.locator(`#${area.id}`);

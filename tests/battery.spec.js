@@ -1,0 +1,165 @@
+import { expect, test } from "@playwright/test";
+import { batteryGroups } from "../src/battery-directory.js";
+import { materialCollections } from "../src/research-materials.js";
+
+const batteryPath = "/battery-technology/";
+const categories = [
+  ["Electrode Materials", "electrode-materials"],
+  ["Electrolytes", "electrolytes"],
+  ["Battery Separators", "battery-separators"],
+  ["Electrode Sheets", "electrode-sheets"],
+  ["Battery Cells", "battery-cells"],
+];
+
+const electrodeMaterialsPath = `${batteryPath}electrode-materials/`;
+
+test("SPA navigation keeps prerendered images at their original asset URLs", async ({ page }) => {
+  const misplaced = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (request.resourceType() === "image" && path.startsWith(batteryPath) && path.includes("/images/"))
+      misplaced.push(path);
+  });
+  await page.goto("/");
+  const card = page.locator("#battery-technology").getByRole("link", { name: "Electrode Materials", exact: true });
+  await card.scrollIntoViewIfNeeded();
+  await card.locator("img").evaluate(image => image.decode());
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(electrodeMaterialsPath + "$"));
+  await page.goto("/#/technologies/battery-technology");
+  await expect(page).toHaveURL(/\/battery-technology\/$/);
+  await page.waitForLoadState("networkidle");
+  expect(misplaced).toEqual([]);
+});
+
+async function openSection(section) {
+  await section.locator(":scope > summary").click();
+  await expect(section).toHaveAttribute("open", "");
+}
+
+test("the home and Battery Technology directories share five illustrated category links", async ({ page }) => {
+  await page.goto("/");
+  const home = page.locator("#battery-technology");
+  await expect(home.locator(".sector-card h3")).toHaveText(categories.map(([name]) => name));
+  const images = new Map();
+  for (const [name, slug] of categories) {
+    const card = home.getByRole("link", { name, exact: true });
+    expect(await card.evaluate(anchor => new URL(anchor.href).pathname)).toBe(`${batteryPath}${slug}/`);
+    const image = card.locator("img");
+    await expect(image).toHaveCount(1);
+    images.set(slug, await image.evaluate(element => element.src));
+  }
+  await home.getByRole("link", { name: "Browse all", exact: true }).click();
+  await expect(page).toHaveURL(/\/battery-technology\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Battery Technology");
+
+  const directory = page.locator(".battery-directory");
+  const links = directory.locator(".battery-group-card");
+  expect(await links.evaluateAll(anchors => anchors.map(anchor => new URL(anchor.href).pathname)))
+    .toEqual(categories.map(([, slug]) => `${batteryPath}${slug}/`));
+  for (const [name, slug] of categories) {
+    const card = directory.getByRole("link", { name, exact: true });
+    const image = card.locator("img");
+    await expect(image).toHaveJSProperty("src", images.get(slug));
+    await image.scrollIntoViewIfNeeded();
+    expect(await image.evaluate(async element => { await element.decode(); return element.naturalWidth; })).toBeGreaterThan(0);
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/battery-technology/${slug}/$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://jaford.com${batteryPath}${slug}/`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Battery Technology", exact: true }).click();
+    await expect(page).toHaveURL(/\/battery-technology\/$/);
+  }
+});
+
+test("an Electrode Materials reference opens all inline disclosures and survives refresh", async ({ page }) => {
+  const reference = "JF-CC-310";
+  await page.goto(`${electrodeMaterialsPath}#${reference}`);
+  const fifth = page.locator(".battery-group-page .battery-section").nth(4);
+  const grade = fifth.locator(`details.material-grade[id="${reference}"]`);
+  await expect(grade).toHaveCount(1);
+  for (const refresh of [false, true]) {
+    if (refresh) await page.reload();
+    await expect(fifth).toHaveAttribute("open", "");
+    await expect(grade.locator("xpath=ancestor::details")).not.toHaveCount(0);
+    expect(await grade.locator("xpath=ancestor::details").evaluateAll(details => details.every(item => item.open))).toBe(true);
+    await expect(grade).toHaveAttribute("open", "");
+    await expect(grade.locator("summary")).toBeInViewport();
+    await expect(grade.locator(".grade-enquiry")).toHaveAttribute("href", new RegExp(`^mailto:info@jaford\\.com.*${reference}`));
+    await expect(page).toHaveURL(new RegExp(`/battery-technology/electrode-materials/#${reference}$`));
+  }
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("every Battery category publishes its pictured subcategories as native inline disclosures", async ({ page }, info) => {
+    test.skip(!["desktop", "small-mobile"].includes(info.project.name), "Check the widest and narrowest supported layouts.");
+    for (const group of batteryGroups) {
+      const response = await page.goto(`${batteryPath}${group.id}/`);
+      expect(response.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(group.name);
+      const sections = page.locator(".battery-group-page details.battery-section");
+      expect(await sections.evaluateAll(items => items.map(item => item.id))).toEqual(group.sections.map(section => section.id));
+      for (const section of await sections.all()) {
+        const image = section.locator(":scope > summary img");
+        await expect(image).toHaveCount(1);
+        await image.scrollIntoViewIfNeeded();
+        expect(await image.evaluate(async element => {
+          await element.decode();
+          return new URL(element.currentSrc).origin === location.origin && element.naturalWidth > 0;
+        })).toBe(true);
+      }
+      await openSection(sections.first());
+      await expect(page).toHaveURL(new RegExp(`/battery-technology/${group.id}/$`));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    }
+  });
+
+  test("one documented grade can be opened and read in place without JavaScript", async ({ page }) => {
+    const reference = "JF-RC-201";
+    const published = materialCollections["research-carbons"].flatMap(family => family.grades).find(grade => grade.ref === reference);
+    await page.goto(electrodeMaterialsPath);
+    const grade = page.locator(`.battery-group-page details.material-grade[id="${reference}"]`);
+    await expect(grade).toHaveCount(1);
+    const ancestors = await grade.locator("xpath=ancestor::details").all();
+    expect(ancestors.length).toBeGreaterThan(0);
+    for (const section of ancestors) await openSection(section);
+    await openSection(grade);
+    const specs = grade.getByRole("table");
+    for (const [label, value] of published.specs) {
+      const row = specs.getByRole("row").filter({ has: page.getByText(label, { exact: true }) });
+      await expect(row.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(page).toHaveURL(/\/battery-technology\/electrode-materials\/$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+});
+
+test("Electrode Sheets separates documented cathodes from custom anode-sheet enquiries", async ({ page }) => {
+  await page.goto(`${batteryPath}electrode-sheets/`);
+  const cards = page.locator(".battery-group-page .battery-section");
+  expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets"]);
+  const cathodes = cards.nth(0);
+  await openSection(cathodes);
+  await expect(cathodes.locator(".battery-product-option > summary")).toHaveText([
+    "Single-sided NFPP sheet", "Double-sided NFPP sheet", "Double-sided P2 sheet",
+  ]);
+  const variant = cathodes.locator(".battery-product-option").last();
+  await openSection(variant);
+  await expect(variant.getByRole("table")).toContainText("7.5 × 5.4 cm");
+  const anodes = cards.nth(1);
+  await openSection(anodes);
+  await expect(anodes.locator("table, details.material-grade")).toHaveCount(0);
+  await expect(anodes.getByRole("link", { name: "Electrode processing", exact: true })).toBeVisible();
+  await expect(anodes.getByRole("link", { name: /enquire about anode sheets/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
+});
+
+test("Battery Separators provides enquiry help without publishing an unsupported model or spec", async ({ page }) => {
+  await page.goto(`${batteryPath}battery-separators/`);
+  const section = page.locator("#separator-requirements.battery-section");
+  await openSection(section);
+  await expect(section.locator("table, .material-grade, .battery-product-option")).toHaveCount(0);
+  await expect(section.getByRole("link", { name: /enquire about separator requirements/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
+});

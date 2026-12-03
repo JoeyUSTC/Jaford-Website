@@ -2,13 +2,15 @@ import { products, retiredProducts, services, productAliases, serviceAliases } f
 import { cases, unnumberedCases, caseAliases } from "../src/cases.js";
 import { resolveRoute } from "../src/routes.js";
 import { technologies, areaAliases } from "../src/technologies.js";
-import { publicPath, movedPaths } from "../src/url-paths.js";
+import { batteryGroups } from "../src/battery-directory.js";
+import { batteryGroupPath, publicPath, movedPaths } from "../src/url-paths.js";
 import { instrumentDirectory } from "../src/instrument-directory.js";
 
 // Publishing needs the full inventory. In the browser, resolve only the requested route.
 const canonicalRoutes = [
   "/", "/contact", "/products", "/services", "/cases",
   ...technologies.map(area => `/technologies/${area.id}`),
+  ...batteryGroups.map(group => batteryGroupPath(group.id)),
   ...products.map(product => `/products/${product.id}`),
   ...services.map(service => `/services/${service.id}`),
   ...instrumentDirectory.map(entry => entry.path),

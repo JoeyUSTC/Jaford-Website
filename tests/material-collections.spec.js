@@ -88,19 +88,18 @@ async function openMaterialDetails(row) {
   await expect(row).toHaveAttribute("open", "");
 }
 
-test("the homepage and Battery Technology lead to the public material collections", async ({ page }) => {
+test("the product catalog and related links still lead to the public material collections", async ({ page }) => {
   const carbonTitle = collections[0].title;
-  await page.goto("/");
-  const battery = page.locator("main #battery-technology");
-  await battery.getByRole("link", { name: carbonTitle, exact: true }).click();
-  await expect(page).toHaveURL(/\/products\/research-carbons\/$/);
+  await page.goto("/products/");
+  const catalog = page.getByRole("main");
+  await catalog.getByRole("link", { name: carbonTitle, exact: true }).click();
+  await expect(page).toHaveURL(/\/products\/research-carbons\/\?from=catalog/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(carbonTitle);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jaford.com/products/research-carbons/");
   await page.goBack();
-  await battery.getByRole("link", { name: "Browse all" }).click();
-  await expect(page).toHaveURL(/\/battery-technology\/$/);
-  await page.getByRole("main").getByRole("link", { name: "Current Collectors", exact: true }).click();
-  await expect(page).toHaveURL(/\/products\/current-collectors\/$/);
+  await expect(page).toHaveURL(/\/products\/$/);
+  await catalog.getByRole("link", { name: "Current Collectors", exact: true }).click();
+  await expect(page).toHaveURL(/\/products\/current-collectors\/\?from=catalog/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Current Collectors");
   await expect(page.getByRole("navigation", { name: "Related materials" }).getByRole("link", {
     name: carbonTitle,

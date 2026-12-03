@@ -1,4 +1,6 @@
 // Public address policy is separate from stable catalog IDs/PDF identities.
+export const batteryGroupPath = id => `/battery-technology/${id}`;
+
 export const categorySlugs = [
   "custom-rd", "battery-technology", "fuel-cells-electrolyzers",
   "functional-materials", "testing", "characterization", "equipment-supplies",

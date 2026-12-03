@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { movedPaths } from "../src/url-paths.js";
+import { batteryGroups } from "../src/battery-directory.js";
+import { batteryGroupPath, movedPaths } from "../src/url-paths.js";
 import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
 import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
@@ -20,7 +21,7 @@ assert.equal(version.status, 200, "Published version status");
 assert.equal((await version.json()).revision, manifest.revision, "Published source revision");
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
-const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails])];
+const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
 const collectionPhotos = new Set();
 const collectionCharts = new Map();
 const repositoryRoot = "https://joeyustc.github.io/Jaford-Website/";
@@ -110,6 +111,25 @@ for (let index = 0; index < paths.length; index += 4) {
     assert.match(html, /<main\b[^>]*>[\s\S]*?<h1\b/, `${url} static content`);
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (path === "/") verifyIconLinks(html, "./", url);
+    if (page.path === "/" || page.path === "/battery-technology") {
+      const links = new Set([...html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/g)].map(([, value]) => new URL(value, url).pathname));
+      for (const group of batteryGroups) {
+        assert.ok(links.has(batteryGroupPath(group.id) + "/"), `${url} links to ${group.name}`);
+        assert.ok(html.includes(`battery-groups/${group.id}-320.webp`) && html.includes(`battery-groups/${group.id}-640.webp`), `${url} contains responsive ${group.name} art`);
+      }
+    }
+    if (page.type === "battery-group") {
+      assert.match(html, /"@type":"CollectionPage"/, `${url} collection metadata`);
+      for (const section of page.item.sections) {
+        assert.ok(html.includes(`id="${section.id}"`), `${url} inline ${section.name}`);
+        for (const familySlug of section.families || []) {
+          const family = materialCollections[section.collection].find(item => item.slug === familySlug);
+          for (const grade of family.grades) {
+            assert.ok(html.includes(`id="${grade.ref}"`) && html.includes(`data-material-ref="${grade.ref}"`), `${url} local specs and enquiry ${grade.ref}`);
+          }
+        }
+      }
+    }
     if (page.item?.collection) {
       assert.ok(html.includes(`<h1 tabindex="-1">${escapeHtml(page.item.name)}</h1>`), `${url} collection name`);
       const families = materialCollections[page.item.id];
@@ -151,6 +171,10 @@ for (const [path, chart] of collectionCharts) {
   await verifyCollectionAsset(path.replace(/\.svg$/, ".webp"));
 }
 for (const path of collectionPhotos) await verifyCollectionAsset(path);
+for (const group of batteryGroups) {
+  for (const size of [320, 640]) await verifyCollectionAsset(`images/battery-groups/${group.id}-${size}.webp`);
+}
+console.log("Verified the five published Battery Technology directory pages and their ten responsive illustration files.");
 console.log(`Verified ${collectionCharts.size} published SVG measurement charts and ${collectionPhotos.size} WebP photograph files.`);
 console.log(`Verified deployed revision ${manifest.revision} and ${paths.length} public new/legacy URLs.`);
 // Check the plain URLs a browser requests, including any legacy cached icon links.

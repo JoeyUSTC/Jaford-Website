@@ -1,3 +1,4 @@
+import { batteryGroups } from "./battery-directory.js";
 import { functionalCapabilities } from "./specialist-capabilities.js";
 import { fuelCellProducts } from "./fuel-cell-products.js";
 import { products, services } from "./catalog.js";
@@ -33,7 +34,7 @@ export const technologies = [
   {
     casePrefix: "PBT", hideDescription: true,
     id: "battery-technology", nav: "Battery Technology", name: "Battery Technology",
-    featuredIds: ["hard-carbon", "research-carbons", "cvd-silicon-carbon", "nfpp-powder", "battery-binders", "electrolyte"],
+    featuredIds: batteryGroups.map(group => group.id),
     description: "Materials, binders, electrolytes, electrodes and cells for lithium-ion and sodium-ion battery research.",
     productIds: products.filter(p => ["battery-materials", "binders-electrolytes", "electrodes-cells"].includes(p.category)).map(p => p.id),
     serviceIds: [], links: [],
@@ -97,10 +98,13 @@ export const featuredInstrumentsForArea = area => {
 };
 
 // Homepage selections are always drawn from the category's full directory.
-export const featuredItemsForArea = area => area.featuredIds.map(id => {
-  const kind = area.productIds.includes(id) ? "product" : "service";
-  const allowed = kind === "product" ? area.productIds : area.serviceIds;
-  const item = (kind === "product" ? products : services).find(item => item.id === id);
-  if (!allowed.includes(id) || !item) throw new Error(`Invalid featured item ${id} in ${area.id}`);
-  return {kind, item};
-}).filter(({kind, item}) => kind === "product" ? isProductListed(item) : isServiceListed(item));
+export const featuredItemsForArea = area => {
+  if (area.id === "battery-technology") return batteryGroups.map(item => ({kind: "battery-group", item}));
+  return area.featuredIds.map(id => {
+    const kind = area.productIds.includes(id) ? "product" : "service";
+    const allowed = kind === "product" ? area.productIds : area.serviceIds;
+    const item = (kind === "product" ? products : services).find(item => item.id === id);
+    if (!allowed.includes(id) || !item) throw new Error(`Invalid featured item ${id} in ${area.id}`);
+    return {kind, item};
+  }).filter(({kind, item}) => kind === "product" ? isProductListed(item) : isServiceListed(item));
+};

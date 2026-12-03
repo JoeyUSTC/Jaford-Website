@@ -9,7 +9,18 @@ import { renderPage } from "./render-page.js";
 import { applySEO } from "./seo.js";
 import { siteBase, siteURL, pathFromURL } from "./urls.js";
 
-// Resolve relative build-time icon URLs before History API routing changes the base.
+// Prerendered assets use document-relative URLs to support subdirectory hosting.
+// Resolve them on their original document before a History API change can make
+// the browser fetch an old image against the incoming page's URL.
+for (const element of document.querySelectorAll('img[srcset^="."], link[imagesrcset^="."]')) {
+  const attribute = element.hasAttribute("srcset") ? "srcset" : "imagesrcset";
+  const candidates = element.getAttribute(attribute).replace(/(^|,\s*)(\.\.?\/[^,\s]+)/g,
+    (_match, separator, path) => separator + new URL(path, document.baseURI).href);
+  element.setAttribute(attribute, candidates);
+}
+for (const image of document.querySelectorAll('img[src^="."]')) {
+  image.setAttribute("src", image.src);
+}
 for (const icon of document.head.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
   icon.setAttribute("href", icon.href);
 }
@@ -325,10 +336,10 @@ function renderRoute(focus = false, initial = false) {
   const target = anchor
     ? document.getElementById(anchor)
     : document.querySelector("h1");
-  if (target?.matches("details.material-grade")) {
-    const options = target.closest("details.selection-fold");
-    if (options) options.open = true;
-    target.open = true;
+  if (anchor && target) {
+    for (let details = target.closest("details"); details; details = details.parentElement?.closest("details")) {
+      details.open = true;
+    }
   }
   if (focus && target) {
     target.setAttribute("tabindex", "-1");

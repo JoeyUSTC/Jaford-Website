@@ -1,0 +1,211 @@
+.battery-card-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px 20px;
+}
+
+.battery-directory {
+  padding-bottom: 40px;
+}
+
+.battery-group-card,
+.battery-section {
+  min-width: 0;
+  color: var(--ink);
+}
+
+.battery-group-card {
+  display: block;
+  text-decoration: none;
+}
+
+.battery-group-card h2,
+.battery-section-title {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.battery-card-image,
+.battery-section .product-artwork {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--canvas);
+}
+
+.battery-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.battery-group-page > h1 {
+  margin-bottom: 28px;
+}
+
+.battery-sections {
+  margin-bottom: 24px;
+}
+
+.battery-section > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.battery-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.battery-section > summary h2 {
+  margin: 0;
+}
+
+.battery-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.battery-section-title::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  flex: none;
+  border-right: 1.5px solid var(--brand-blue);
+  border-bottom: 1.5px solid var(--brand-blue);
+  transform: rotate(45deg);
+}
+
+.battery-section[open] {
+  grid-column: 1 / -1;
+}
+
+.battery-section[open] > summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.battery-section[open] > summary .battery-card-image,
+.battery-section[open] > summary .product-artwork {
+  width: 72px;
+  margin-inline: 0;
+  flex: none;
+}
+
+.battery-section[open] .battery-section-title {
+  margin-top: 0;
+  align-items: center;
+}
+
+.battery-section[open] .battery-section-title::after {
+  transform: rotate(225deg);
+}
+
+.battery-section-body {
+  max-width: 960px;
+  margin-top: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.battery-section-description,
+.battery-option-body > p {
+  max-width: 76ch;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 6px 0 14px;
+}
+
+.battery-inline-family,
+.battery-product-option {
+  scroll-margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.battery-inline-family > summary,
+.battery-product-option > summary {
+  cursor: pointer;
+  padding-block: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.battery-option-body {
+  padding: 0 0 18px 18px;
+}
+
+.battery-option-body .hard-carbon-options {
+  margin: 0;
+}
+
+.battery-option-body .material-option-list {
+  width: 100%;
+  max-width: 800px;
+}
+
+.battery-option-body .material-profile {
+  position: static;
+  width: 100%;
+  margin-bottom: 12px;
+  box-shadow: none;
+}
+
+.battery-option-body .material-profile::before {
+  display: none;
+}
+
+.battery-section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 14px;
+}
+
+.battery-section > summary:focus-visible,
+.battery-group-card:focus-visible,
+.battery-section-body summary:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .battery-group-card:hover h2,
+  .battery-section > summary:hover .battery-section-title,
+  .battery-section-body summary:hover {
+    color: var(--brand-blue);
+  }
+}
+
+@media (min-width: 1101px) {
+  #battery-technology .sector-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .battery-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .battery-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+  .battery-group-card h2,
+  .battery-section-title {
+    font-size: 15px;
+  }
+  .battery-option-body {
+    padding-left: 0;
+  }
+}

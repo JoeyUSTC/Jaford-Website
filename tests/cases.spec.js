@@ -87,11 +87,11 @@ test("merged orders use one case and unnumbered legacy URLs remain available", a
   }
 });
 
-for (const [area, prefix, directorySelector] of [
-  ['battery-technology', 'PBT', '.product-module'],
-  ['functional-materials', 'PFM', '.capability-card'],
+for (const [area, prefix, directorySelector, casesFirst] of [
+  ['battery-technology', 'PBT', '.battery-directory', false],
+  ['functional-materials', 'PFM', '.capability-card', true],
 ]) {
-  test(`${area} leads with only its own project stories before the full directory`, async ({page}) => {
+  test(`${area} shows only its own project stories ${casesFirst ? 'before' : 'after'} the directory`, async ({page}) => {
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto(`/#/technologies/${area}`);
     const selected = cases.filter(item=>item.projectCode.startsWith(prefix));
@@ -99,8 +99,8 @@ for (const [area, prefix, directorySelector] of [
     await expect(track.locator('.project-code')).toHaveText(selected.map(item=>item.projectCode));
     await expect(track.locator('.case-excerpt')).toHaveText(selected.map(item=>item.summary));
     await expect(page.locator('.hero-description')).toHaveCount(0);
-    await expect(page.locator('main > section').nth(1)).toHaveAttribute('id','project-cases');
-    await expect(page.locator('.area-cases + .catalog-section')).toBeAttached();
+    await expect(page.locator('main > section, main > nav').nth(casesFirst ? 1 : 2)).toHaveAttribute('id','project-cases');
+    await expect(page.locator(casesFirst ? '.area-cases + .catalog-section' : '.battery-directory + .area-cases')).toBeAttached();
     await expect(page.locator(directorySelector).first()).toBeAttached();
     const overflow = await track.evaluate(el=>el.scrollWidth > el.clientWidth + 2);
     await expect(page.getByRole('button',{name:'Previous cases',exact:true})).toBeDisabled();

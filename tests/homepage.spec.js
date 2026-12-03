@@ -8,7 +8,7 @@ test("homepage presents readable product information without errors or overflow"
   await page.goto("/");
   await expect(page).toHaveTitle("JAFORD");
   await expect(page.locator("main > section")).toHaveCount(8);
-  await expect(page.locator(".sector-card")).toHaveCount(24);
+  await expect(page.locator(".sector-card")).toHaveCount(23);
   await expect(page.locator("h1")).toHaveText("We Scale Innovation");
   await expect(page.locator(".impact-stats dd")).toHaveText(["9", "20", "88"]);
   await expect(page.locator("#impact-preview-note")).toHaveCount(0);
@@ -20,7 +20,7 @@ test("homepage presents readable product information without errors or overflow"
   await expect(page.locator("#characterization h2")).toHaveText("Characterization");
   await expect(page.locator("#characterization .sector-card")).toHaveCount(6);
   await expect(page.locator("#characterization .sector-card .instrument-models")).toHaveCount(6);
-  const pictureFrames = await page.locator(".home-sector .product-artwork").evaluateAll(frames =>
+  const pictureFrames = await page.locator(".home-sector .product-artwork, .home-sector .battery-card-image").evaluateAll(frames =>
     frames.map(frame => {
       const { width, height } = frame.getBoundingClientRect();
       return Math.abs(width - height);
@@ -32,7 +32,8 @@ test("homepage presents readable product information without errors or overflow"
   await expect(page.locator("#home-contact-form")).toHaveCount(1);
   await expect(page.locator(".home-hero a, .home-hero button")).toHaveCount(0);
   for (const sector of await page.locator(".home-sector").all()) {
-    await expect(sector.locator(".sector-card")).toHaveCount(6);
+    const count = await sector.getAttribute("id") === "battery-technology" ? 5 : 6;
+    await expect(sector.locator(".sector-card")).toHaveCount(count);
     if (page.viewportSize().width >= 1280) {
       const tops = await sector.locator("figure").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
       expect(new Set(tops).size).toBeLessThanOrEqual(1);
@@ -43,7 +44,7 @@ test("homepage presents readable product information without errors or overflow"
     if (await image.count()) {
       await image.scrollIntoViewIfNeeded();
       expect(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
-      expect(await product.locator(".product-artwork").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 241, 233)");
+      expect(await product.locator(".product-artwork, .battery-card-image").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 241, 233)");
     } else {
       await expect(product).toHaveClass(/\btext-only-card\b/);
     }
@@ -104,15 +105,12 @@ test("technology navigation groups products and related services", async ({
   for (const item of links.filter(item => item.name !== "Contact Us")) {
     await page.goto(item.href);
     await expect(page.locator("h1")).toHaveText(item.name);
-    await expect(page.locator(".catalog-section")).toBeVisible();
+    const directory = item.name === "Battery Technology" ? ".battery-directory" : ".catalog-section";
+    await expect(page.locator(directory)).toBeVisible();
   }
   await page.goto("/#/technologies/battery-materials");
-  await expect(
-    page.getByRole("link", {
-      name: "Hard Carbon",
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/battery-technology\/$/);
+  await expect(page.getByRole("link", { name: "Electrode Materials", exact: true })).toBeVisible();
   await page.goto("/#/technologies/custom-rd");
   await expect(
     page.getByRole("link", { name: "Electrode processing", exact: true }),
@@ -130,10 +128,11 @@ test("technology navigation groups products and related services", async ({
     .click();
   await expect(page).toHaveURL(/\/custom-rd\/$/);
   await page.goto("/#/technologies/battery-cells");
-  await page
-    .getByRole("link", { name: "Spherical porous carbon", exact: true })
-    .click();
+  await expect(page).toHaveURL(/\/battery-technology\/$/);
+  await expect(page.getByRole("link", { name: "Battery Cells", exact: true })).toBeVisible();
+  await page.goto("/#/products/spherical-porous-carbon");
   await page.reload();
+  await expect(page.locator("h1")).toHaveText("Spherical porous carbon");
   await expect(
     page.getByRole("navigation", { name: "Breadcrumb" }),
   ).toContainText("Battery Technology");
