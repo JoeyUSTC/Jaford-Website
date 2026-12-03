@@ -3,7 +3,7 @@ import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence
 import { hardCarbonOptions } from "./hard-carbon-options.js";
 import { materialCollections } from "./research-materials.js";
 import { materialPhotos } from "./material-photos.js";
-import { materialFigures } from "./material-figures.js";
+import { materialFigures, horizontalLabel } from "./material-figures.js";
 import { socialIconPaths } from "./social-icons.js";
 import { optionsFor } from "./specifications.js";
 import { cases } from "./cases.js";
@@ -267,10 +267,10 @@ function materialPlots(family) {
   const plots = materialFigures[family.slug];
   if (!plots?.length) return "";
   return `<div class="material-measurements"><h3>Example measurements</h3>
-    <p>These curves show measured trends for this material family. Axis scales are omitted.</p>
+    <p>These curves show measured trends for this material family. The vertical scale is qualitative.</p>
     <div class="material-plot-grid">${plots.map(plot => `<figure class="material-plot">
       <img src="${e(siteBase + plot.src)}" width="${plot.width}" height="${plot.height}" loading="lazy" decoding="async" alt="${e(plot.alt)}">
-      <figcaption>${e(plot.caption)}<span class="visually-hidden plot-axes"> Horizontal axis: ${e(plot.xAxis)}. Vertical axis: ${e(plot.yAxis)}.</span></figcaption>
+      <figcaption>${e(plot.caption)}<span class="visually-hidden plot-axes"> Horizontal axis: ${e(horizontalLabel(plot))}. Vertical axis: ${e(plot.yAxis)}.</span><span class="visually-hidden"> Horizontal tick marks: ${e(plot.xTicks.join(", "))}.</span></figcaption>
     </figure>`).join("")}</div></div>`;
 }
 

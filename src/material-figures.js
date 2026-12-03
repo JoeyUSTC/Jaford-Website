@@ -1,77 +1,109 @@
-// These family-level examples use redacted or digitized reference plots.
-// Numeric scales, units and source identifiers are omitted from the public figures.
+// Public chart labels and calibrated horizontal scales. The vertical scale is relative.
+export const horizontalLabel = plot => {
+  const unit = plot.xUnit ? ` (${plot.xUnit})` : "";
+  return plot.xAxis + unit + (plot.xScale === "log10" ? ", log scale" : "");
+};
+
 export const materialFigures = {
   "supercapacitor-activated-carbon": [
     {
-      "src": "images/carbon-materials/capacitance-cycling.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The plotted specific capacitance rises slightly at first and then levels with a gradual decline over cycling.",
-      "caption": "Digitized cycling trace for a supercapacitor activated carbon example. The sample grade and test conditions are unspecified.",
-      "xAxis": "Cycle number",
-      "yAxis": "Specific capacitance"
-    }
+      src: "images/carbon-materials/capacitance-cycling.svg",
+      width: 500,
+      height: 334,
+      alt: "The plotted specific capacitance rises slightly at first and then levels with a gradual decline over cycling.",
+      caption: "Digitized cycling trace for a supercapacitor activated carbon example. The sample grade and test conditions are unspecified.",
+      xAxis: "Cycle number",
+      xUnit: "",
+      xScale: "linear",
+      xDomain: [0, 10000],
+      xTicks: [0, 2000, 4000, 6000, 8000, 10000],
+      yAxis: "Specific capacitance",
+    },
   ],
   "hierarchically-porous-carbon": [
     {
-      "src": "images/carbon-materials/differential-pore-volume.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The pore-volume trace has a narrow early peak, a wider second peak and a declining tail.",
-      "caption": "Differential pore volume plotted against pore diameter for a hierarchical porous carbon example.",
-      "xAxis": "Pore diameter",
-      "yAxis": "Differential pore volume"
+      src: "images/carbon-materials/differential-pore-volume.svg",
+      width: 500,
+      height: 334,
+      alt: "The pore-volume trace has a narrow early peak, a wider second peak and a declining tail.",
+      caption: "Differential pore volume plotted against pore diameter for a hierarchical porous carbon example.",
+      xAxis: "Pore size",
+      xUnit: "nm",
+      xScale: "linear",
+      xDomain: [0.35, 5],
+      xTicks: [1, 2, 3, 4, 5],
+      yAxis: "Differential pore volume",
     },
     {
-      "src": "images/carbon-materials/pore-volume-per-log-diameter.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The pore-volume trace has a small early peak and a larger peak at a greater pore diameter.",
-      "caption": "A separate example plots pore volume per logarithmic interval on a logarithmic diameter axis.",
-      "xAxis": "Pore diameter (log scale)",
-      "yAxis": "Pore volume per log diameter"
-    }
+      src: "images/carbon-materials/pore-volume-per-log-diameter.svg",
+      width: 500,
+      height: 334,
+      alt: "The pore-volume trace has a small early peak and a larger peak at a greater pore diameter.",
+      caption: "A separate example plots pore volume per logarithmic interval on a logarithmic diameter axis.",
+      xAxis: "Pore diameter",
+      xUnit: "nm",
+      xScale: "log10",
+      xDomain: [1, 200],
+      xTicks: [1, 5, 10, 50, 100],
+      yAxis: "Pore volume per log diameter",
+    },
   ],
   "carbon-spheres": [
     {
-      "src": "images/carbon-materials/hollow-nanosphere-wavenumber-spectrum.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The hollow carbon nanosphere spectrum has three prominent peaks, two of which are taller.",
-      "caption": "Wavenumber spectrum for a hollow carbon nanosphere example.",
-      "xAxis": "Wavenumber",
-      "yAxis": "Intensity"
+      src: "images/carbon-materials/hollow-nanosphere-wavenumber-spectrum.svg",
+      width: 500,
+      height: 334,
+      alt: "The hollow carbon nanosphere spectrum has three prominent peaks, two of which are taller.",
+      caption: "Wavenumber spectrum for a hollow carbon nanosphere example.",
+      xAxis: "Wavenumber",
+      xUnit: "cm⁻¹",
+      xScale: "linear",
+      xDomain: [500, 3000],
+      xTicks: [500, 1000, 1500, 2000, 2500, 3000],
+      yAxis: "Intensity",
     },
     {
-      "src": "images/carbon-materials/hollow-nanosphere-diffraction.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The hollow carbon nanosphere diffraction trace has one dominant peak and weaker features at higher angles.",
-      "caption": "X-ray diffraction pattern for a hollow carbon nanosphere example.",
-      "xAxis": "Diffraction angle",
-      "yAxis": "Intensity"
-    }
+      src: "images/carbon-materials/hollow-nanosphere-diffraction.svg",
+      width: 500,
+      height: 334,
+      alt: "The hollow carbon nanosphere diffraction trace has one dominant peak and weaker features at higher angles.",
+      caption: "X-ray diffraction pattern for a hollow carbon nanosphere example.",
+      xAxis: "Diffraction angle 2θ",
+      xUnit: "°",
+      xScale: "linear",
+      xDomain: [10, 80],
+      xTicks: [10, 20, 30, 40, 50, 60, 70, 80],
+      yAxis: "Intensity",
+    },
   ],
   "decolorizing-activated-carbon": [
     {
-      "src": "images/carbon-materials/nitrite-removal.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The example nitrite removal trace rises steeply at first, then approaches a plateau.",
-      "caption": "Nitrite removal over time in a decolorizing activated carbon example. Sample and test conditions are unspecified.",
-      "xAxis": "Elapsed time",
-      "yAxis": "Nitrite removal efficiency"
-    }
+      src: "images/carbon-materials/nitrite-removal.svg",
+      width: 500,
+      height: 334,
+      alt: "The example nitrite removal trace rises steeply at first, then approaches a plateau.",
+      caption: "Nitrite removal over time in a decolorizing activated carbon example. Sample and test conditions are unspecified.",
+      xAxis: "Elapsed time",
+      xUnit: "h",
+      xScale: "linear",
+      xDomain: [-1, 52],
+      xTicks: [0, 10, 20, 30, 40, 50],
+      yAxis: "Nitrite removal efficiency",
+    },
   ],
   "silver-loaded-activated-carbon": [
     {
-      "src": "images/carbon-materials/silver-loaded-carbon-transmittance.webp",
-      "width": 800,
-      "height": 550,
-      "alt": "The transmittance spectrum has a broad deep trough and several narrower bands.",
-      "caption": "Infrared transmittance spectrum shown for a silver-loaded activated carbon example.",
-      "xAxis": "Wavenumber (decreasing)",
-      "yAxis": "Transmittance"
-    }
-  ]
+      src: "images/carbon-materials/silver-loaded-carbon-transmittance.svg",
+      width: 500,
+      height: 334,
+      alt: "The transmittance spectrum has a broad deep trough and several narrower bands.",
+      caption: "Infrared transmittance spectrum shown for a silver-loaded activated carbon example.",
+      xAxis: "Wavenumber",
+      xUnit: "cm⁻¹",
+      xScale: "linear",
+      xDomain: [4000, 500],
+      xTicks: [4000, 3500, 3000, 2500, 2000, 1500, 1000, 500],
+      yAxis: "Transmittance",
+    },
+  ],
 };

@@ -6,7 +6,7 @@ import { canonicalURL, origin } from "../src/seo.js";
 import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
 import { instrumentImages } from "../src/instrument-images.js";
 import { escapeHtml } from "../src/pages.js";
-import { materialFigures } from "../src/material-figures.js";
+import { horizontalLabel, materialFigures } from "../src/material-figures.js";
 import { materialPhotos } from "../src/material-photos.js";
 import { materialCollections } from "../src/research-materials.js";
 import { productCollections } from "../src/catalog.js";
@@ -21,7 +21,9 @@ assert.equal((await version.json()).revision, manifest.revision, "Published sour
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
 const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails])];
-const collectionMedia = new Set();
+const collectionPhotos = new Set();
+const collectionCharts = new Map();
+const repositoryRoot = "https://joeyustc.github.io/Jaford-Website/";
 const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]);
 const tabIcons = ["brand/jaford-tab-v2.ico", "brand/jaford-tab-v2.png", "brand/jaford-touch-v2.png"];
 const shareIcon = "brand/jaford-preview-v2.png";
@@ -32,6 +34,62 @@ function verifyIconLinks(html, prefix, url) {
   assert.ok(html.includes(`property="og:image" content="${origin}/${shareIcon}"`), `${url} preview image`);
   assert.ok(html.includes(`"logo":{"@type":"ImageObject","url":"${origin}/${shareIcon}"}`), `${url} Organization logo`);
 }
+function verifyCollectionImages(html, url, families) {
+  const repositoryPage = new URL(new URL(url).pathname.slice(1), repositoryRoot);
+  const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => ({
+    src: tag.match(/\ssrc="([^"]+)"/)?.[1],
+    alt: tag.match(/\salt="([^"]*)"/)?.[1],
+    candidates: (tag.match(/\ssrcset="([^"]+)"/)?.[1] || "").split(",")
+      .filter(Boolean).map(candidate => candidate.trim().split(/\s+/)[0]),
+  }));
+  const matchesPath = (reference, path) => reference &&
+    new URL(reference, url).href === new URL(path, origin + "/").href &&
+    new URL(reference, repositoryPage).href === new URL(path, repositoryRoot).href;
+
+  for (const family of families) {
+    for (const plot of materialFigures[family.slug] || []) {
+      const image = images.find(({src}) => matchesPath(src, plot.src));
+      assert.equal(image?.alt, escapeHtml(plot.alt), `${url} chart and accessible description ${plot.src}`);
+      collectionCharts.set(plot.src, plot);
+    }
+    const photos = [materialPhotos[family.slug], ...family.grades.map(({ref}) => materialPhotos[ref])].filter(Boolean);
+    for (const photo of photos) {
+      const image = images.find(({src}) => matchesPath(src, photo.src));
+      assert.ok(image, `${url} material photograph ${photo.src}`);
+      for (const {src} of photo.variants) {
+        assert.ok([image.src, ...image.candidates].some(reference => matchesPath(reference, src)),
+          `${url} material photograph candidate ${src}`);
+        collectionPhotos.add(src);
+      }
+    }
+  }
+}
+
+function verifyChart(bytes, plot) {
+  const svg = bytes.toString("utf8");
+  const root = svg.match(/<svg\b[^>]*>/)?.[0] || "";
+  assert.match(root, /\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/, plot.src);
+  assert.match(root, /\bviewBox="[^"]+"/, plot.src);
+  assert.match(svg, /<path\b[^>]*\bstroke="#3b6ea5"[^>]*>/i, `${plot.src} brand-blue curve`);
+  assert.doesNotMatch(svg, /<(?:image|foreignObject|script)\b/i, `${plot.src} standalone vector chart`);
+  for (const axis of ["x", "y"]) {
+    const label = svg.match(new RegExp(`<text\\b[^>]*\\bclass="${axis}-axis-label"[^>]*>([^<]+)</text>`))?.[1];
+    const expected = axis === "x" ? horizontalLabel(plot) : plot.yAxis;
+    assert.equal(label, escapeHtml(expected), `${plot.src} ${axis} axis label`);
+  }
+}
+
+async function verifyCollectionAsset(path, chart) {
+  const url = new URL(path, origin + "/");
+  url.searchParams.set("v", manifest.revision);
+  const response = await request(url);
+  assert.equal(response.status, 200, path);
+  assert.match(response.headers.get("content-type") || "", chart ? /^image\/svg\+xml\b/i : /^image\/webp\b/i, path);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  assert.ok(bytes.equals(readFileSync(`.preview-dist/${path}`)), `Published bytes differ for ${path}`);
+  if (chart) verifyChart(bytes, chart);
+}
+
 // Keep concurrency bounded and collect every failure before reporting.
 const failures = [];
 for (let index = 0; index < paths.length; index += 4) {
@@ -54,17 +112,10 @@ for (let index = 0; index < paths.length; index += 4) {
     if (path === "/") verifyIconLinks(html, "./", url);
     if (page.item?.collection) {
       assert.ok(html.includes(`<h1 tabindex="-1">${escapeHtml(page.item.name)}</h1>`), `${url} collection name`);
-      for (const family of materialCollections[page.item.id]) {
+      const families = materialCollections[page.item.id];
+      verifyCollectionImages(html, url, families);
+      for (const family of families) {
         assert.ok(html.includes(`id="${family.slug}"`), `${url} family ${family.slug}`);
-        const media = [
-          ...(materialFigures[family.slug] || []),
-          materialPhotos[family.slug],
-          ...family.grades.map(({ref}) => materialPhotos[ref]),
-        ].filter(Boolean);
-        for (const asset of media) {
-          assert.ok(html.includes(asset.src), `${url} material image ${asset.src}`);
-          collectionMedia.add(asset.src);
-        }
         for (const {ref} of family.grades) {
           assert.ok(html.includes(`id="${ref}"`) && html.includes(`data-material-ref="${ref}"`), `${url} grade and enquiry ${ref}`);
         }
@@ -95,13 +146,12 @@ for (let index = 0; index < paths.length; index += 4) {
   });
 }
 assert.equal(failures.length, 0, failures.join("\n"));
-for (const path of collectionMedia) {
-  const response = await request(`${origin}/${path}?v=${manifest.revision}`);
-  assert.equal(response.status, 200, path);
-  assert.match(response.headers.get("content-type") || "", /^image\/webp\b/, path);
-  assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(`.preview-dist/${path}`), path);
+for (const [path, chart] of collectionCharts) {
+  await verifyCollectionAsset(path, chart);
+  await verifyCollectionAsset(path.replace(/\.svg$/, ".webp"));
 }
-console.log(`Verified ${collectionMedia.size} published material photographs and measurement figures.`);
+for (const path of collectionPhotos) await verifyCollectionAsset(path);
+console.log(`Verified ${collectionCharts.size} published SVG measurement charts and ${collectionPhotos.size} WebP photograph files.`);
 console.log(`Verified deployed revision ${manifest.revision} and ${paths.length} public new/legacy URLs.`);
 // Check the plain URLs a browser requests, including any legacy cached icon links.
 for (const [path, prefix] of [["/", "./"], ["/characterization/", "../"]]) {

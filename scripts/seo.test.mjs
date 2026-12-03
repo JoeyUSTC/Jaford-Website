@@ -14,6 +14,7 @@ import { optionsFor } from "../src/specifications.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
+import { materialFigures } from "../src/material-figures.js";
 import { instrumentImages } from "../src/instrument-images.js";
 import { instrumentDirectory, instrumentPath } from "../src/instrument-directory.js";
 
@@ -230,6 +231,31 @@ test("research material collections are discoverable, canonical product pages wi
         assert.ok(unique.has(`${prefix}-${number}`), `${path}: preserved ${prefix}-${number}`);
       }
     }
+  }
+});
+
+test("static carbon collection ships the measured plots and preserves their former image URLs", () => {
+  const html = read("/products/research-carbons");
+  const plots = Object.values(materialFigures).flat();
+  const calibratedAxes = {
+    "capacitance-cycling": { xDomain: [0, 10000], xScale: "linear", xUnit: "" },
+    "differential-pore-volume": { xDomain: [0.35, 5], xScale: "linear", xUnit: "nm" },
+    "pore-volume-per-log-diameter": { xDomain: [1, 200], xScale: "log10", xUnit: "nm" },
+    "hollow-nanosphere-wavenumber-spectrum": { xDomain: [500, 3000], xScale: "linear", xUnit: "cm⁻¹" },
+    "hollow-nanosphere-diffraction": { xDomain: [10, 80], xScale: "linear", xUnit: "°" },
+    "nitrite-removal": { xDomain: [-1, 52], xScale: "linear", xUnit: "h" },
+    "silver-loaded-carbon-transmittance": { xDomain: [4000, 500], xScale: "linear", xUnit: "cm⁻¹" },
+  };
+  const expected = Object.keys(calibratedAxes).map(stem => `images/carbon-materials/${stem}.svg`).sort();
+  assert.deepEqual(plots.map(plot => plot.src).sort(), expected);
+  for (const plot of plots) {
+    const stem = plot.src.split("/").at(-1).replace(/\.svg$/, "");
+    const {xDomain, xScale, xUnit} = plot;
+    assert.deepEqual({xDomain, xScale, xUnit}, calibratedAxes[stem], plot.src);
+    assert.ok(html.includes(`src="../../${plot.src}"`), plot.src);
+    assert.ok(existsSync(resolve(output, plot.src)), plot.src);
+    const previous = plot.src.replace(/\.svg$/, ".webp");
+    assert.ok(existsSync(resolve(output, previous)), previous);
   }
 });
 

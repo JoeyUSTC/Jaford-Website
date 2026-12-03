@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="334" viewBox="0 0 500 334" role="img" aria-labelledby="title desc">
+  <title id="title">Specific capacitance versus Cycle number</title>
+  <desc id="desc">The plotted specific capacitance rises slightly at first and then levels with a gradual decline over cycling. Horizontal ticks: 0, 2000, 4000, 6000, 8000, 10000. The vertical scale is qualitative.</desc>
+  <rect width="500" height="334" fill="#fbf8f2"/>
+  <path d="M48 16V268H466" fill="none" stroke="#68645c" stroke-width="1.3"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#302f2a" font-size="20">
+    <path d="M48 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="48" y="292">0</text>
+    <path d="M131.6 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="131.6" y="292">2000</text>
+    <path d="M215.2 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="215.2" y="292">4000</text>
+    <path d="M298.8 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="298.8" y="292">6000</text>
+    <path d="M382.4 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="382.4" y="292">8000</text>
+    <path d="M466 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="466" y="292">10000</text>
+    <text class="x-axis-label" x="257" y="322">Cycle number</text>
+    <text class="y-axis-label" transform="translate(21 142) rotate(-90)">Specific capacitance</text>
+  </g>
+  <path class="trace" d="M52.23 75.96 L55.05 74.53 L57.87 73.52 L60.68 73.34 L63.5 73.05 L66.32 72.74 L69.14 72.35 L71.96 71.86 L74.78 71.65 L77.6 71.59 L80.41 71.53 L83.23 71.63 L86.05 72.16 L88.87 72.81 L91.69 73.11 L94.51 73.23 L97.33 73.38 L100.14 73.5 L102.96 73.03 L105.78 72.89 L108.6 72.71 L111.42 72.39 L114.24 71.89 L117.06 71.68 L119.87 72.49 L122.69 73.26 L125.51 73.88 L128.33 74.71 L131.15 75.42 L133.97 74.99 L136.79 73.85 L139.6 73.53 L142.42 73.93 L145.24 74.69 L148.06 75.67 L150.88 75.83 L153.7 75.96 L156.52 75.99 L159.34 75.97 L162.15 75.8 L164.97 75.52 L167.79 75.33 L170.61 74.56 L173.43 74.85 L176.25 75.27 L179.07 75.71 L181.88 75.93 L184.7 75.99 L187.52 76 L190.34 75.97 L193.16 76.12 L195.98 75.5 L198.8 75.23 L201.61 75.8 L204.43 76.11 L207.25 76.05 L210.07 75.96 L212.89 75.99 L215.71 75.72 L218.53 75.14 L221.34 74.98 L224.16 75.53 L226.98 75.99 L229.8 75.98 L232.62 75.89 L235.44 75.86 L238.26 76.9 L241.07 76.81 L243.89 77.07 L246.71 76.9 L249.53 76.99 L252.35 77.11 L255.17 77.1 L257.99 77.17 L260.81 78.22 L263.62 78.35 L266.44 78.43 L269.26 77.99 L272.08 76.72 L274.9 76.27 L277.72 76.14 L280.54 76.11 L283.35 76.95 L286.17 77.06 L288.99 77.34 L291.81 77.55 L294.63 77.69 L297.45 77.75 L300.27 77.69 L303.08 77.62 L305.9 77.12 L308.72 77.75 L311.54 78.45 L314.36 78.87 L317.18 78.95 L320 78.87 L322.81 78.66 L325.63 78.35 L328.45 77.9 L331.27 77.92 L334.09 77.89 L336.91 77.59 L339.73 77.57 L342.54 77.9 L345.36 77.93 L348.18 77.67 L351 78.07 L353.82 78.22 L356.64 78.43 L359.46 78.44 L362.28 78.3 L365.09 78.16 L367.91 78.13 L370.73 78.2 L373.55 78.9 L376.37 78.92 L379.19 78.93 L382.01 78.83 L384.82 78.57 L387.64 78.26 L390.46 77.74 L393.28 77.27 L396.1 78.56 L398.92 78.57 L401.74 78.6 L404.55 78.47 L407.37 78.21 L410.19 77.97 L413.01 77.88 L415.83 77.81 L418.65 78.32 L421.47 78.27 L424.28 78.23 L427.1 78.36 L429.92 78.5 L432.74 78.52 L435.56 78.39 L438.38 78.29 L441.2 77.82 L444.01 78.06 L446.83 77.99 L449.65 77.64 L452.47 78.04 L455.29 78.61 L458.11 78.6 L460.93 78.25" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

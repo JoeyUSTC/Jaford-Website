@@ -9,8 +9,9 @@
     "build:preview": "node scripts/build-preview.mjs",
     "deploy:preview": "node scripts/publish-preview.mjs",
     "preview": "vite preview --host 0.0.0.0",
+    "charts": "node scripts/render-material-plots.mjs",
     "lint": "eslint .",
-    "test:seo": "node --test scripts/seo.test.mjs scripts/indexnow.test.mjs",
+    "test:seo": "node scripts/render-material-plots.mjs --check && node --test scripts/seo.test.mjs scripts/indexnow.test.mjs",
     "test": "playwright test",
     "test:analytics": "node --test analytics/analytics.test.js"
   },

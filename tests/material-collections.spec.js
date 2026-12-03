@@ -34,6 +34,53 @@ async function expectLocalImage(page, image, asset) {
   expect(current.height).toBeGreaterThan(0);
 }
 
+async function expectMeasuredPlot(page, plot) {
+  const url = new URL(plot.src, new URL(page.url()).origin);
+  const response = await page.request.get(url.href);
+  expect(response.ok(), plot.src).toBe(true);
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+  const svg = await page.evaluate(markup => {
+    const chart = new DOMParser().parseFromString(markup, "image/svg+xml");
+    const text = selector => chart.querySelector(selector)?.textContent.trim();
+    const tickLabels = [...chart.querySelectorAll(".x-tick text, text.x-tick")];
+    const numeric = value => Number(value.trim().replaceAll("−", "-").replaceAll(",", ""));
+    return {
+      xLabel: text(".x-axis-label"),
+      yLabel: text(".y-axis-label"),
+      ticks: tickLabels.map(label => ({ value: numeric(label.textContent), x: Number(label.getAttribute("x")) })),
+      otherNumericLabels: [...chart.querySelectorAll("text")]
+        .filter(label => !tickLabels.includes(label) && label.textContent.trim() && Number.isFinite(numeric(label.textContent)))
+        .map(label => label.textContent.trim()),
+      traceColors: [...chart.querySelectorAll(".trace")].map(trace => trace.getAttribute("stroke")),
+    };
+  }, await response.text());
+
+  expect(svg.xLabel).toContain(plot.xAxis);
+  if (plot.xUnit) expect(svg.xLabel).toContain(plot.xUnit);
+  expect(svg.yLabel).toBe(plot.yAxis);
+  expect(svg.otherNumericLabels).toEqual([]);
+  expect([...new Set(svg.traceColors)]).toEqual(["#3b6ea5"]);
+
+  expect(["linear", "log10"]).toContain(plot.xScale);
+  const [left, right] = plot.xDomain;
+  expect(Number.isFinite(left) && Number.isFinite(right)).toBe(true);
+  expect(left).not.toBe(right);
+  const direction = Math.sign(plot.xDomain[1] - plot.xDomain[0]);
+  const ticks = svg.ticks.sort((first, next) => first.x - next.x);
+  expect(ticks.length).toBeGreaterThanOrEqual(plot.xScale === "log10" ? 3 : 2);
+  expect(ticks.map(tick => tick.value)).toEqual([...plot.xTicks].sort((first, next) => direction * (first - next)));
+  expect(ticks.every(tick => tick.value >= Math.min(left, right) && tick.value <= Math.max(left, right))).toBe(true);
+  expect(ticks.every((tick, index) => index === 0 || tick.x > ticks[index - 1].x)).toBe(true);
+  const scale = plot.xScale === "log10" ? Math.log10 : value => value;
+  const first = ticks[0];
+  const last = ticks.at(-1);
+  for (const tick of ticks) {
+    const position = (tick.x - first.x) / (last.x - first.x);
+    const expected = (scale(tick.value) - scale(first.value)) / (scale(last.value) - scale(first.value));
+    expect(position).toBeCloseTo(expected, 2);
+  }
+}
+
 async function openMaterialDetails(row) {
   const group = row.locator("xpath=ancestor::details[1]");
   if (await group.count() && await group.getAttribute("open") === null) await group.locator("summary").first().click();
@@ -164,7 +211,7 @@ test.describe("with JavaScript disabled", () => {
     expectGradeEmail(await option.locator(".grade-enquiry").getAttribute("href"), nestedOption);
   });
 
-  test("public carbon and collector figures remain local, accessible and qualitative", async ({ page }, info) => {
+  test("public carbon and collector figures load locally with accessible measured horizontal axes", async ({ page }, info) => {
     test.skip(!["desktop", "small-mobile"].includes(info.project.name), "Cover wide and narrow layouts.");
     test.setTimeout(60_000);
     const seenPlots = new Set();
@@ -176,20 +223,18 @@ test.describe("with JavaScript disabled", () => {
         const plots = materialFigures[family.slug] || [];
         const rendered = section.locator("figure.material-plot");
         await expect(rendered).toHaveCount(plots.length);
-        if (plots.length) await expect(section.locator(".material-measurements")).toContainText(/qualitative|axis scales are omitted/i);
         for (const plot of plots) {
           const photo = page.getByRole("img", { name: plot.alt, exact: true });
           const figure = rendered.filter({ has: photo });
           const image = figure.getByRole("img", { name: plot.alt, exact: true });
           await expect(figure.locator("figcaption")).toContainText(plot.caption);
-          const labels = `${await image.getAttribute("alt")} ${await figure.textContent()}`;
-          for (const label of [plot.xAxis, plot.yAxis]) {
-            expect(label).toMatch(/[a-z]/i);
-            expect(label).not.toMatch(/\(\s*(?:V|mV|A|mA|s|nm|µm|°|Hz|a\.u\.|mA\s*h\s*\/\s*g)\s*\)/);
-            expect(labels).toContain(label);
-          }
+          const labels = figure.locator(".plot-axes");
+          await expect(labels).toContainText(plot.xAxis);
+          await expect(labels).toContainText(plot.yAxis);
+          if (plot.xUnit) await expect(labels).toContainText(plot.xUnit);
           await expectLocalImage(page, image, plot);
-          seenPlots.add(family.slug);
+          await expectMeasuredPlot(page, plot);
+          seenPlots.add(plot.src);
         }
 
         for (const key of [family.slug, ...family.grades.map(grade => grade.ref)]) {
@@ -205,9 +250,9 @@ test.describe("with JavaScript disabled", () => {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
     }
-    expect(seenPlots.size).toBeGreaterThan(0);
+    expect(seenPlots.size).toBe(7);
     expect(seenPhotos.size).toBeGreaterThan(0);
-    expect([...seenPlots].sort()).toEqual(Object.keys(materialFigures).sort());
+    expect([...seenPlots].sort()).toEqual(Object.values(materialFigures).flat().map(plot => plot.src).sort());
     expect([...seenPhotos].sort()).toEqual(Object.keys(materialPhotos).sort());
   });
 });
