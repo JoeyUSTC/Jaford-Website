@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { batteryGroups } from "../src/battery-directory.js";
+import { batterySectionImages } from "../src/battery-section-images.js";
 import { batteryGroupPath, movedPaths } from "../src/url-paths.js";
 import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
@@ -23,6 +24,7 @@ const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
 const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
 const collectionPhotos = new Set();
+const batteryArt = new Set(batteryGroups.map(group => `images/battery-groups/${group.id}`));
 const collectionCharts = new Map();
 const repositoryRoot = "https://joeyustc.github.io/Jaford-Website/";
 const expectedInstruments = new Map([["/testing", 1], ["/characterization", 27]]);
@@ -122,6 +124,11 @@ for (let index = 0; index < paths.length; index += 4) {
       assert.match(html, /"@type":"CollectionPage"/, `${url} collection metadata`);
       for (const section of page.item.sections) {
         assert.ok(html.includes(`id="${section.id}"`), `${url} inline ${section.name}`);
+        const { base } = batterySectionImages[section.art];
+        if (base) {
+          for (const size of [320, 640]) assert.ok(html.includes(`${base}-${size}.webp`), `${url} ${section.name} artwork`);
+          batteryArt.add(base);
+        }
         for (const familySlug of section.families || []) {
           const family = materialCollections[section.collection].find(item => item.slug === familySlug);
           for (const grade of family.grades) {
@@ -171,10 +178,10 @@ for (const [path, chart] of collectionCharts) {
   await verifyCollectionAsset(path.replace(/\.svg$/, ".webp"));
 }
 for (const path of collectionPhotos) await verifyCollectionAsset(path);
-for (const group of batteryGroups) {
-  for (const size of [320, 640]) await verifyCollectionAsset(`images/battery-groups/${group.id}-${size}.webp`);
+for (const base of batteryArt) {
+  for (const size of [320, 640]) await verifyCollectionAsset(`${base}-${size}.webp`);
 }
-console.log("Verified the five published Battery Technology directory pages and their ten responsive illustration files.");
+console.log(`Verified the five published Battery Technology directory pages and ${batteryArt.size * 2} responsive illustration files.`);
 console.log(`Verified ${collectionCharts.size} published SVG measurement charts and ${collectionPhotos.size} WebP photograph files.`);
 console.log(`Verified deployed revision ${manifest.revision} and ${paths.length} public new/legacy URLs.`);
 // Check the plain URLs a browser requests, including any legacy cached icon links.

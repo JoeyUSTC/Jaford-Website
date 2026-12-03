@@ -1,8 +1,10 @@
 .battery-card-grid {
+  --battery-columns: 5;
+  --battery-column-gap: 20px;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--battery-columns), minmax(0, 1fr));
   align-items: start;
-  gap: 24px 20px;
+  gap: 24px var(--battery-column-gap);
 }
 
 .battery-directory {
@@ -18,15 +20,36 @@
 .battery-group-card {
   display: block;
   text-decoration: none;
+  align-self: stretch;
+}
+
+.battery-group-card,
+.battery-section > summary {
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .battery-group-card h2,
 .battery-section-title {
   display: block;
-  margin: 12px 0 0;
+  margin: 0;
+  padding: 14px clamp(10px, 1.3vw, 18px);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
   font-size: 17px;
   line-height: 1.4;
-  font-weight: 500;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.battery-tile-art {
+  display: grid;
+  justify-items: center;
+  background: var(--canvas);
+}
+
+.battery-tile-art > :is(.battery-card-image, .product-artwork) {
+  max-width: 220px;
 }
 
 .battery-card-image,
@@ -42,6 +65,12 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: darken;
+  filter: brightness(1.04);
+}
+
+.battery-card-image {
+  isolation: isolate;
 }
 
 .battery-group-page > h1 {
@@ -83,37 +112,82 @@
   transform: rotate(45deg);
 }
 
-.battery-section[open] {
-  grid-column: 1 / -1;
-}
-
-.battery-section[open] > summary h2 {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.battery-section[open] > summary .battery-card-image,
-.battery-section[open] > summary .product-artwork {
-  width: 72px;
-  margin-inline: 0;
-  flex: none;
-}
-
-.battery-section[open] .battery-section-title {
-  margin-top: 0;
-  align-items: center;
-}
-
 .battery-section[open] .battery-section-title::after {
   transform: rotate(225deg);
 }
 
+.battery-section[open] > summary {
+  border-color: var(--brand-blue);
+}
+
+.battery-section[open] .battery-section-title {
+  color: var(--brand-blue);
+}
+
 .battery-section-body {
-  max-width: 960px;
+  position: relative;
+  z-index: 1;
+  inline-size: calc(var(--battery-columns) * 100% + (var(--battery-columns) - 1) * var(--battery-column-gap));
+  margin-inline-start: calc(-1 * var(--battery-column, 0) * (100% + var(--battery-column-gap)));
   margin-top: 10px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--line);
+}
+
+.battery-section-body > :is(details, .battery-section-links) {
+  max-width: 960px;
+}
+
+/* Keep the square summary in its track. Its panel extends left to the grid
+   edge. The open disclosure stays in normal flow and pushes down the next row. */
+.battery-section:nth-child(5n + 2) { --battery-column: 1; }
+.battery-section:nth-child(5n + 3) { --battery-column: 2; }
+.battery-section:nth-child(5n + 4) { --battery-column: 3; }
+.battery-section:nth-child(5n) { --battery-column: 4; }
+@media (max-width: 1100px) {
+  .battery-section:nth-child(n) { --battery-column: 0; }
+  .battery-section:nth-child(3n + 2) { --battery-column: 1; }
+  .battery-section:nth-child(3n) { --battery-column: 2; }
+}
+@media (max-width: 640px) {
+  .battery-section:nth-child(n) { --battery-column: 0; }
+  .battery-section:nth-child(even) { --battery-column: 1; }
+}
+
+/* Share a header track among siblings, including labels which wrap onto extra
+   lines. The second track contains the selected panel, below every title. */
+@supports (grid-template-rows: subgrid) and selector(::details-content) {
+  .battery-sections.battery-card-grid { row-gap: 0; }
+  .battery-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    align-self: stretch;
+    margin-block-end: 24px;
+  }
+  .battery-section > summary { grid-row: 1; }
+  .battery-section::details-content { grid-row: 2; }
+}
+
+/* In engines with the earlier native details layout there is no shared
+   content track. A single column keeps variable-length titles, nested links
+   and specification tables in normal flow, including with scripting off. */
+@supports not selector(::details-content) {
+  .battery-sections.battery-card-grid {
+    --battery-columns: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .battery-section:nth-child(n) { --battery-column: 0; }
+  .battery-section > summary { max-width: 240px; }
+}
+
+/* Older browsers can leave two named disclosures open. Give additional panels
+   a separate row so their text and controls remain accessible without script. */
+.battery-section[open] ~ .battery-section[open] {
+  --battery-columns: 1;
+  --battery-column: 0;
+  grid-column: 1 / -1;
 }
 
 .battery-section-description,
@@ -132,10 +206,38 @@
 
 .battery-inline-family > summary,
 .battery-product-option > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
   cursor: pointer;
   padding-block: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
+  list-style: none;
+}
+
+.battery-inline-family > summary::-webkit-details-marker,
+.battery-product-option > summary::-webkit-details-marker {
+  display: none;
+}
+
+.battery-inline-family > summary::after,
+.battery-product-option > summary::after {
+  content: "";
+  flex: none;
+  margin-right: 4px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--brand-blue);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.battery-inline-family[open] > summary::after,
+.battery-product-option[open] > summary::after {
+  transform: rotate(225deg);
 }
 
 .battery-option-body {
@@ -178,28 +280,31 @@
 
 @media (hover: hover) {
   .battery-group-card:hover h2,
-  .battery-section > summary:hover .battery-section-title,
+  .battery-section > summary:hover .battery-section-title {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--brand-blue);
+  }
+  .battery-group-card:hover,
+  .battery-section > summary:hover {
+    border-color: var(--brand-blue);
+  }
   .battery-section-body summary:hover {
     color: var(--brand-blue);
   }
 }
 
-@media (min-width: 1101px) {
-  #battery-technology .sector-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1100px) {
   .battery-card-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --battery-columns: 3;
   }
 }
 
 @media (max-width: 640px) {
   .battery-card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 16px;
+    --battery-columns: 2;
+    --battery-column-gap: 16px;
+    row-gap: 22px;
   }
   .battery-group-card h2,
   .battery-section-title {

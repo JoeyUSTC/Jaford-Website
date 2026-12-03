@@ -1,29 +1,18 @@
-const product = (id) => ({type: "product", id});
-const material = (key) => ({type: "material", key});
-
-const separatorVariants = [320, 640].map(width => ({
-  src: `images/battery-groups/battery-separators-${width}.webp`,
-  width,
-  height: width,
-}));
+const product = id => ({ product: id });
+const illustration = (id, alt, directory = "battery-sections") => ({ base: `images/${directory}/${id}`, alt });
 
 export const batterySectionImages = {
-  "carbon-materials": material("sodium-ion-hard-carbon"),
+  "carbon-materials": product("biomass-derived-hard-carbon"),
   "cathode-powders": product("nfpp-powder"),
   "anode-powders": product("cvd-silicon-carbon"),
   binders: product("al-3001a"),
-  "current-collectors": material("JF-CC-305"),
+  "current-collectors": illustration("current-collectors", "Copper and aluminum current collector foils"),
   "sodium-ion-electrolytes": product("nfm-electrolyte"),
-  "model-specific-electrolytes": product("qms029d"),
-  "separator-requirements": {
-    type: "asset",
-    ...separatorVariants.at(-1),
-    alt: "Representative battery separator film roll and cut sheets — illustration",
-    variants: separatorVariants,
-  },
+  "model-specific-electrolytes": illustration("model-specific-electrolytes", "Capped electrolyte sample vials"),
+  "separator-requirements": illustration("battery-separators", "Battery separator film roll and cut sheets", "battery-groups"),
   "cathode-sheets": product("nfpp-electrode"),
-  "anode-sheets": product("rd-coating"),
-  "dry-pouch-cells": product("research-pouch-cells"),
+  "anode-sheets": illustration("anode-sheets", "Coated anode sheets with an exposed copper foil edge"),
+  "dry-pouch-cells": illustration("dry-pouch-cells", "Pouch envelope and dry electrode stack"),
   "filled-pouch-cells": product("research-pouch-cells"),
   "prismatic-cells": product("eve-lf100la"),
 };

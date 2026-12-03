@@ -41,6 +41,9 @@ test("the home and Battery Technology directories share five illustrated categor
   await page.goto("/");
   const home = page.locator("#battery-technology");
   await expect(home.locator(".sector-card h3")).toHaveText(categories.map(([name]) => name));
+  const firstCard = home.locator(".sector-card figure").first();
+  const neighboringCard = page.locator("#custom-rd .sector-card figure").first();
+  expect(Math.abs((await firstCard.boundingBox()).width - (await neighboringCard.boundingBox()).width)).toBeLessThan(1);
   const images = new Map();
   for (const [name, slug] of categories) {
     const card = home.getByRole("link", { name, exact: true });
@@ -94,6 +97,26 @@ test("an Electrode Materials reference opens all inline disclosures and survives
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("opening a specification panel keeps its pictured card in place", async ({ page }) => {
+    await page.goto(electrodeMaterialsPath);
+    const section = page.locator("#cathode-powders");
+    const trigger = section.locator(":scope > summary");
+    const bounds = () => trigger.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return { left: box.x, top: box.y + window.scrollY, width: box.width, height: box.height };
+    });
+    await trigger.focus();
+    const before = await bounds();
+    await trigger.press("Enter");
+    await expect(section).toHaveAttribute("open", "");
+    await expect(section.locator(".battery-section-body")).toBeVisible();
+    expect(await bounds()).toEqual(before);
+    await expect(trigger).toBeFocused();
+    await trigger.press("Space");
+    await expect(section).not.toHaveAttribute("open");
+    expect(await bounds()).toEqual(before);
+  });
+
   test("every Battery category publishes its pictured subcategories as native inline disclosures", async ({ page }, info) => {
     test.skip(!["desktop", "small-mobile"].includes(info.project.name), "Check the widest and narrowest supported layouts.");
     for (const group of batteryGroups) {
@@ -103,6 +126,10 @@ test.describe("without JavaScript", () => {
       const sections = page.locator(".battery-group-page details.battery-section");
       expect(await sections.evaluateAll(items => items.map(item => item.id))).toEqual(group.sections.map(section => section.id));
       for (const section of await sections.all()) {
+        const frame = section.locator(":scope > summary .battery-tile-art > :is(.product-artwork, .battery-card-image)");
+        const size = await frame.boundingBox();
+        expect(size.width).toBeGreaterThan(100);
+        expect(Math.abs(size.width - size.height)).toBeLessThan(1);
         const image = section.locator(":scope > summary img");
         await expect(image).toHaveCount(1);
         await image.scrollIntoViewIfNeeded();
@@ -161,5 +188,5 @@ test("Battery Separators provides enquiry help without publishing an unsupported
   const section = page.locator("#separator-requirements.battery-section");
   await openSection(section);
   await expect(section.locator("table, .material-grade, .battery-product-option")).toHaveCount(0);
-  await expect(section.getByRole("link", { name: /enquire about separator requirements/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
+  await expect(section.getByRole("link", { name: /enquire about separators/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
 });

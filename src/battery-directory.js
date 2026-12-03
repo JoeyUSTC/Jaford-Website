@@ -35,7 +35,10 @@ export const batteryGroups = [
         name: "Cathode Powders",
         description: "NFPP powders for sodium-ion cathode research, including a rate-oriented grade.",
         art: "cathode-powders",
-        products: ["nfpp-powder"],
+        variants: [
+          { name: "NFPP", product: "nfpp-powder", option: "NFPP" },
+          { name: "Rate-oriented NFPP", product: "nfpp-powder", option: "Rate-oriented NFPP" },
+        ],
       },
       {
         id: "anode-powders",
@@ -50,7 +53,10 @@ export const batteryGroups = [
         name: "Binders",
         description: "Binders for electrode formulation, including a styrene-butadiene rubber binder for negative electrodes.",
         art: "binders",
-        products: ["battery-binders"],
+        variants: [
+          { name: "AL-3001A SBR binder", product: "battery-binders", option: "AL-3001A" },
+          { name: "JONE-174 binder", product: "battery-binders", option: "JONE-174" },
+        ],
       },
       {
         id: "current-collectors",
@@ -71,20 +77,20 @@ export const batteryGroups = [
       {
         id: "sodium-ion-electrolytes",
         name: "Sodium-Ion Electrolytes",
-        description: "Electrolyte for use with NFM sodium-ion cathodes.",
+        description: "For research cells using NFM sodium-ion cathodes.",
         art: "sodium-ion-electrolytes",
         variants: [
-          { name: "NFM-compatible electrolyte", product: "electrolyte", option: "NFM-compatible", description: "For sodium-ion cell development using NFM cathodes." },
+          { name: "NFM-compatible electrolyte", product: "electrolyte", option: "NFM-compatible" },
         ],
       },
       {
         id: "model-specific-electrolytes",
         name: "Model-Specific Electrolytes",
-        description: "Select a research electrolyte by its existing model code. Cell compatibility and formulation require confirmation for each model.",
+        description: "Quote the model code to confirm the formulation and compatibility with your cell.",
         art: "model-specific-electrolytes",
         variants: [
-          { name: "QMS029D", product: "electrolyte", option: "QMS029D", description: "Battery research electrolyte." },
-          { name: "XYSS-DGHYKJ118", product: "electrolyte", option: "XYSS-DGHYKJ118", description: "Battery research electrolyte." },
+          { name: "QMS029D", product: "electrolyte", option: "QMS029D" },
+          { name: "XYSS-DGHYKJ118", product: "electrolyte", option: "XYSS-DGHYKJ118" },
         ],
       },
     ],
@@ -97,8 +103,9 @@ export const batteryGroups = [
     sections: [
       {
         id: "separator-requirements",
-        name: "Separator Requirements",
-        description: "Discuss the cell chemistry, electrode dimensions and electrolyte you plan to use when enquiring about a separator.",
+        name: "Separator Selection",
+        enquiryItem: "Separators",
+        description: "Include your cell chemistry, electrode dimensions and electrolyte when enquiring.",
         art: "separator-requirements",
         enquiryOnly: true,
       },
@@ -116,9 +123,9 @@ export const batteryGroups = [
         description: "Single-sided or double-sided NFPP cathodes and double-sided P2 cut sheets for sodium-ion research.",
         art: "cathode-sheets",
         variants: [
-          { name: "Single-sided NFPP sheet", product: "cathode-electrodes", option: "NFPP — Single-sided", description: "NFPP cathode coating on one side of the sheet." },
-          { name: "Double-sided NFPP sheet", product: "cathode-electrodes", option: "NFPP — Double-sided", description: "NFPP cathode coating on both sides of the sheet." },
-          { name: "Double-sided P2 sheet", product: "cathode-electrodes", option: "P2 — 7.5 × 5.4 cm, double-sided", description: "A 7.5 × 5.4 cm cut sheet for sodium-ion cathode research." },
+          { name: "Single-sided NFPP sheet", product: "cathode-electrodes", option: "NFPP — Single-sided" },
+          { name: "Double-sided NFPP sheet", product: "cathode-electrodes", option: "NFPP — Double-sided" },
+          { name: "Double-sided P2 sheet", product: "cathode-electrodes", option: "P2 — 7.5 × 5.4 cm, double-sided" },
         ],
       },
       {
@@ -143,8 +150,8 @@ export const batteryGroups = [
         description: "Dry sodium-ion and lithium-ion pouch cells for research teams working with their own electrolyte.",
         art: "dry-pouch-cells",
         variants: [
-          { name: "Sodium-ion dry pouch cell", product: "research-pouch-cells", option: "Sodium-ion — dry cell", description: "Sodium-ion research pouch cell supplied without electrolyte." },
-          { name: "Lithium-ion dry pouch cell", product: "research-pouch-cells", option: "Lithium-ion — dry cell", description: "Lithium-ion research pouch cell supplied without electrolyte." },
+          { name: "Sodium-ion dry pouch cell", product: "research-pouch-cells", option: "Sodium-ion — dry cell" },
+          { name: "Lithium-ion dry pouch cell", product: "research-pouch-cells", option: "Lithium-ion — dry cell" },
         ],
       },
       {
@@ -153,8 +160,8 @@ export const batteryGroups = [
         description: "Sodium-ion and lithium-ion research pouch cells supplied after electrolyte filling and formation.",
         art: "filled-pouch-cells",
         variants: [
-          { name: "Sodium-ion filled and formed pouch cell", product: "research-pouch-cells", option: "Sodium-ion — filled and formed", description: "Electrolyte-filled sodium-ion cell that has undergone formation." },
-          { name: "Lithium-ion filled and formed pouch cell", product: "research-pouch-cells", option: "Lithium-ion — filled and formed", description: "Electrolyte-filled lithium-ion cell that has undergone formation." },
+          { name: "Sodium-ion filled and formed pouch cell", product: "research-pouch-cells", option: "Sodium-ion — filled and formed" },
+          { name: "Lithium-ion filled and formed pouch cell", product: "research-pouch-cells", option: "Lithium-ion — filled and formed" },
         ],
       },
       {
