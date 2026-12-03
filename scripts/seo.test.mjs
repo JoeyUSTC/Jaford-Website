@@ -13,6 +13,7 @@ import { productCollections, products } from "../src/catalog.js";
 import { optionsFor } from "../src/specifications.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { batteryGroups } from "../src/battery-directory.js";
+import { batteryProductPhoto, isBatteryProduct } from "../src/battery-product-media.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
 import { materialFigures } from "../src/material-figures.js";
@@ -421,4 +422,35 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
       assert.ok(!html.includes('data-spec-id'), route);
     } else assert.ok(!html.includes('class="hard-carbon-options"'), route);
   }
+});
+
+test("named Battery product pages show only an approved sample photo when one exists", () => {
+  const routes = new Set([...publicRoutes, ...compatibilityRoutes]);
+  for (const route of routes) {
+    const page = resolveRoute(route);
+    if (page.type !== "product" || !isBatteryProduct(page.item) || page.item.collection) continue;
+    const main = read(route).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    const images = main.match(/<img\b[^>]*>/g) || [];
+    const sample = batteryProductPhoto(page.item);
+    assert.ok(!main.includes("product-placeholder.svg"), route);
+    assert.equal(images.length, sample ? 1 : 0, route);
+    if (sample) {
+      const [image] = images;
+      const src = image.match(/\ssrc="([^"]+)"/)[1];
+      assert.equal(new URL(src, `https://jaford.com${route}/`).pathname, `/${sample.src}`, route);
+      assert.match(main, /<figcaption[^>]*>\s*Family example\b/i, route);
+    } else {
+      assert.doesNotMatch(main, /<figure\b/, `${route}: text-only layout`);
+    }
+  }
+
+  const catalog = read("/products");
+  const eveCard = [...catalog.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)]
+    .find(([card]) => hrefs(card, "/products/").includes("/products/eve-lf100la/"))?.[0];
+  assert.ok(eveCard, "EVE LF100LA still has a product index entry");
+  const evePhoto = batteryProductPhoto(products.find(product => product.id === "eve-lf100la"));
+  if (evePhoto) {
+    assert.ok(eveCard.includes(evePhoto.src));
+    assert.doesNotMatch(eveCard, /\billustration\b|product-placeholder\.svg/i);
+  } else assert.doesNotMatch(eveCard, /<(?:figure|img)\b/, "No model photo or empty frame in the EVE card");
 });

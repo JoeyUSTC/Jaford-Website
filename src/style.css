@@ -1657,6 +1657,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .material-photo { margin: 0; }
 .material-photo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 190px; object-fit: contain; }
 .family-intro .material-photo { justify-self: center; max-width: 250px; }
+.product-detail-page .text-intro { display: block; }
+.detail-intro > .material-photo { max-width: 350px; }
+.detail-intro > .material-photo img { max-height: 300px; }
+.text-intro .detail-description + .text-link { margin-top: 14px; }
 .grade-body .material-photo { margin: 12px 0; }
 .material-measurements, .material-selections { margin-top: 18px; }
 .material-selections h3, .material-measurements h3, .selection-fold > summary { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }

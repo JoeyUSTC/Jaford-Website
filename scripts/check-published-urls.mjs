@@ -22,7 +22,7 @@ assert.equal(version.status, 200, "Published version status");
 assert.equal((await version.json()).revision, manifest.revision, "Published source revision");
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
-const paths = [...new Set(["/", "/contact", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
+const paths = [...new Set(["/", "/contact", "/products/hard-carbon", "/products/eve-lf100la", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
 const collectionPhotos = new Set();
 const batteryArt = new Set(batteryGroups.map(group => `images/battery-groups/${group.id}`));
 const collectionCharts = new Map();
@@ -113,6 +113,13 @@ for (let index = 0; index < paths.length; index += 4) {
     assert.match(html, /<main\b[^>]*>[\s\S]*?<h1\b/, `${url} static content`);
     if (Object.hasOwn(movedPaths, path)) assert.ok(html.includes("location.replace("), `${url} compatibility redirect`);
     if (path === "/") verifyIconLinks(html, "./", url);
+    if (path === "/products/hard-carbon") {
+      assert.ok(html.includes("Family example") && html.includes(materialPhotos["sodium-ion-hard-carbon"].src), `${url} attributed hard-carbon sample`);
+    }
+    if (path === "/products/eve-lf100la") {
+      assert.doesNotMatch(html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0], /<img\b/i, `${url} unphotographed model`);
+      assert.ok(html.includes("View specifications"), `${url} model specifications`);
+    }
     if (page.path === "/" || page.path === "/battery-technology") {
       const links = new Set([...html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/g)].map(([, value]) => new URL(value, url).pathname));
       for (const group of batteryGroups) {

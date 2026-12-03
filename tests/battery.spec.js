@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { batteryGroups } from "../src/battery-directory.js";
+import { materialFigures } from "../src/material-figures.js";
+import { materialPhotos } from "../src/material-photos.js";
 import { materialCollections } from "../src/research-materials.js";
 
 const batteryPath = "/battery-technology/";
@@ -50,6 +52,7 @@ test("the home and Battery Technology directories share five illustrated categor
     expect(await card.evaluate(anchor => new URL(anchor.href).pathname)).toBe(`${batteryPath}${slug}/`);
     const image = card.locator("img");
     await expect(image).toHaveCount(1);
+    await expect(image).toHaveAttribute("alt", /illustration$/i);
     images.set(slug, await image.evaluate(element => element.src));
   }
   await home.getByRole("link", { name: "Browse all", exact: true }).click();
@@ -162,6 +165,54 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(/\/battery-technology\/electrode-materials\/$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   });
+
+  test("Battery subcategories reserve illustrations for navigation and correctly identify sample media", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "Media identity is independent of viewport size.");
+    for (const group of batteryGroups) {
+      await page.goto(`${batteryPath}${group.id}/`);
+      const illustrations = page.locator(".battery-section > summary img");
+      await expect(illustrations).toHaveCount(group.sections.length);
+      for (const image of await illustrations.all()) await expect(image).toHaveAttribute("alt", /illustration$/i);
+
+      for (const section of group.sections) {
+        const body = page.locator(`#${section.id} > .battery-section-body`);
+        const families = (materialCollections[section.collection] || []).filter(family => section.families?.includes(family.slug));
+        const expected = new Map();
+        const sampleRefs = new Map();
+        for (const family of families) {
+          const familyPhoto = materialPhotos[family.slug];
+          if (familyPhoto) expected.set(family.slug, familyPhoto);
+          for (const { ref } of family.grades) {
+            const photo = materialPhotos[ref];
+            if (!photo) continue;
+            expected.set(ref, photo);
+            sampleRefs.set(ref, ref);
+            if (photo === familyPhoto) sampleRefs.set(family.slug, ref);
+          }
+        }
+        const photos = await body.locator("figure.material-photo img").evaluateAll(images => images.map(image => ({
+          key: image.closest(".material-grade, .battery-inline-family").id,
+          src: new URL(image.src).pathname,
+          caption: image.closest("figure").querySelector("figcaption")?.textContent.trim(),
+          alt: image.alt,
+        })));
+        expect(photos.map(photo => photo.key).sort(), section.id).toEqual([...expected.keys()].sort());
+        for (const photo of photos) {
+          const approved = expected.get(photo.key);
+          expect(photo.src).toBe(`/${approved.src}`);
+          expect(photo.alt).toContain(approved.alt);
+          expect(photo.caption, photo.key).toBeTruthy();
+          if (!photo.key.startsWith("JF-")) expect(photo.caption).toMatch(/^Family example\b/);
+          if (sampleRefs.has(photo.key)) expect(photo.caption).toContain(sampleRefs.get(photo.key));
+        }
+        const expectedPlots = families.flatMap(family => materialFigures[family.slug] || []).map(plot => `/${plot.src}`).sort();
+        const plots = body.locator("figure.material-plot img");
+        expect(await plots.evaluateAll(images => images.map(image => new URL(image.src).pathname).sort()), section.id).toEqual(expectedPlots);
+        await expect(body.locator("img")).toHaveCount(photos.length + expectedPlots.length);
+        await expect(body.locator('img[alt$="illustration" i], img[src*="product-placeholder"]')).toHaveCount(0);
+      }
+    }
+  });
 });
 
 test("Electrode Sheets separates documented cathodes from custom anode-sheet enquiries", async ({ page }) => {
@@ -189,4 +240,19 @@ test("Battery Separators provides enquiry help without publishing an unsupported
   await openSection(section);
   await expect(section.locator("table, .material-grade, .battery-product-option")).toHaveCount(0);
   await expect(section.getByRole("link", { name: /enquire about separators/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
+});
+
+test("the named prismatic cell retains specifications and enquiry without a surrogate photo", async ({ page }) => {
+  await page.goto("/products/eve-lf100la/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("EVE LF100LA prismatic cell");
+  await expect(page.locator("main figure, main img")).toHaveCount(0);
+  await page.getByRole("link", { name: "View specifications", exact: true }).click();
+  await expect(page).toHaveURL(/\/battery-technology\/battery-cells\/#prismatic-cells$/);
+  const section = page.locator("#prismatic-cells");
+  await expect(section).toHaveAttribute("open", "");
+  const option = section.locator("details.battery-product-option");
+  await expect(option).toHaveCount(1);
+  await openSection(option);
+  await expect(option.getByRole("table")).toBeVisible();
+  await expect(option.locator(".grade-enquiry")).toHaveAttribute("href", /^mailto:info@jaford\.com\?subject=.*LF100LA/);
 });

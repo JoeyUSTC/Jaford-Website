@@ -243,6 +243,12 @@ test.describe("with JavaScript disabled", () => {
           if (key !== family.slug) await openMaterialDetails(scope);
           const figure = scope.locator(key === family.slug ? ".family-intro figure.material-photo" : "figure.material-photo");
           const image = figure.getByRole("img", { name: photo.alt, exact: true });
+          const caption = figure.locator("figcaption");
+          if (key === family.slug) {
+            await expect(caption).toContainText(/^Family example\b/);
+            const sample = family.grades.find(({ ref }) => materialPhotos[ref] === photo);
+            if (sample) await expect(caption).toContainText(sample.ref);
+          } else await expect(caption).toContainText(key);
           await expectLocalImage(page, image, photo);
           seenPhotos.add(key);
         }

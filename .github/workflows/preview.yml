@@ -36,13 +36,15 @@ jobs:
       - run: npm run build
       - run: npm run test:seo
       - run: npm run test:analytics
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
       - run: npm run build:preview
       - run: SEO_BUILD_DIR=.preview-dist npm run test:seo
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .preview-dist
+      # Pages can briefly list zero artifacts immediately after upload. Run
+      # the browser gate while GitHub indexes the exact artifact to deploy.
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - name: Publish to the stable preview address
         id: deployment
         uses: actions/deploy-pages@v4

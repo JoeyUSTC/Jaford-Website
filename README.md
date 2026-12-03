@@ -93,6 +93,17 @@ Contact Us in the header and footer opens `#/contact`, which reuses the unchange
 
 Battery Technology opens with five illustrated categories, followed by its PBT cases. Each category has a clean URL under `/battery-technology/` with pictured subcategories and in-page specification disclosures. `src/battery-directory.js` defines these categories and references the established product, grade and curve records. The former product pages continue to serve existing links and the full carbon catalog. Separator requirements and anode sheet fabrication are project enquiries. The group illustrations in `public/images/battery-groups/` are representative artwork.
 
+### Catalog image policy
+
+| Subject on screen | Permitted image |
+| --- | --- |
+| Broad category or service capability | A representative illustration may show the kind of material, equipment or process. Battery homepage, category and subcategory cards use this convention. |
+| Material family | An approved photograph or micrograph of an actual family sample. The visible “Family example” caption describes the pictured material and includes its JAFORD reference when known. |
+| Model, grade or JAFORD reference | Only a photograph tied to that exact item, including in search results. Keep the reference in its caption. When there is no verified photo, display the technical information without an image slot. |
+| Named characterization instrument | Use the reviewed real instrument photograph on every surface, including the homepage, directory and detail page. Grouped model listings keep the same instrument identity. |
+
+Keep product illustrations out of the photograph register. For a new sample photo, confirm usage rights and record the exact source, material scope and identifier in the private register. Publish the approved local derivative under the correct key in `src/material-photos.js`; `src/battery-product-media.js` applies its scope. Measurement plots are a separate type of evidence and stay with the documented family or grade.
+
 Electrode & Porous Carbons (at its established `/products/research-carbons/` URL) and Current Collectors group materials, grades and processing options using the public data in `src/research-materials.js`. Each JAFORD reference is stable and is included in the customer's enquiry. Keep supplier identities, source model numbers, procurement notes and source files in the team's private purchasing register outside this repository. Confirm provisional measurements and the current batch before quoting. Keep sample photographs and measured curves associated with their documented family or reference. Add only checked, anonymized artwork to the public media directories.
 
 ### Measurement plot style

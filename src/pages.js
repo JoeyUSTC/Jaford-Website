@@ -2,7 +2,7 @@ import { siteBase, siteURL } from "./urls.js";
 import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence.js";
 import { hardCarbonOptions } from "./hard-carbon-options.js";
 import { materialCollections } from "./research-materials.js";
-import { materialPhotos } from "./material-photos.js";
+import { batteryFamilyPhoto, batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from "./battery-product-media.js";
 import { materialFigures, horizontalLabel } from "./material-figures.js";
 import { batteryGroups } from "./battery-directory.js";
 import { batterySectionImages } from "./battery-section-images.js";
@@ -93,8 +93,14 @@ function artworkPreload(imageId, media) {
   const sizes = artworkSizes(art).replace(/^auto, /, "");
   return `<link rel="preload" as="image" imagesrcset="${candidates}" imagesizes="${sizes}" media="${media}" fetchpriority="high">\n`;
 }
-const productModule = (p, href) =>
-  `<article class="catalog-row product-module"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}"><figure class="module-figure">${productArtwork(p)}</figure><div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}<div class="module-purchase"><span class="module-cta">View product</span></div></div></a></article>`;
+function productModule(p, href, media) {
+  if (media === undefined) {
+    media = isBatteryProduct(p) && p.specs?.Model
+      ? materialPhoto(batteryProductPhoto(p), `Sample · ${p.specs.Model}`)
+      : `<figure class="module-figure">${productArtwork(p)}</figure>`;
+  }
+  return `<article class="catalog-row product-module${media ? "" : " product-module-text"}"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}">${media}<div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}<div class="module-purchase"><span class="module-cta">View product</span></div></div></a></article>`;
+}
 const contact = () =>
   `<section class="section container service-section contact-section" id="contact"><div class="section-heading"><h2>Discuss your requirements</h2></div><div class="service-content"><p>Share your application, model or material, required quantity and timeline. We will review specifications, availability and scope before quoting.</p><div class="contact-actions">${inquiry("Send an Inquiry", "Other technical requirement")}<a class="contact-email" href="mailto:${contactEmail}">${contactEmail}</a></div></div></section>`;
 const header = (eyebrow, title, text) =>
@@ -228,16 +234,30 @@ export function productCatalog(params) {
     value
       .normalize("NFKC")
       .toLowerCase()
-      .replace(/[‐‑–—-]/g, " ");
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  const detailURL = (id) => {
-    const url = `${productURL(id)}?${new URLSearchParams({ from: "catalog", category: selected, q: query })}`;
-    for (const family of materialCollections[id] || []) {
-      if (normalize(family.name) === normalize(query)) return `${url}#${family.slug}`;
-      const grade = family.grades.find(({ref}) => normalize(ref) === normalize(query));
-      if (grade) return `${url}#${grade.ref}`;
+      .replace(/[(),;:‐‑–—-]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  const normalizedQuery = normalize(query);
+  const terms = normalizedQuery.split(" ").filter(Boolean);
+  const includesPhrase = value => ` ${normalizedQuery} `.includes(` ${normalize(value)} `);
+  const resultCard = p => {
+    const url = `${productURL(p.id)}?${new URLSearchParams({ from: "catalog", category: selected, q: query })}`;
+    const families = materialCollections[p.id] || [];
+    if (normalizedQuery && families.length) {
+      const grades = families.flatMap(family => family.grades);
+      const refs = grades.filter(grade => includesPhrase(grade.ref));
+      const family = families.find(family => normalize(family.name) === normalizedQuery);
+      if (!refs.length && family) return productModule(p, `${url}#${family.slug}`, familySampleFigure(family));
+      const specific = refs.length ? refs : grades.filter(grade => normalize(grade.variant) === normalizedQuery);
+      if (specific.length === 1) {
+        const {ref} = specific[0];
+        return productModule(p, `${url}#${ref}`, materialPhoto(batteryGradePhoto(ref), `Sample · ${ref}`));
+      }
+      if (specific.length > 1) return productModule(p, url, "");
     }
-    return url;
+    if (normalizedQuery && isBatteryProduct(p) && !p.specs?.Model && p.models.some(includesPhrase)) {
+      return productModule(p, url, "");
+    }
+    return productModule(p, url);
   };
   const matches = listedProducts.filter((p) => {
     if (selected && p.category !== selected) return false;
@@ -247,11 +267,12 @@ export function productCatalog(params) {
       family.group,
       ...family.grades.flatMap(grade => [grade.ref, grade.variant]),
     ]);
-    const text = normalize([p.name, p.description, category(p.category).name, ...p.models, ...collectionTerms].join(" "));
+    const designations = (p.variants || []).map(variant => variant.specs?.["Supplier designation"]);
+    const text = normalize([p.name, p.description, category(p.category).name, ...p.models, ...designations, ...collectionTerms].join(" "));
     return terms.every(term => text.includes(term));
   });
   const categoryNav = `<aside class="catalog-sidebar"><h2>Product categories</h2><nav aria-label="Product categories"><a href="${siteURL(`/products${query ? `?q=${encodeURIComponent(query)}` : ""}`)}" ${!selected ? 'aria-current="page"' : ""}>All products <span>${listedProducts.length}</span></a>${listedCategories.map(c=>`<a href="${e(siteURL(`/products?${new URLSearchParams({category:c.id,...(query?{q:query}:{})})}`))}" ${selected===c.id?'aria-current="page"':""}>${e(c.name)} <span>${listedProducts.filter(p=>p.category===c.id).length}</span></a>`).join("")}</nav><p>Model specifications and availability are confirmed with your quotation.</p></aside>`;
-  return `${header("Product index", "All products", "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map((p) => productModule(p, detailURL(p.id))).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div>${legacy()}</section>${contact()}`;
+  return `${header("Product index", "All products", "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map(resultCard).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div>${legacy()}</section>${contact()}`;
 }
 const hardCarbonProfiles = (labelledBySummary = false) => `<section class="hard-carbon-options" aria-labelledby="hard-carbon-options-title">
   ${labelledBySummary ? "" : '<h2 id="hard-carbon-options-title">Hard Carbon Options</h2>'}
@@ -259,16 +280,23 @@ const hardCarbonProfiles = (labelledBySummary = false) => `<section class="hard-
   <ul class="material-option-list">${hardCarbonOptions.map(option => `<li><details class="material-route" name="hard-carbon-material-profile"><summary aria-controls="material-profile-${option.id}"><span>${e(option.name)}</span><span class="material-profile-label">Material profile <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></span></summary><div class="material-profile" id="material-profile-${option.id}"><table><caption class="visually-hidden">${e(option.name)} — material profile</caption><tbody>${[["Precursor family", option.family], ["Typical precursor", option.precursor], ["Research focus", option.focus], ["Selection considerations", option.selection]].map(([key,value]) => `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("")}</tbody></table></div></details></li>`).join("")}</ul>
 </section>`;
 
-function materialPhoto(key, showCaption = false) {
-  const photo = materialPhotos[key];
+function materialPhoto(photo, caption, priority = false) {
   if (!photo) return "";
   const sources = photo.variants.map(image => `${siteBase}${image.src} ${image.width}w`).join(", ");
+  const size = priority ? "350px" : "250px";
   const responsive = photo.variants.length > 1
-    ? ` srcset="${e(sources)}" sizes="(max-width: 640px) min(85vw, 320px), 250px"` : "";
-  const caption = showCaption ? `<figcaption>${e(photo.alt)}</figcaption>` : "";
+    ? ` srcset="${e(sources)}" sizes="(max-width: 640px) min(85vw, 320px), ${size}"` : "";
   return `<figure class="material-photo">
-    <img src="${e(siteBase + photo.src)}"${responsive} width="${photo.width}" height="${photo.height}" alt="${e(photo.alt)}" loading="lazy" decoding="async">${caption}
+    <img src="${e(siteBase + photo.src)}"${responsive} width="${photo.width}" height="${photo.height}" alt="${e(photo.alt)}" loading="${priority ? "eager" : "lazy"}"${priority ? ' fetchpriority="high"' : ""} decoding="async">
+    <figcaption>${e(caption)}</figcaption>
   </figure>`;
+}
+
+function familySampleFigure(family) {
+  const photo = batteryFamilyPhoto(family);
+  if (!photo) return "";
+  const reference = photo.gradeRef ? ` (${photo.gradeRef})` : "";
+  return materialPhoto(photo, `Family example · ${photo.alt}${reference}`);
 }
 
 function materialPlots(family) {
@@ -290,7 +318,7 @@ function materialGrade(family, grade, topic) {
   const table = rows ? `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>` : "";
   return `<li><details class="material-grade" id="${e(grade.ref)}">
     <summary><span class="grade-name">${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span><span class="grade-action">${rows ? "View spec" : "Details"}</span></summary>
-    <div class="grade-body">${grade.summary ? `<p>${e(grade.summary)}</p>` : !rows ? "<p>Please enquire for grade-specific data.</p>" : ""}${materialPhoto(grade.ref)}${table}
+    <div class="grade-body">${grade.summary ? `<p>${e(grade.summary)}</p>` : !rows ? "<p>Please enquire for grade-specific data.</p>" : ""}${materialPhoto(batteryGradePhoto(grade.ref), `Sample · ${grade.ref}`)}${table}
       <a class="grade-enquiry" href="${e(mail)}" data-inquiry data-item="${e(item)}" data-material-ref="${e(grade.ref)}" data-topic="${e(topic)}">Enquire about ${e(grade.ref)}</a>
     </div></details></li>`;
 }
@@ -315,7 +343,7 @@ function materialSelections(family, topic, foldOptions = true) {
 }
 
 function materialFamily(family, topic) {
-  const photo = materialPhoto(family.slug, true);
+  const photo = familySampleFigure(family);
   return `<section class="material-family" id="${e(family.slug)}">
     <div class="family-intro${photo ? " with-photo" : ""}"><div><h2>${e(family.name)}</h2><p>${e(family.summary)}</p></div>${photo}</div>
     ${materialSelections(family, topic)}${materialPlots(family)}</section>`;
@@ -351,7 +379,7 @@ function batteryGroupArtwork(group, priority = false) {
   return batteryIllustration(`images/battery-groups/${group.id}`, group.alt, priority);
 }
 
-const batteryTileArt = artwork => `<span class="battery-tile-art" aria-hidden="true">${artwork}</span>`;
+const batteryTileArt = artwork => `<span class="battery-tile-art" title="Category illustration" aria-hidden="true">${artwork}</span>`;
 
 export function batteryDirectory(area = technologies.find(item => item.id === "battery-technology")) {
   const cards = batteryGroups.map((group, index) => `<a class="battery-group-card"
@@ -402,7 +430,7 @@ function batteryProductOptions(id) {
 function batteryInlineFamily(family, topic) {
   return `<details class="battery-inline-family" id="${e(family.slug)}">
     <summary>${e(family.name)}</summary><div class="battery-option-body">
-      <p>${e(family.summary)}</p>${materialPhoto(family.slug, true)}
+      <p>${e(family.summary)}</p>${familySampleFigure(family)}
       ${materialSelections(family, topic, false)}${materialPlots(family)}</div></details>`;
 }
 
@@ -455,6 +483,18 @@ function relatedMaterials(id) {
     link(siteURL(`/products/${product}`) + (anchor ? "#" + anchor : ""), e(name))).join("")}</nav>`;
 }
 
+function batterySpecificationLink(product) {
+  for (const group of batteryGroups) {
+    const sections = group.sections.filter(section => section.products?.includes(product.id) ||
+      section.variants?.some(variant => variant.product === product.id));
+    if (sections.length) {
+      const target = siteURL(batteryGroupPath(group.id)) + (sections.length === 1 ? `#${sections[0].id}` : "");
+      return link(target, "View specifications");
+    }
+  }
+  return "";
+}
+
 export function productDetail(p, areaId, params = new URLSearchParams()) {
   const backParams = new URLSearchParams();
   for (const key of ["category", "q"]) {
@@ -471,7 +511,13 @@ export function productDetail(p, areaId, params = new URLSearchParams()) {
   const area =
     areasForProduct(p.id).find((t) => t.id === areaId) ||
     areasForProduct(p.id)[0] || technologies.find(t => t.id === "equipment-supplies");
-  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1><p class="detail-description">${e(p.description)}</p></div><figure class="product-figure">${productArtwork(p, "product")}<figcaption>Representative illustration. Actual appearance and packaging depend on the confirmed model.</figcaption></figure></div>${p.collection ? materialCollection(p) : ""}${relatedMaterials(p.id)}${p.id === "hard-carbon" ? hardCarbonProfiles() : ""}${modelList(p)}${p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
+  const battery = isBatteryProduct(p);
+  const sample = battery && batteryProductPhoto(p);
+  const figure = battery
+    ? (sample ? materialPhoto(sample, `Family example · ${sample.alt}`, true) : "")
+    : `<figure class="product-figure">${productArtwork(p, "product")}<figcaption>Representative illustration. Actual appearance and packaging depend on the confirmed model.</figcaption></figure>`;
+  const specLink = battery && !p.collection && !sample ? batterySpecificationLink(p) : "";
+  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1><p class="detail-description">${e(p.description)}</p>${specLink}</div>${figure}</div>${p.collection ? materialCollection(p) : ""}${relatedMaterials(p.id)}${p.id === "hard-carbon" ? hardCarbonProfiles() : ""}${modelList(p)}${p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
 }
 export function serviceCatalog() {
   return `${header("Service index", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
