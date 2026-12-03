@@ -1753,7 +1753,43 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .home-sector .sector-card .product-artwork { width: 94%; }
 .battery-directory .battery-group-card,
 .battery-section > summary { border-radius: 4px; overflow: hidden; }
-.battery-section-body { padding-top: 10px; }
+/* The selected tile and its full-width reading panel share a blue edge. */
+.battery-section[open] > summary { box-shadow: inset 0 -3px var(--brand-blue); }
+.battery-section[open] .battery-section-title { background: transparent; }
+.battery-section-body {
+  padding: clamp(14px, 2vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--brand-blue);
+}
+.battery-section-body > :is(details, .battery-section-links) { margin-inline: auto; }
+.battery-section-body > .battery-section-description { max-width: 960px; margin-inline: auto; }
+.battery-option-body .instrument-specs th, .battery-option-body .instrument-specs td {
+  padding: 9px clamp(8px, 1.2vw, 16px);
+}
+.battery-option-body .instrument-specs tr:nth-child(odd) { background: var(--surface-muted); }
+.battery-option-body .instrument-specs td { font-variant-numeric: tabular-nums; }
+.battery-siblings {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 2px 24px; padding-top: 12px; border-top: 1px solid var(--line);
+}
+.battery-siblings .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.home-case-track .case-summary {
+  border-top: 2px solid var(--line);
+  padding: 12px 0 0;
+}
+.home-case-track .case-summary .project-code {
+  order: -1; margin: 0 0 8px;
+  font-family: ui-monospace, monospace; letter-spacing: .04em;
+}
+.home-case-track .case-summary h3 {
+  font-size: clamp(18px, 1.5vw, 22px); line-height: 1.35; font-weight: 500;
+}
+.home-case-track .case-excerpt { margin: 10px 0 0; }
+.home-case-track { padding-bottom: 6px; }
+.case-scroll-controls { margin-top: 6px; }
+.case-scroll { min-height: 44px; }
+
 .battery-option-body .instrument-specs { max-width: 760px; }
 @media (prefers-color-scheme: dark) {
   .home-sector .sector-card figure { background: var(--illustration-matte); }

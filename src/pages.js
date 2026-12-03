@@ -462,11 +462,14 @@ function batterySection(section, priority) {
 }
 
 export function batteryGroupDetail(group) {
+  const siblingLinks = batteryGroups.filter(item => item.id !== group.id).map(item =>
+    link(siteURL(batteryGroupPath(item.id)), e(item.name))).join("");
   return `<article class="container detail-page battery-group-page" data-battery-group="${e(group.id)}">
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span>
       <a href="${e(areaURL("battery-technology"))}">Battery Technology</a></nav>
     <h1 tabindex="-1">${e(group.name)}</h1>
     <div class="battery-card-grid battery-sections">${group.sections.map((section, index) => batterySection(section, index === 0)).join("")}</div>
+    <nav class="battery-siblings" aria-label="Other battery categories">${siblingLinks}</nav>
   </article>`;
 }
 
