@@ -247,13 +247,6 @@ test("the named prismatic cell retains specifications and enquiry without a surr
   await page.goto("/products/eve-lf100la/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("EVE LF100LA prismatic cell");
   await expect(page.locator("main figure, main img")).toHaveCount(0);
-  await page.getByRole("link", { name: "View specifications", exact: true }).click();
-  await expect(page).toHaveURL(/\/battery-technology\/battery-cells\/#prismatic-cells$/);
-  const section = page.locator("#prismatic-cells");
-  await expect(section).toHaveAttribute("open", "");
-  const option = section.locator("details.battery-product-option");
-  await expect(option).toHaveCount(1);
-  await openSection(option);
-  await expect(option.getByRole("table")).toBeVisible();
-  await expect(option.locator(".grade-enquiry")).toHaveAttribute("href", /^mailto:info@jaford\.com\?subject=.*LF100LA/);
+  await expect(page.getByRole("table")).toContainText("3.2 V");
+  await expect(page.locator(".grade-enquiry")).toHaveAttribute("href", /^mailto:info@jaford\.com\?subject=.*LF100LA/);
 });

@@ -265,6 +265,7 @@ export const materialCollections = {
           variant: "Hard carbon, D50 5.5 µm",
           summary: "The reference measurement pairs an initial specific capacity of 460 mAh/g with an initial efficiency of 80%. The table gives reference values only.",
           specs: [
+            ["Measurement basis", "Reference values only"],
             ["Particle size, D10", "3 µm"],
             ["Particle size, D50", "5.5 µm"],
             ["Particle size, D90", "11 µm"],
@@ -282,6 +283,7 @@ export const materialCollections = {
           variant: "Hard carbon, D50 4.6 µm",
           summary: "The reference measurement pairs an initial specific capacity of 310 mAh/g with an initial efficiency of 85%. The table gives reference values only.",
           specs: [
+            ["Measurement basis", "Reference values only"],
             ["Particle size, D10", "3 µm"],
             ["Particle size, D50", "4.6 µm"],
             ["Particle size, D90", "7.5 µm"],
@@ -299,6 +301,7 @@ export const materialCollections = {
           variant: "Hard carbon, D50 6 µm",
           summary: "The reference measurement pairs an initial specific capacity of 400 mAh/g with an initial efficiency of 84%. The table gives reference values only.",
           specs: [
+            ["Measurement basis", "Reference values only"],
             ["Particle size, D10", "3.3 µm"],
             ["Particle size, D50", "6 µm"],
             ["Particle size, D90", "9.5 µm"],
@@ -828,6 +831,7 @@ export const materialCollections = {
           variant: "Ultrathin Porous Aluminum Foam Foil",
           summary: "An illustrated aluminum foam specimen had 81.22% porosity. This sample result has no stated test method or production tolerance.",
           specs: [
+            ["Porosity of illustrated specimen", "81.22% (test method and production tolerance unspecified)"],
             ["Substrate", "Aluminum"],
             ["Reported thickness range", "12–50 µm"],
           ],
@@ -838,6 +842,7 @@ export const materialCollections = {
           variant: "Ultrathin Porous Copper Foam Foil",
           summary: "An illustrated copper foam specimen had 87.36% porosity. This sample result has no stated test method or production tolerance.",
           specs: [
+            ["Porosity of illustrated specimen", "87.36% (test method and production tolerance unspecified)"],
             ["Substrate", "Copper"],
             ["Reported copper/nickel family thickness", "6–30 µm"],
           ],

@@ -119,7 +119,7 @@ for (let index = 0; index < paths.length; index += 4) {
     }
     if (path === "/products/eve-lf100la") {
       assert.doesNotMatch(html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0], /<img\b/i, `${url} unphotographed model`);
-      assert.ok(html.includes("View specifications"), `${url} model specifications`);
+      assert.ok(html.includes("3.2 V") && html.includes("Nominal voltage"), `${url} model specifications`);
     }
     if (page.path === "/" || page.path === "/battery-technology") {
       const links = new Set([...html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/g)].map(([, value]) => new URL(value, url).pathname));

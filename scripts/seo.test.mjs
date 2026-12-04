@@ -421,6 +421,20 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
   }
 });
 
+test("Battery catalog pages put specifications and specimen images ahead of introductory copy", () => {
+  for (const route of publicRoutes) {
+    const page = resolveRoute(route);
+    if (page.type !== "battery-group" && !(page.type === "product" && isBatteryProduct(page.item))) continue;
+    const main = read(route).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.doesNotMatch(main, /class="(?:detail-description|battery-section-description|collection-note)"/, route);
+    assert.doesNotMatch(main, /Three further models|Compare three models|The reference measurement pairs/, route);
+  }
+  const collectors = read("/products/current-collectors");
+  for (const porosity of ["81.22%", "87.36%"]) {
+    assert.ok(collectors.includes(porosity + " (test method and production tolerance unspecified)"));
+  }
+});
+
 test("named Battery product pages show only an approved sample photo when one exists", () => {
   const routes = new Set([...publicRoutes, ...compatibilityRoutes]);
   for (const route of routes) {

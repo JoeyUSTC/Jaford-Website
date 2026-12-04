@@ -118,7 +118,8 @@ test('model and spec presentation is paused without breaking family pages',async
   for(const [route, hasMedia] of [['products/eve-lf100la', false], ['products/electrochemical-workstation', true], ['services/mof-development', true], ['services/custom-3d-printing', true]]){
     await page.goto('/#/'+route);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.locator('.detail-description').first()).toBeVisible();
+    if (route === 'products/eve-lf100la') await expect(page.locator('.detail-description')).toHaveCount(0);
+    else await expect(page.locator('.detail-description').first()).toBeVisible();
     if (hasMedia) await expect(page.locator('main img')).toBeVisible();
     else await expect(page.locator('main img')).toHaveCount(0);
     await expect(page.locator('.model-options,[data-spec-id]')).toHaveCount(0);
