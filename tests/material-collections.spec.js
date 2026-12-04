@@ -141,7 +141,7 @@ for (const { id, title, ref } of collections) {
     const index = main.getByRole("navigation", { name: "Material families" });
     await expect(index.getByRole("heading", { name: family.group, exact: true })).toBeVisible();
     await expect(index.getByRole("link", { name: family.name, exact: true })).toHaveAttribute("href", `#${family.slug}`);
-    const gradeRows = main.locator('details[id^="JF-"]');
+    const gradeRows = main.locator('.material-grade[id^="JF-"]');
     expect((await gradeRows.evaluateAll(items => items.map(item => item.id))).sort()).toEqual(grades.map(grade => grade.ref).sort());
     const row = main.locator(`[id="${family.slug}"] .material-selections[data-kind="${selected.kind}"] details[id="${ref}"]`);
     await expect(row).toHaveAttribute("open", "");

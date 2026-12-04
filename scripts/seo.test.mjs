@@ -217,7 +217,7 @@ test("research material collections are discoverable, canonical product pages wi
     assert.ok(data.some(node => node["@type"] === "CollectionPage" && node.url === canonicalURL(page)), path);
     assert.ok(!data.some(node => ["Product", "Offer"].includes(node["@type"])), path);
     assert.deepEqual(optionsFor(collection), [], path);
-    const ids = [...html.matchAll(/<details\b[^>]*\bid="(JF-(?:RC|CC)-\d{3})"/g)].map(match => match[1]);
+    const ids = [...html.matchAll(/<(?:details|li)\b[^>]*\bid="(JF-(?:RC|CC)-\d{3})"/g)].map(match => match[1]);
     const unique = new Set(ids);
     assert.equal(unique.size, ids.length, `${path}: unique public reference anchors`);
     for (const [prefix, start, end] of publishedReferences[collection.id]) {
@@ -402,7 +402,7 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
       const list = graph['@graph'].find(node=>node['@type']==='ItemList');
       if (page.item?.id === 'hard-carbon') {
         assert.equal(list.numberOfItems, 6);
-        assert.deepEqual(list.itemListElement.map(item=>item.name), hardCarbonOptions.map(item=>item.name));
+        assert.deepEqual(list.itemListElement.map(item=>item.name), hardCarbonOptions);
       } else if (page.type === "battery-group" || (page.type === "technology" && page.area.id === "battery-technology")) {
         const url = canonicalURL(page);
         const expected = page.type === "battery-group"
@@ -414,11 +414,8 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
       } else assert.equal(list, undefined, route);
     }
     if (page.item?.id === 'hard-carbon' || page.path === '/battery-technology/electrode-materials') {
-      assert.equal((html.match(/class="material-route"/g)||[]).length, 6, route);
-      for (const item of hardCarbonOptions) {
-        assert.ok(html.includes(item.name), route);
-        assert.ok(html.includes(`id="material-profile-${item.id}"`), route);
-      }
+      assert.ok(!html.includes('Material profile'), route);
+      for (const name of hardCarbonOptions) assert.ok(html.includes(`<li>${name}</li>`), route);
       assert.ok(!html.includes('data-spec-id'), route);
     } else assert.ok(!html.includes('class="hard-carbon-options"'), route);
   }

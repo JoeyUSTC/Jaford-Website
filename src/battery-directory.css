@@ -258,26 +258,6 @@
   padding: 0 0 18px 18px;
 }
 
-.battery-option-body .hard-carbon-options {
-  margin: 0;
-}
-
-.battery-option-body .material-option-list {
-  width: 100%;
-  max-width: 800px;
-}
-
-.battery-option-body .material-profile {
-  position: static;
-  width: 100%;
-  margin-bottom: 12px;
-  box-shadow: none;
-}
-
-.battery-option-body .material-profile::before {
-  display: none;
-}
-
 .battery-section-links {
   display: flex;
   flex-wrap: wrap;
@@ -328,3 +308,8 @@
     padding-left: 0;
   }
 }
+
+.option-spec { margin-inline-start: auto; color: var(--brand-blue); font-size: 14px; }
+.plain-option { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 960px; margin: 0 auto; padding-block: 12px; border-top: 1px solid var(--line); }
+
+.plain-option .grade-enquiry { margin: 0; }

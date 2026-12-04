@@ -1638,33 +1638,9 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .instrument-detail-layout { grid-template-areas: "summary" "photo"; grid-template-columns: minmax(0, 1fr); }
 }
 
-.hard-carbon-options { max-width: 900px; margin-top: 32px; }
-.hard-carbon-options h2 { margin: 0 0 12px; font-size: 23px; }
-.material-options-intro { max-width: 760px; margin: 0 0 20px; color: var(--muted); line-height: 1.7; }
-.material-option-list { position: relative; width: calc(50% - 12px); margin: 0; padding-left: 20px; }
-.material-option-list > li { padding-left: 4px; }
-.material-route { position: static; }
-.material-route summary { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 12px 0; cursor: pointer; list-style: none; line-height: 1.6; }
-.material-route summary::marker, .material-route summary::-webkit-details-marker { display: none; content: ""; }
-.material-route summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.material-profile-label { flex-shrink: 0; color: var(--brand-blue); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 4px; white-space: nowrap; }
-.material-profile-label svg { width: 11px; height: 11px; margin-left: 4px; fill: none; stroke: currentColor; stroke-width: 1.5; transition: none; }
-.material-route[open] .material-profile-label svg { transform: rotate(180deg); }
-.material-profile { position: absolute; top: 0; left: calc(100% + 24px); z-index: 5; width: 100%; padding: 14px 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 24px #24364a18; }
-.material-profile::before { content: ""; position: absolute; top: 0; right: 100%; width: 24px; height: 100%; }
-.material-profile table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
-.material-profile th, .material-profile td { padding: 8px 0; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
-.material-profile th { width: 36%; padding-right: 16px; font-weight: 500; color: var(--muted); }
-.material-profile tr + tr { border-top: 1px solid var(--line); }
-@media (max-width: 640px) {
-  .material-option-list { width: 100%; }
-  .material-route summary { gap: 12px; font-size: 14px; }
-  .material-profile-label { font-size: 12px; white-space: normal; max-width: 90px; }
-  .material-profile { position: static; width: 100%; padding: 10px 12px; margin: 0 0 12px; box-shadow: none; }
-  .material-profile::before { display: none; }
-  .material-profile th { padding-right: 10px; }
-}
-
+.custom-carbon-list { margin: 12px 0; padding-inline-start: 1.4em; line-height: 1.8; }
+.plain-grade { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; }
+.plain-grade .grade-enquiry { margin: 0; }
 .material-collection { max-width: 960px; margin-block: 34px; }
 .material-collection h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; }
 .material-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 18px 28px; }
@@ -1835,8 +1811,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   letter-spacing: -.045em;
 }
 .battery-directory.battery-card-grid {
-  grid-template-columns: 1.18fr .86fr .86fr 1.18fr 1.18fr;
-  gap: clamp(10px, 1.4vw, 24px);
+  grid-template-columns: repeat(var(--battery-columns), minmax(0, 1fr));
 }
 .battery-directory .battery-group-card {
   display: flex; flex-direction: column;
@@ -1858,14 +1833,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 @media (prefers-color-scheme: dark) {
   .battery-directory .battery-tile-art { background: #363e44; }
 }
-@media (max-width: 760px) {
-  .battery-directory.battery-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+@media (max-width: 640px) {
   .battery-directory .battery-tile-art { height: clamp(110px, 31vw, 190px); }
   .battery-directory .battery-tile-art .battery-card-image { max-width: clamp(110px, 31vw, 190px); }
   .battery-directory .battery-group-card h2 { padding-block: 8px; }
-  .battery-directory .battery-group-card:last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; background: var(--surface-muted); }
-  .battery-directory .battery-group-card:last-child h2 { padding-inline: 14px; }
-  .battery-directory .battery-group-card:last-child .battery-tile-art { width: 50%; background: transparent; }
 }
 
 [data-battery-group="electrode-materials"] > h1 {

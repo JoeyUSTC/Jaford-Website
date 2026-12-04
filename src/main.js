@@ -1,7 +1,6 @@
 import { specifications } from "./specifications.js";
 import { recordHomepageView } from "./analytics.js";
 import { contactEmail } from "./contact-presence.js";
-import { initializeMaterialProfiles } from "./hard-carbon-options.js";
 import { listedTechnologies } from "./technologies.js";
 import { specContent } from "./pages.js";
 import { resolveRoute } from "./routes.js";
@@ -276,7 +275,6 @@ function renderRoute(focus = false, initial = false) {
     main.innerHTML = renderPage(page);
     applySEO(page);
   }
-  routeCleanups.push(initializeMaterialProfiles(main));
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   animateStats();
   const regionStat = document.querySelector(".region-stat");

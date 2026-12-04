@@ -38,7 +38,7 @@ export function structuredData(page) {
   }
   if (page.type === "product" && page.item.id === "hard-carbon") {
     graph.push({"@type":"ItemList", "@id":`${url}#material-options`, name:"Hard Carbon Options", itemListOrder:"https://schema.org/ItemListUnordered", numberOfItems:hardCarbonOptions.length,
-      itemListElement:hardCarbonOptions.map((option,index)=>({"@type":"ListItem",position:index+1,name:option.name,description:`${option.precursor}. ${option.focus} Selection considerations: ${option.selection}`}))});
+      itemListElement:hardCarbonOptions.map((option,index)=>({"@type":"ListItem",position:index+1,name:option}))});
     webpage.mainEntity = {"@id":`${url}#material-options`};
   }
   return {"@context":"https://schema.org","@graph":graph};

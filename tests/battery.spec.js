@@ -221,7 +221,7 @@ test("Electrode Sheets separates documented cathodes from custom anode-sheet enq
   expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets"]);
   const cathodes = cards.nth(0);
   await openSection(cathodes);
-  await expect(cathodes.locator(".battery-product-option > summary")).toHaveText([
+  await expect(cathodes.locator(".battery-product-option > summary > span:first-child")).toHaveText([
     "Single-sided NFPP sheet", "Double-sided NFPP sheet", "Double-sided P2 sheet",
   ]);
   const variant = cathodes.locator(".battery-product-option").last();
