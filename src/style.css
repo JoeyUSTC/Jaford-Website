@@ -1935,10 +1935,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .product-module .module-figure { border: 0; }
 @supports (grid-template-rows: subgrid) {
   .product-grid > .product-module.catalog-row {
-    display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0;
+    display: grid; grid-row: span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; row-gap: 0;
   }
   .product-module > .product-module-link {
-    display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0;
+    display: grid; grid-row: span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; row-gap: 0;
   }
   .product-module-text .module-content { grid-row: 2 / 4; align-self: start; }
 }
