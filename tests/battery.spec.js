@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
 import { batteryGroups } from "../src/battery-directory.js";
 import { materialFigures } from "../src/material-figures.js";
 import { materialPhotos } from "../src/material-photos.js";
@@ -180,9 +181,9 @@ test.describe("without JavaScript", () => {
         const expected = new Map();
         const sampleRefs = new Map();
         for (const family of families) {
-          const familyPhoto = materialPhotos[family.slug];
+          const familyPhoto = familyHasData(family) && materialPhotos[family.slug];
           if (familyPhoto) expected.set(family.slug, familyPhoto);
-          for (const { ref } of family.grades) {
+          for (const { ref } of family.grades.filter(gradeHasSpec)) {
             const photo = materialPhotos[ref];
             if (!photo) continue;
             expected.set(ref, photo);
@@ -222,7 +223,7 @@ test("Electrode Sheets separates documented cathodes from custom anode-sheet enq
   const cathodes = cards.nth(0);
   await openSection(cathodes);
   await expect(cathodes.locator(".battery-product-option > summary > span:first-child")).toHaveText([
-    "Single-sided NFPP sheet", "Double-sided NFPP sheet", "Double-sided P2 sheet",
+    "Double-sided P2 sheet",
   ]);
   const variant = cathodes.locator(".battery-product-option").last();
   await openSection(variant);

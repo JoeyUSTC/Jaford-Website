@@ -5,18 +5,14 @@ import { specifications } from '../src/specifications.js';
 import { cases } from '../src/cases.js';
 import { materialCollections } from '../src/research-materials.js';
 import { batteryProductPhoto, isBatteryProduct } from '../src/battery-product-media.js';
-import { materialPhotos } from '../src/material-photos.js';
+import {resolveRoute} from '../src/routes.js';
+import {gradeHasSpec} from '../src/product-evidence.js';
 
 test('family search keeps model keywords and return filters', async ({page}) => {
   await page.goto('/#/products?category=binders-electrolytes&q=electrolyte%20qms029d');
   await expect(page.locator('.product-module')).toHaveCount(1);
-  await page.getByRole('link',{name:'Electrolyte',exact:true}).click();
-  await expect(page.locator('h1')).toHaveText('Electrolyte');
-  await expect(page.locator('.model-option')).toHaveCount(0);
-  await page.reload();
-  await page.getByRole('link',{name:'Back to search results'}).click();
-  await expect(page.getByLabel('Search products')).toHaveValue('electrolyte qms029d');
-  await expect(page.getByLabel('Category',{exact:true})).toHaveValue('binders-electrolytes');
+  await expect(page.locator('.plain-option')).toHaveText('QMS029D');
+  await expect(page.locator('.plain-option a')).toHaveCount(0);
   await page.getByLabel('Search products').fill('no-matching-product');
   await page.getByRole('button',{name:'Search',exact:true}).click();
   await expect(page.getByRole('heading',{name:'No products match these filters'})).toBeVisible();
@@ -25,7 +21,7 @@ test('family search keeps model keywords and return filters', async ({page}) => 
 test('research material collections are searchable by a name or a public grade reference', async ({page}) => {
   for (const collection of productCollections) {
     const families = materialCollections[collection.id];
-    const reference = families.flatMap(family => family.grades).find(grade => grade.ref).ref;
+    const reference = families.flatMap(family => family.grades).find(gradeHasSpec).ref;
     for (const query of [families[0].name, reference]) {
       const filters = new URLSearchParams({category: collection.category, q: query});
       await page.goto(`/products/?${filters}`);
@@ -44,20 +40,16 @@ test('research material collections are searchable by a name or a public grade r
 
 test('an exact Battery grade or model search shows only its own documented sample', async ({page}) => {
   const searches = [
-    {query: 'JF-RC-204', name: 'Electrode & Porous Carbons', sample: materialPhotos['JF-RC-204']},
+    {query: 'JF-RC-204', plain: 'JF-RC-204'},
     {query: 'JF-RC-201', name: 'Electrode & Porous Carbons'},
-    {query: 'QMS029D', name: 'Electrolyte'},
+    {query: 'QMS029D', plain: 'QMS029D'},
     {query: 'LF100LA', name: 'EVE LF100LA prismatic cell'},
   ];
-  for (const {query, name, sample} of searches) {
+  for (const {query, name, plain} of searches) {
     await page.goto(`/products/?${new URLSearchParams({q: query})}`);
-    const card = page.getByRole('link', {name, exact: true});
+    const card = plain ? page.locator('.plain-option').filter({hasText:plain}) : page.getByRole('link', { name, exact: true });
     await expect(card).toBeVisible();
-    if (sample) {
-      const photo = card.locator('img');
-      await expect(photo).toHaveCount(1);
-      await expect.poll(() => photo.evaluate(image => new URL(image.src).pathname)).toBe(`/${sample.src}`);
-    } else await expect(card.locator('figure, img')).toHaveCount(0);
+    await expect(card.locator('figure, img')).toHaveCount(0);
   }
 });
 
@@ -72,6 +64,8 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
   await expect(page.locator('main')).not.toContainText('1823-047');
   for (const [kind,items] of [['product',[...products,...retiredProducts]],['service',services]]) for(const item of items){
     await page.goto(`/#/${kind}s/${item.id}`);
+    const resolved = resolveRoute(`/${kind}s/${item.id}`);
+    if (resolved.type !== kind) { await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://jaford.com'+resolved.path+'/'); continue; }
     await expect(page.locator('h1')).toHaveText(item.name);
     await expect(page.locator('.model-options, .model-list, [data-spec-id]')).toHaveCount(0);
     await expect(page.getByRole('button',{name:/Request.*quotation/i})).toHaveCount(0);
@@ -92,7 +86,7 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
   }
   for(const [old,family] of Object.entries(productAliases)){
     await page.goto('/#/products/'+old);
-    await expect(page.locator('h1')).toHaveText(products.find(p=>p.id===family).name);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://jaford.com'+resolveRoute('/products/'+family).path+'/');
   }
   for(const [old,current] of Object.entries(serviceAliases)){
     await page.goto('/#/services/'+old+'?area=custom-rd');
@@ -121,7 +115,7 @@ test('model and spec presentation is paused without breaking family pages',async
   await page.goto('/#/products');
   await expect(page.locator('.catalog-models')).toHaveCount(0);
   await expect(page.getByText('View specs',{exact:true})).toHaveCount(0);
-  for(const [route, hasMedia] of [['products/electrolyte', false], ['products/hard-carbon', true], ['products/electrochemical-workstation', true], ['services/mof-development', true], ['services/custom-3d-printing', true]]){
+  for(const [route, hasMedia] of [['products/eve-lf100la', false], ['products/electrochemical-workstation', true], ['services/mof-development', true], ['services/custom-3d-printing', true]]){
     await page.goto('/#/'+route);
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('.detail-description').first()).toBeVisible();

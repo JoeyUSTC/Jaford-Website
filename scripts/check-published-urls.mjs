@@ -1,3 +1,4 @@
+import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { batteryGroups } from "../src/battery-directory.js";
@@ -55,7 +56,7 @@ function verifyCollectionImages(html, url, families) {
       assert.equal(image?.alt, escapeHtml(plot.alt), `${url} chart and accessible description ${plot.src}`);
       collectionCharts.set(plot.src, plot);
     }
-    const photos = [materialPhotos[family.slug], ...family.grades.map(({ref}) => materialPhotos[ref])].filter(Boolean);
+    const photos = [familyHasData(family) && materialPhotos[family.slug], ...family.grades.filter(gradeHasSpec).map(({ref}) => materialPhotos[ref])].filter(Boolean);
     for (const photo of photos) {
       const image = images.find(({src}) => matchesPath(src, photo.src));
       assert.ok(image, `${url} material photograph ${photo.src}`);
@@ -142,7 +143,7 @@ for (let index = 0; index < paths.length; index += 4) {
         for (const familySlug of section.families || []) {
           const family = materialCollections[section.collection].find(item => item.slug === familySlug);
           for (const grade of family.grades) {
-            assert.ok(html.includes(`id="${grade.ref}"`) && html.includes(`data-material-ref="${grade.ref}"`), `${url} local specs and enquiry ${grade.ref}`);
+            assert.ok(html.includes(`id="${grade.ref}"`) && gradeHasSpec(grade) === html.includes(`data-material-ref="${grade.ref}"`), `${url} local specs and enquiry ${grade.ref}`);
           }
         }
       }
@@ -153,8 +154,8 @@ for (let index = 0; index < paths.length; index += 4) {
       verifyCollectionImages(html, url, families);
       for (const family of families) {
         assert.ok(html.includes(`id="${family.slug}"`), `${url} family ${family.slug}`);
-        for (const {ref} of family.grades) {
-          assert.ok(html.includes(`id="${ref}"`) && html.includes(`data-material-ref="${ref}"`), `${url} grade and enquiry ${ref}`);
+        for (const grade of family.grades) {
+          assert.ok(html.includes(`id="${grade.ref}"`) && gradeHasSpec(grade) === html.includes(`data-material-ref="${grade.ref}"`), `${url} grade and enquiry ${grade.ref}`);
         }
       }
       assert.match(html, /name="robots" content="index, follow/, `${url} collection indexable`);

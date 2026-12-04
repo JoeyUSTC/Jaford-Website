@@ -1,3 +1,4 @@
+import { familyHasData, gradeHasSpec, hasQuantity, productHasData } from "./product-evidence.js";
 import { siteBase, siteURL } from "./urls.js";
 import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence.js";
 import { hardCarbonOptions } from "./hard-carbon-options.js";
@@ -93,7 +94,11 @@ function artworkPreload(imageId, media) {
   const sizes = artworkSizes(art).replace(/^auto, /, "");
   return `<link rel="preload" as="image" imagesrcset="${candidates}" imagesizes="${sizes}" media="${media}" fetchpriority="high">\n`;
 }
+function productName(name) {
+  return `<article class="product-module plain-option"><span>${e(name)}</span></article>`;
+}
 function productModule(p, href, media) {
+  if (!productHasData(p)) return productName(p.name);
   if (media === undefined) {
     media = isBatteryProduct(p) && p.specs?.Model
       ? materialPhoto(batteryProductPhoto(p), `Sample · ${p.specs.Model}`)
@@ -194,6 +199,7 @@ function homeSector(area) {
     if (kind === "battery-group") {
       return homeCard(item.name, siteURL(batteryGroupPath(item.id)), `<figure>${batteryGroupArtwork(item)}</figure>`);
     }
+    if (kind === "product" && !productHasData(item)) return productName(item.name);
     const href = kind === "product" ? productURL(item.id, area.id) : serviceURL(item.id, area.id);
     const imageId = item.image || (kind === "product" ? item.id : serviceArtwork[item.id]);
     return homeCard(area.homeLabels?.[item.id] || item.name, href, `<figure>${productArtwork({id: imageId})}</figure>`, item.badge);
@@ -256,15 +262,19 @@ export function productCatalog(params) {
       const grades = families.flatMap(family => family.grades);
       const refs = grades.filter(grade => includesPhrase(grade.ref));
       const family = families.find(family => normalize(family.name) === normalizedQuery);
+      if (!refs.length && family && !familyHasData(family)) return productName(family.name);
       if (!refs.length && family) return productModule(p, `${url}#${family.slug}`, familySampleFigure(family));
       const specific = refs.length ? refs : grades.filter(grade => normalize(grade.variant) === normalizedQuery);
       if (specific.length === 1) {
+        if (!gradeHasSpec(specific[0])) return productName(`${specific[0].variant} · ${specific[0].ref}`);
         const {ref} = specific[0];
         return productModule(p, `${url}#${ref}`, materialPhoto(batteryGradePhoto(ref), `Sample · ${ref}`));
       }
       if (specific.length > 1) return productModule(p, url, "");
     }
     if (normalizedQuery && isBatteryProduct(p) && !p.specs?.Model && p.models.some(includesPhrase)) {
+      const match = optionsFor(p).find(option => includesPhrase(option.name));
+      if (match && !hasQuantity(Object.entries(match.tableFields))) return productName(match.name);
       return productModule(p, url, "");
     }
     return productModule(p, url);
@@ -326,11 +336,11 @@ function materialPlots(family) {
 
 function materialGrade(family, grade, topic) {
   const label = family.name.toLowerCase() === grade.variant.toLowerCase() ? family.name : `${family.name} · ${grade.variant}`;
+  if (!gradeHasSpec(grade)) return `<li class="material-grade plain-grade" id="${e(grade.ref)}"><span class="grade-name">${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span></li>`;
   const item = `${label} (${grade.ref})`;
   const mail = `mailto:${contactEmail}?subject=${encodeURIComponent("Material enquiry — " + grade.ref)}&body=${encodeURIComponent(item)}`;
   const rows = grade.specs.map(([key, value]) => `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
   const enquiry = `<a class="grade-enquiry" href="${e(mail)}" data-inquiry data-item="${e(item)}" data-material-ref="${e(grade.ref)}" data-topic="${e(topic)}">Enquire about ${e(grade.ref)}</a>`;
-  if (!rows) return `<li class="material-grade plain-grade" id="${e(grade.ref)}"><span class="grade-name">${e(grade.variant)}</span>${enquiry}</li>`;
   const table = `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>`;
   return `<li><details class="material-grade" id="${e(grade.ref)}">
     <summary><span class="grade-name">${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span><span class="grade-action">View spec</span></summary>
@@ -359,6 +369,7 @@ function materialSelections(family, topic, foldOptions = true) {
 }
 
 function materialFamily(family, topic) {
+  if (!familyHasData(family)) return plainFamily(family, topic);
   const photo = familySampleFigure(family);
   return `<section class="material-family" id="${e(family.slug)}">
     <div class="family-intro${photo ? " with-photo" : ""}"><div><h2>${e(family.name)}</h2><p>${e(family.summary)}</p></div>${photo}</div>
@@ -427,9 +438,7 @@ function batterySpecOption(product, spec, name) {
   // numbers and distinguish chemistry, form and measured properties below it.
   const fields = Object.entries(spec.tableFields).filter(([key, value]) =>
     key !== "Model / type" && !(key === "Material identity" && value === spec.tableFields.Material));
-  if (!fields.some(([key]) => !["Application", "Model", "Supplier designation", "Manufacturer designation"].includes(key))) {
-    return `<div class="plain-option"><span>${e(name)}</span>${batteryEnquiry(item, category(product.category).name, `Enquire about ${name}`)}</div>`;
-  }
+  if (!hasQuantity(fields)) return `<p class="plain-option">${e(name)}</p>`;
   const rows = fields.map(([key, value]) =>
     `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
   return `<details class="battery-product-option"><summary><span>${e(name)}</span><span class="option-spec">Spec</span></summary>
@@ -450,7 +459,12 @@ function batteryProductOptions(id) {
     options.length > 1 ? `${product.name} — ${spec.name}` : product.name)).join("");
 }
 
+function plainFamily(family, topic) {
+  return `<section class="material-family battery-inline-family" id="${e(family.slug)}"><h3>${e(family.name)}</h3>
+    <ul class="grade-list">${family.grades.map(grade => materialGrade(family, grade, topic)).join("")}</ul></section>`;
+}
 function batteryInlineFamily(family, topic) {
+  if (!familyHasData(family)) return plainFamily(family, topic);
   return `<details class="battery-inline-family" id="${e(family.slug)}">
     <summary>${e(family.name)}</summary><div class="battery-option-body">
       <p>${e(family.summary)}</p>${familySampleFigure(family)}
@@ -502,7 +516,7 @@ export function batteryGroupDetail(group) {
 
 function relatedMaterials(id) {
   const ranges = {
-    "research-carbons": [["spherical-porous-carbon", "Spherical porous carbon for silicon deposition"], ["current-collectors", "Current Collectors"]],
+    "research-carbons": [["current-collectors", "Current Collectors"]],
     "current-collectors": [["research-carbons", "Electrode & Porous Carbons"]],
     "spherical-porous-carbon": [["research-carbons", "Explore electrode and porous carbons"]],
     "hard-carbon": [["research-carbons", "View hard-carbon grades", "sodium-ion-hard-carbon"]],

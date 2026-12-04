@@ -1,3 +1,4 @@
+import { productHasData } from "./product-evidence.js";
 import { products, retiredProducts, services, productAliases, serviceAliases } from "./catalog.js";
 import { cases, unnumberedCases, caseAliases } from "./cases.js";
 import { technologies, areaAliases, areasForProduct, areasForService, itemsForArea } from "./technologies.js";
@@ -67,6 +68,12 @@ export function resolveRoute(raw = "/") {
     type = "product"; title = `${item.name} — JAFORD`; description = item.description;
     area = areasForProduct(item.id).find(t => t.id === params.get("area")) || areasForProduct(item.id)[0] || technologies.find(t => t.id === "equipment-supplies");
     if (area.id === areasForProduct(item.id)[0]?.id) params.delete("area");
+    if (products.includes(item) && !productHasData(item)) {
+      const group = batteryGroups.find(entry => entry.sections.some(section =>
+        section.products?.includes(item.id) || section.variants?.some(variant => variant.product === item.id)));
+      const parent = group ? batteryGroupPath(group.id) : publicPath(`/technologies/${area.id}`);
+      return resolveRoute(parent + (params.size ? "?" + params : ""));
+    }
     indexable = !retiredProducts.includes(item);
   } else if ((item = services.find(s => path === `/services/${s.id}`))) {
     type = "service"; title = `${item.name} — JAFORD`; description = item.description;

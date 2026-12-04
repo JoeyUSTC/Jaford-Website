@@ -189,7 +189,7 @@ test("search variants are noindex; attribution/context variants share a clean ca
   assert.equal(resolveRoute('/products/?q=carbon').indexable,false);
   assert.equal(resolveRoute('/products/?category=battery-materials').indexable,false);
   assert.equal(resolveRoute('/products/?utm_source=test').indexable,true);
-  assert.equal(canonicalURL(resolveRoute('/products/qms029d?area=battery-technology&utm_source=test')), 'https://jaford.com/products/electrolyte/');
+  assert.equal(canonicalURL(resolveRoute('/products/qms029d?area=battery-technology&utm_source=test')), 'https://jaford.com/battery-technology/electrolytes/');
   assert.equal(resolveRoute('/contact/index.html').path,'/contact');
   assert.equal(resolveRoute('/index.html').path,'/');
   assert.equal(resolveRoute('/missing').indexable,false);
@@ -197,8 +197,8 @@ test("search variants are noindex; attribution/context variants share a clean ca
 
 test("research material collections are discoverable, canonical product pages without generic PDFs", () => {
   const directory = read("/products");
-  assert.ok(hrefs(directory, "/products/").includes("/products/spherical-porous-carbon/"));
-  assert.ok(hrefs(read("/products/hard-carbon"), "/products/hard-carbon/").includes("/products/research-carbons/#sodium-ion-hard-carbon"));
+  assert.ok(!hrefs(directory, "/products/").includes("/products/spherical-porous-carbon/"));
+  assert.equal(resolveRoute("/products/hard-carbon").path, "/battery-technology/electrode-materials");
   const publishedReferences = {
     "research-carbons": [["JF-RC", 101, 116], ["JF-RC", 201, 233]],
     "current-collectors": [["JF-CC", 301, 333]],

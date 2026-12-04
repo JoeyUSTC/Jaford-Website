@@ -20,7 +20,8 @@ const canonicalRoutes = [
 export const publicRoutes = [];
 const unlistedRoutes = [];
 for (const route of canonicalRoutes) {
-  if (resolveRoute(route).indexable) publicRoutes.push(route);
+  const page = resolveRoute(route);
+  if (page.indexable && page.path === route) publicRoutes.push(route);
   else unlistedRoutes.push(route);
 }
 

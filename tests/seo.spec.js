@@ -32,7 +32,7 @@ test('first load keeps the static content and activates the contact form', async
 test('public pages have complete content and navigation without JavaScript', async({browser},testInfo)=>{
   const context=await browser.newContext({javaScriptEnabled:false,viewport:testInfo.project.use.viewport,isMobile:testInfo.project.use.isMobile,hasTouch:testInfo.project.use.hasTouch});
   const page=await context.newPage();
-  for(const [path,title] of [['/','We Scale Innovation'],['/battery-technology/','Battery Technology'],['/services/custom-3d-printing/','Custom 3D Printing for R&D'],['/products/hard-carbon/','Hard Carbon'],['/cases/resin-route-process-scale-up/','Taking a proposed resin route into kilogram-scale synthesis'],['/contact/','Contact Us']]){
+  for(const [path,title] of [['/','We Scale Innovation'],['/battery-technology/','Battery Technology'],['/services/custom-3d-printing/','Custom 3D Printing for R&D'],['/battery-technology/electrode-materials/','Electrode Materials'],['/cases/resin-route-process-scale-up/','Taking a proposed resin route into kilogram-scale synthesis'],['/contact/','Contact Us']]){
     const response=await page.goto(`http://127.0.0.1:4173${path}`);
     expect(response.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(title);
@@ -85,18 +85,18 @@ test('all categories use flat URLs and old paths, fragments and queries migrate 
 test('clean URLs, legacy links, history and metadata stay in sync',async({page})=>{
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?utm_source=compat#/products/qms029d?area=battery-materials');
-  await expect(page).toHaveURL(/\/products\/electrolyte\/\?utm_source=compat$/);
-  await expect(page.locator('h1')).toHaveText('Electrolyte');
+  await expect(page).toHaveURL(/\/battery-technology\/electrolytes\/\?utm_source=compat$/);
+  await expect(page.locator('h1')).toHaveText('Electrolytes');
   const base = new URL(page.url()).origin;
   await expectSiteIcons(page, base);
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://jaford.com/products/electrolyte/');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://jaford.com/battery-technology/electrolytes/');
   await page.reload();
   await expect(page.locator('.breadcrumbs')).toContainText('Battery Technology');
   await page.locator('.wordmark').click();
   await expectSiteIcons(page, base);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content',/^index,/);
   await page.goBack();
-  await expect(page.locator('h1')).toHaveText('Electrolyte');
+  await expect(page.locator('h1')).toHaveText('Electrolytes');
   await page.goForward();
   await expect(page.locator('h1')).toHaveText('We Scale Innovation');
   await page.goto('/#/services/small-molecule-synthesis');

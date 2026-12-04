@@ -132,7 +132,7 @@ test("technology navigation groups products and related services", async ({
   await expect(page.getByRole("link", { name: "Battery Cells", exact: true })).toBeVisible();
   await page.goto("/#/products/spherical-porous-carbon");
   await page.reload();
-  await expect(page.locator("h1")).toHaveText("Spherical porous carbon");
+  await expect(page.locator("h1")).toHaveText("Electrode Materials");
   await expect(
     page.getByRole("navigation", { name: "Breadcrumb" }),
   ).toContainText("Battery Technology");

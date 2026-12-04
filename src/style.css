@@ -1937,3 +1937,5 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   }
   .home-sector .sector-card figure { margin: 0; }
 }
+.product-module.plain-option { width: 100%; margin: 0; align-self: start; }
+section.battery-inline-family > h3 { margin: 12px 0 6px; font-weight: 500; }

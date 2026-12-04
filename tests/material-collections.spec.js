@@ -1,3 +1,4 @@
+import { familyHasData, gradeHasSpec } from "../src/product-evidence.js";
 import { expect, test } from "@playwright/test";
 import { materialFigures } from "../src/material-figures.js";
 import { materialPhotos } from "../src/material-photos.js";
@@ -109,25 +110,16 @@ test("the product catalog and related links still lead to the public material co
 
 test("the standalone Hard Carbon link lands on the sodium-ion family in the existing carbon collection", async ({ page }) => {
   await page.goto("/products/hard-carbon/");
-  const details = page.getByRole("navigation", { name: "Related materials" });
-  await details.getByRole("link", { name: /hard-carbon grades/i }).click();
-  await expect(page).toHaveURL(/\/products\/research-carbons\/#sodium-ion-hard-carbon$/);
-  const family = page.locator("#sodium-ion-hard-carbon.material-family");
-  await expect(family.getByRole("heading", { name: "Sodium-Ion Hard Carbon" })).toBeInViewport();
-  await expect(family.locator(".material-grade")).toHaveCount(
-    materialCollections["research-carbons"].find(item => item.slug === "sodium-ion-hard-carbon").grades.length,
-  );
+  await expect(page).toHaveURL(/battery-technology\/electrode-materials\/$/);
+  await expect(page.locator("#sodium-ion-hard-carbon")).toHaveCount(1);
 });
 
 test("an existing current-collector option link opens its group and the referenced option", async ({ page }) => {
   await page.goto(`/products/current-collectors/#${nestedOption}`);
-  const option = page.locator(`.material-selections[data-kind="option"] details[id="${nestedOption}"]`);
-  await expect(option.locator("xpath=ancestor::details[1]")).toHaveAttribute("open", "");
-  await expect(option).toHaveAttribute("open", "");
-  await expect(option.locator("summary")).toBeInViewport();
-  const enquiry = option.locator(".grade-enquiry");
-  await expect(enquiry).toBeVisible();
-  expectGradeEmail(await enquiry.getAttribute("href"), nestedOption);
+  const option = page.locator(`li[id="${nestedOption}"]`);
+  await expect(option).toBeInViewport();
+  await expect(option).toContainText(nestedOption);
+  await expect(option.locator("summary, table, a")).toHaveCount(0);
 });
 
 for (const { id, title, ref } of collections) {
@@ -204,10 +196,7 @@ test.describe("with JavaScript disabled", () => {
       expectGradeEmail(await enquiry.getAttribute("href"), ref);
     }
     await page.goto("/products/current-collectors/");
-    const option = page.locator(`details[id="${nestedOption}"]`);
-    await openMaterialDetails(option);
-    await expect(option.locator(".grade-enquiry")).toBeVisible();
-    expectGradeEmail(await option.locator(".grade-enquiry").getAttribute("href"), nestedOption);
+    await expect(page.locator(`li[id="${nestedOption}"]`)).toHaveCount(1);
   });
 
   test("public carbon and collector figures load locally with accessible measured horizontal axes", async ({ page }, info) => {
@@ -236,7 +225,7 @@ test.describe("with JavaScript disabled", () => {
           seenPlots.add(plot.src);
         }
 
-        for (const key of [family.slug, ...family.grades.map(grade => grade.ref)]) {
+        for (const key of [...(familyHasData(family) ? [family.slug] : []), ...family.grades.filter(gradeHasSpec).map(grade => grade.ref)]) {
           const photo = materialPhotos[key];
           if (!photo) continue;
           const scope = key === family.slug ? section : section.locator(`details[id="${key}"]`);
@@ -258,6 +247,6 @@ test.describe("with JavaScript disabled", () => {
     expect(seenPlots.size).toBe(7);
     expect(seenPhotos.size).toBeGreaterThan(0);
     expect([...seenPlots].sort()).toEqual(Object.values(materialFigures).flat().map(plot => plot.src).sort());
-    expect([...seenPhotos].sort()).toEqual(Object.keys(materialPhotos).sort());
+    expect([...seenPhotos].sort()).toEqual(Object.values(materialCollections).flat().flatMap(family => [...(familyHasData(family) ? [family.slug] : []), ...family.grades.filter(gradeHasSpec).map(g => g.ref)]).filter(key => materialPhotos[key]).sort());
   });
 });

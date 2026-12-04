@@ -734,6 +734,7 @@ export const materialCollections = {
           specs: [
             ["Substrate", "Aluminum foil"],
             ["Surface preparation", "Cleaned and dried to remove residual oil"],
+            ["Contact angle in the reported comparison", "26° on treated foil and 85° on untreated bright foil (test liquid and method unspecified)"],
             ["Electrode coating formats", "Intermittent and continuous coating"],
           ],
         },
