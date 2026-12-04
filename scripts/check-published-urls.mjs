@@ -280,6 +280,21 @@ async function checkPublishedPhoto(browser, device, options, id, attempt = 1) {
 const browser = await chromium.launch(process.env.CHROMIUM_PATH
   ? {executablePath: process.env.CHROMIUM_PATH} : {});
 try {
+  const home = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, isMobile: true});
+  await home.goto(origin + "/", {waitUntil: "domcontentloaded"});
+  const thumbnails = home.locator("#custom-rd img");
+  assert.equal(await thumbnails.count(), 6);
+  let thumbnailBytes = 0;
+  for (const image of await thumbnails.all()) {
+    await image.scrollIntoViewIfNeeded();
+    const src = await image.evaluate(async img => { await img.decode(); return img.currentSrc; });
+    const url = new URL(src);
+    assert.equal(url.origin, origin);
+    assert.match(url.pathname, /^\/images\/products\/[a-z0-9-]+-home-(220|440)\.avif$/);
+    thumbnailBytes += readFileSync(".preview-dist" + url.pathname).length;
+  }
+  console.log(`Verified six decoded mobile homepage AVIF thumbnails (${thumbnailBytes} asset bytes).`);
+  await home.close();
   for (const id of ["C23", "C24"]) {
     await checkPublishedPhoto(browser, "desktop", {viewport: {width: 1440, height: 1000}}, id);
     await checkPublishedPhoto(browser, "mobile", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true}, id);

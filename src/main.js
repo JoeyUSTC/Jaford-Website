@@ -12,7 +12,7 @@ import { siteBase, siteURL, pathFromURL } from "./urls.js";
 // Prerendered assets use document-relative URLs to support subdirectory hosting.
 // Resolve them on their original document before a History API change can make
 // the browser fetch an old image against the incoming page's URL.
-for (const element of document.querySelectorAll('img[srcset^="."], link[imagesrcset^="."]')) {
+for (const element of document.querySelectorAll('img[srcset^="."], source[srcset^="."], link[imagesrcset^="."]')) {
   const attribute = element.hasAttribute("srcset") ? "srcset" : "imagesrcset";
   const candidates = element.getAttribute(attribute).replace(/(^|,\s*)(\.\.?\/[^,\s]+)/g,
     (_match, separator, path) => separator + new URL(path, document.baseURI).href);

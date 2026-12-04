@@ -60,6 +60,13 @@ test("homepage presents readable product information without errors or overflow"
     return (await response.body()).length;
   }));
   expect(imageSizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(2 * 1024 * 1024);
+  const thumbnails = await page.locator('#custom-rd img').evaluateAll(images => images.map(img => img.currentSrc));
+  expect(thumbnails).toHaveLength(6);
+  const thumbnailBytes = thumbnails.reduce((sum, url) => {
+    expect(new URL(url).pathname).toMatch(/-home-(220|440)\.avif$/);
+    return sum + imageSizes[imageURLs.indexOf(url)];
+  }, 0);
+  expect(thumbnailBytes).toBeLessThan(145 * 1024);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize().width);

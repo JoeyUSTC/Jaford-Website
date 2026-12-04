@@ -55,7 +55,7 @@ function artworkSrcset(art) {
 function artworkSizes(art, slot) {
   // The CSS scales a whole atlas to twice the width of its visible quadrant.
   if (slot === "battery-card") return art.sheet ? "(max-width: 640px) 88vw, 520px" : "(max-width: 640px) 44vw, 260px";
-  if (!slot) return art.sheet ? "auto, 440px" : "auto, 220px";
+  if (!slot || slot === "home") return art.sheet ? "auto, 440px" : "auto, 220px";
   if (slot === "service") return art.sheet ? "(max-width: 640px) 560px, 800px" : "(max-width: 640px) 280px, 400px";
   return "(max-width: 640px) min(800px, calc(200vw - 80px)), 880px";
 }
@@ -66,7 +66,12 @@ const productArtwork = (p, slot, tag = "div") => {
   const source = art.src || `images/products/${art.sheet}.webp`;
   const candidates = artworkSrcset(art);
   const responsive = candidates ? ` srcset="${candidates}" sizes="${artworkSizes(art, slot)}"` : "";
-  const image = `<img src="${siteBase}${source}"${responsive} alt="${e(art.alt)} — illustration" loading="${slot ? "eager" : "lazy"}" decoding="async"${slot ? ' fetchpriority="high"' : ""}>`;
+  const eager = slot && slot !== "home";
+  const image = `<img src="${siteBase}${source}"${responsive} alt="${e(art.alt)} — illustration" loading="${eager ? "eager" : "lazy"}" decoding="async"${eager ? ' fetchpriority="high"' : ""}>`;
+  if (slot === "home" && art.homeThumbnail) {
+    const thumbnail = siteBase + art.src.replace(/\.webp$/, "");
+    return `<div class="product-artwork artwork-single cutout"><picture><source type="image/avif" srcset="${thumbnail}-home-220.avif 220w, ${thumbnail}-home-440.avif 440w" sizes="auto, 220px">${image}</picture></div>`;
+  }
   if (art.src) return `<${tag} class="product-artwork artwork-single${art.cutout ? " cutout" : ""}">${image}</${tag}>`;
   return `<${tag} class="product-artwork" style="--art-column:${art.column};--art-row:${art.row}">${image}</${tag}>`;
 };
@@ -203,7 +208,7 @@ function homeSector(area) {
     if (kind === "product" && !productHasData(item)) return productName(item.name);
     const href = kind === "product" ? productURL(item.id, area.id) : serviceURL(item.id, area.id);
     const imageId = item.image || (kind === "product" ? item.id : serviceArtwork[item.id]);
-    return homeCard(area.homeLabels?.[item.id] || item.name, href, `<figure>${productArtwork({id: imageId})}</figure>`, item.badge);
+    return homeCard(area.homeLabels?.[item.id] || item.name, href, `<figure>${productArtwork({id: imageId}, "home")}</figure>`, item.badge);
   });
   const href = areaURL(area.id);
   for (const instrument of featuredInstrumentsForArea(area)) {
