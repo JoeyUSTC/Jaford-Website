@@ -1871,8 +1871,19 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   font-size: 1.1rem;
   color: var(--brand-blue);
 }
+.material-family-group .battery-inline-family > .battery-option-body > .plain-option,
+.material-family-group .battery-inline-family .battery-product-option > summary {
+  justify-content: flex-start;
+  gap: .6em;
+  font-weight: 500;
+}
+.material-family-group .battery-inline-family > .battery-option-body > .plain-option::before,
+.material-family-group .battery-inline-family .battery-product-option > summary::before {
+  content: "•";
+  color: var(--muted);
+}
+.material-family-group .battery-inline-family .option-spec { margin-inline-start: auto; }
 .battery-inline-family .grade-list { margin-top: 0; }
-.battery-section-body .battery-single-grade .plain-option { min-height: 44px; margin: 0; }
 @media (max-width: 640px) {
   [data-battery-group="electrode-materials"] .battery-tile-art > .battery-card-image {
     max-width: clamp(104px, 30vw, 148px);

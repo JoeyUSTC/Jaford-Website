@@ -126,7 +126,7 @@ export const materialCollections = {
         {
           ref: "JF-RC-108",
           kind: "material",
-          variant: "Mesoporous carbon",
+          variant: "Custom Mesoporous Carbon",
           summary: "Mesopore diameter and the proportion of mesopores are two variables that can be specified for custom preparation.",
           specs: [
             ["Pore structure", "Mesoporous; target diameter and mesopore fraction can be specified"],
@@ -425,7 +425,7 @@ export const materialCollections = {
         {
           ref: "JF-RC-114",
           kind: "material",
-          variant: "Carbon nanotube film",
+          variant: "Custom Carbon Nanotube Film",
           summary: "",
           specs: [],
         },

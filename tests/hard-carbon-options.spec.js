@@ -5,7 +5,7 @@ test('custom carbon families list types and open a contextual enquiry', async ({
   for (const [section, name, options] of [['anode-powders', 'Custom Hard Carbon', hardCarbonOptions],
     ['carbon-materials', 'Custom Spherical Porous Carbon', ['Alkaline Activated', 'Water Activated']]]) {
     await page.goto('/battery-technology/electrode-materials/#' + section);
-    const family = page.locator('.battery-product-option').filter({has: page.getByText(name, {exact:true})});
+    const family = page.locator('.battery-inline-family').filter({has: page.getByText(name, {exact:true})});
     await family.locator('summary').click();
     await expect(family.locator('li')).toHaveText(options);
     await expect(family.locator('table')).toHaveCount(0);

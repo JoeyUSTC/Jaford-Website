@@ -95,6 +95,32 @@ test("hard carbon belongs to anodes and collector finishes retain their original
   await expect(page.locator("#current-collectors #JF-CC-331")).toBeVisible();
 });
 
+test("all five electrode sections use group headings and expandable families, including single-grade families", async ({ page }) => {
+  await page.goto(electrodeMaterialsPath);
+  const sections = page.locator(".battery-section-body");
+  await expect(sections).toHaveCount(5);
+  for (const section of await sections.all()) {
+    const groups = section.locator(":scope > .material-family-group");
+    expect(await groups.count()).toBeGreaterThan(0);
+    await expect(section.locator(":scope > :not(.material-family-group,.battery-section-links)")).toHaveCount(0);
+    for (const group of await groups.all()) {
+      await expect(group.locator(":scope > h3")).toHaveCount(1);
+      expect(await group.locator(":scope > details.battery-inline-family > summary").count()).toBeGreaterThan(0);
+      await expect(group.locator(":scope > :not(h3,details.battery-inline-family)")).toHaveCount(0);
+      expect(await group.locator(":scope > details > summary").allTextContents()).not.toEqual(expect.arrayContaining([expect.stringMatching(/JF-(?:RC|CC|CP)-\d/)]));
+    }
+  }
+  await page.locator("#carbon-materials > summary").click();
+  for (const [id, ref, name] of [["mesoporous-carbon","JF-RC-108","Custom Mesoporous Carbon"],["carbon-nanotube-films","JF-RC-114","Custom Carbon Nanotube Film"]]) {
+    const model = page.locator(`#${id} [id="${ref}"]`);
+    await expect(model).toBeHidden();
+    await page.locator(`#${id} > summary`).click();
+    await expect(model).toBeVisible();
+    await expect(model).toContainText(name);
+    await expect(model).toContainText(ref);
+  }
+});
+
 test("an Electrode Materials reference opens all inline disclosures and survives refresh", async ({ page }) => {
   const reference = "JF-CC-310";
   await page.goto(`${electrodeMaterialsPath}#${reference}`);

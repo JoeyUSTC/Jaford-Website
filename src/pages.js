@@ -453,14 +453,22 @@ function batterySpecOption(product, spec, name, expanded = false) {
   return `<details class="battery-product-option"><summary><span>${e(name)}</span><span class="option-spec">Spec</span></summary>${body}</details>`;
 }
 
-function batteryProductOptions(id) {
+function familyDisclosure(name, content, id) {
+  return `<details class="battery-inline-family"${id ? ` id="${e(id)}"` : ""}>
+    <summary>${e(name)}</summary><div class="battery-option-body">${content}</div></details>`;
+}
+
+function batteryProductOptions(id, grouped) {
   const product = products.find(item => item.id === id);
   const custom = customCarbonFamilies[id];
   if (custom) {
-    return `<details class="battery-product-option"><summary>${e(custom.name)}</summary>
-      <div class="battery-option-body">${customCarbonList(custom)}</div></details>`;
+    return familyDisclosure(custom.name, customCarbonList(custom), product.id);
   }
   const options = optionsFor(product);
+  if (grouped) {
+    const rows = options.map(spec => batterySpecOption(product, spec, spec.name)).join("");
+    return familyDisclosure(product.name, rows, product.id);
+  }
   return options.map(spec => batterySpecOption(product, spec,
     options.length > 1 ? `${product.name} — ${spec.name}` : product.name)).join("");
 }
@@ -470,15 +478,9 @@ function plainFamily(family, topic) {
     <ul class="grade-list">${family.grades.map(grade => materialGrade(family, grade, topic)).join("")}</ul></section>`;
 }
 function batteryInlineFamily(family, topic) {
-  const hasData = familyHasData(family);
-  if (!hasData && family.grades.length === 1) {
-    const grade = family.grades[0];
-    return `<div class="battery-single-grade" id="${e(family.slug)}"><div class="plain-option" id="${e(grade.ref)}"><span>${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span></div></div>`;
-  }
-  return `<details class="battery-inline-family" id="${e(family.slug)}">
-    <summary>${e(family.name)}</summary><div class="battery-option-body">
-      ${hasData ? familySampleFigure(family) : ""}
-      <ul class="grade-list">${family.grades.map(grade => materialGrade(family, grade, topic)).join("")}</ul>${materialPlots(family)}</div></details>`;
+  const photo = familyHasData(family) ? familySampleFigure(family) : "";
+  const grades = family.grades.map(grade => materialGrade(family, grade, topic)).join("");
+  return familyDisclosure(family.name, `${photo}<ul class="grade-list">${grades}</ul>${materialPlots(family)}`, family.slug);
 }
 
 function pouchPerformance() {
@@ -496,12 +498,16 @@ function batterySection(section, priority) {
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(row);
   }
-  for (const id of section.products || []) add(section.productGroups?.[id], batteryProductOptions(id));
+  for (const id of section.products || []) add(section.productGroups?.[id], batteryProductOptions(id, Boolean(section.productGroups?.[id])));
   const variants = (section.variants || []).map(variant => {
     const product = products.find(item => item.id === variant.product);
     const spec = optionsFor(product).find(item => item.name === variant.option);
     return batterySpecOption(product, spec, variant.name);
   }).join("");
+  if (section.variantFamily) {
+    const {group, name, id} = section.variantFamily;
+    add(group, familyDisclosure(name, variants, id));
+  }
   const collection = section.collection && products.find(item => item.id === section.collection);
   const familyEntries = (section.families || []).map(slug => materialCollections[collection.id].find(family => family.slug === slug));
   for (const family of familyEntries) {
@@ -523,7 +529,7 @@ function batterySection(section, priority) {
   return `<details class="battery-section" id="${e(section.id)}" name="battery-sections">
     <summary aria-labelledby="${titleId}"><h2>${batteryTileArt(batterySectionArtwork(section, priority))}<span class="battery-section-title" id="${titleId}">${e(section.name)}</span></h2></summary>
     <div class="battery-section-body">
-      ${variants}${section.id === "filled-pouch-cells" ? pouchPerformance() : ""}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
+      ${section.variantFamily ? "" : variants}${section.id === "filled-pouch-cells" ? pouchPerformance() : ""}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
 }
 
 export function batteryGroupDetail(group) {
