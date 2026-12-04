@@ -61,7 +61,7 @@ A dash denotes an absent section. Some performance figures appear within functio
 - **C20, SECM.** The detail lists HEKA and the approved photo. The equipment inventory documents the ElProScan ELP 1 configuration. The resolution estimate is in the functional description.
 - **C26, NAP-XPS.** The reviewed record identifies the manufacturer SPECS without a separate model number. The two pressure values belong to different operations in the functional description.
 
-The missing parameter sections are itemized in the model table. The source comparison uses the [public category index](https://cec.ustc.edu.cn/fzgpfx_30074/list.htm) and the [center equipment inventory](https://cec.ustc.edu.cn/yqsbpzqk/list.htm). Site credit identifies the origin of the data and photographs. English text is written from the reported technical facts.
+The missing parameter sections are itemized in the model table. The source comparison uses the [public category index](https://cec.ustc.edu.cn/fzgpfx_30074/list.htm) and the [center equipment inventory](https://cec.ustc.edu.cn/yqsbpzqk/list.htm). This register records the origin of the technical data and photographs. English text is written from the reported technical facts.
 
 ## Photographs
 

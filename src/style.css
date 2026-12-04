@@ -1633,7 +1633,6 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .instrument-profile .instrument-specs :is(th, td) { padding-inline: clamp(8px, 1.5vw, 16px); }
 .instrument-profile .instrument-specs tbody tr:nth-child(odd) { background: var(--surface); }
 .instrument-profile .instrument-specs td { font-variant-numeric: tabular-nums; }
-.instrument-credit { margin: 28px 0 0; color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) {
   .instrument-detail-layout { grid-template-areas: "summary" "photo"; grid-template-columns: minmax(0, 1fr); }
 }

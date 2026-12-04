@@ -188,7 +188,6 @@ export function instrumentDetailPage({ item, area }) {
       ${specifications ? `<section class="instrument-detail-section" aria-labelledby="instrument-specifications"><h2 id="instrument-specifications">Technical Specifications</h2>${specifications}</section>` : ""}
       ${functions ? `<section class="instrument-detail-section" aria-labelledby="instrument-functions"><h2 id="instrument-functions">Key Functions</h2>${functions}</section>` : ""}
     </div>
-    <p class="instrument-credit">${specifications || functions ? "Instrument photograph and technical information" : "Instrument photograph"} from the Chemical Experiment Teaching Center, University of Science and Technology of China.</p>
   </article>`;
 }
 // Family entries describe established ranges, not newly invented model specifications.
