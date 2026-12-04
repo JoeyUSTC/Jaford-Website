@@ -258,7 +258,7 @@ export const materialCollections = {
       slug: "sodium-ion-hard-carbon",
       name: "Sodium-Ion Hard Carbon",
       group: "Hard Carbon",
-      summary: "Hard carbon for sodium-ion battery anodes. Compare three models by particle-size distribution, initial specific capacity, initial efficiency and powder properties. Three further models are identified separately without numerical performance data.",
+      summary: "Hard carbon for sodium-ion battery anodes.",
       grades: [
         {
           ref: "JF-RC-201",
@@ -312,33 +312,6 @@ export const materialCollections = {
             ["Moisture", "0.12 wt%"],
             ["Tap density", "0.93 g/cm³"],
             ["Carbon content", "97 wt%"],
-          ],
-        },
-        {
-          ref: "JF-RC-204",
-          kind: "model",
-          variant: "Sodium-ion hard carbon, option 1",
-          summary: "A separate hard carbon grade for research on sodium-ion anodes.",
-          specs: [
-            ["Application", "Sodium-ion battery anode"],
-          ],
-        },
-        {
-          ref: "JF-RC-205",
-          kind: "model",
-          variant: "Sodium-ion hard carbon, option 2",
-          summary: "A separate hard carbon grade for research on sodium-ion anodes.",
-          specs: [
-            ["Application", "Sodium-ion battery anode"],
-          ],
-        },
-        {
-          ref: "JF-RC-206",
-          kind: "model",
-          variant: "Sodium-ion hard carbon, option 3",
-          summary: "A separate hard carbon grade for research on sodium-ion anodes.",
-          specs: [
-            ["Application", "Sodium-ion battery anode"],
           ],
         },
         ...biomassGrades,

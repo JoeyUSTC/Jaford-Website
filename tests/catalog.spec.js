@@ -40,7 +40,7 @@ test('research material collections are searchable by a name or a public grade r
 
 test('an exact Battery grade or model search shows only its own documented sample', async ({page}) => {
   const searches = [
-    {query: 'JF-RC-204', plain: 'JF-RC-204'},
+    {query: 'JF-RC-108', plain: 'JF-RC-108'},
     {query: 'JF-RC-201', name: 'Electrode & Porous Carbons'},
     {query: 'QMS029D', plain: 'QMS029D'},
     {query: 'LF100LA', name: 'EVE LF100LA prismatic cell'},

@@ -202,7 +202,7 @@ test("research material collections are discoverable, canonical product pages wi
   assert.ok(!hrefs(directory, "/products/").includes("/products/spherical-porous-carbon/"));
   assert.equal(resolveRoute("/products/hard-carbon").path, "/battery-technology/electrode-materials");
   const publishedReferences = {
-    "research-carbons": [["JF-RC", 101, 116], ["JF-RC", 201, 233]],
+    "research-carbons": [["JF-RC", 101, 116], ["JF-RC", 201, 203], ["JF-RC", 207, 235]],
     "current-collectors": [["JF-CC", 301, 333]],
   };
   for (const collection of productCollections) {
@@ -429,7 +429,7 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
     }
     if (page.item?.id === 'hard-carbon' || page.path === '/battery-technology/electrode-materials') {
       assert.ok(!html.includes('Material profile'), route);
-      for (const name of hardCarbonOptions) assert.ok(html.includes(`<li>${name}</li>`), route);
+      for (const name of hardCarbonOptions) assert.ok(html.includes(`<span class="grade-name">${name}</span>`), route);
       assert.ok(!html.includes('data-spec-id'), route);
     } else assert.ok(!html.includes('class="hard-carbon-options"'), route);
   }
