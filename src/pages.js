@@ -342,7 +342,7 @@ function measurementPlots(plots) {
 
 function gradeRow(name, ref, body = "") {
   const identity = `<span class="grade-name">${e(name)}</span><span class="grade-ref">${e(ref)}</span>`;
-  if (!body) return `<li id="${e(ref)}"><div class="material-grade plain-grade">${identity}</div></li>`;
+  if (!body) return `<li class="material-grade" id="${e(ref)}"><div class="plain-grade">${identity}</div></li>`;
   return `<li><details class="material-grade" id="${e(ref)}"><summary>${identity}<span class="grade-action">View spec</span></summary>${body}</details></li>`;
 }
 
