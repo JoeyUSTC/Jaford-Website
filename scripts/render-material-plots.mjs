@@ -1,3 +1,5 @@
+import { electrodeFigures } from "../src/sodium-electrode-grades.js";
+import { pouchFigures } from "../src/pouch-measurements.js";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -5,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { materialFigures, horizontalLabel } from "../src/material-figures.js";
 
 const root = new URL("../", import.meta.url);
-const figures = Object.values(materialFigures).flat();
+const figures = [...Object.values(materialFigures).flat(), ...pouchFigures, ...Object.values(electrodeFigures)];
 const check = process.argv.includes("--check");
 const blue = "#3b6ea5";
 const xml = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

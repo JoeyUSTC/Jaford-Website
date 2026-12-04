@@ -1,3 +1,4 @@
+import { biomassGrades } from "./sodium-electrode-grades.js";
 // Customer-facing material families, references and specifications.
 export const materialCollections = {
   "research-carbons": [
@@ -340,6 +341,7 @@ export const materialCollections = {
             ["Application", "Sodium-ion battery anode"],
           ],
         },
+        ...biomassGrades,
       ],
     },
     {

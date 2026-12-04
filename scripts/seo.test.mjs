@@ -1,3 +1,4 @@
+import { electrodeFigures } from "../src/sodium-electrode-grades.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -444,13 +445,15 @@ test("named Battery product pages show only an approved sample photo when one ex
     const images = main.match(/<img\b[^>]*>/g) || [];
     const sample = batteryProductPhoto(page.item);
     assert.ok(!main.includes("product-placeholder.svg"), route);
-    assert.equal(images.length, sample ? 1 : 0, route);
+    const charts = optionsFor(page.item).map(option => electrodeFigures[option.name]).filter(Boolean);
+    for (const chart of charts) assert.ok(main.includes(chart.src), route);
+    assert.equal(images.length, (sample ? 1 : 0) + charts.length, route);
     if (sample) {
       const [image] = images;
       const src = image.match(/\ssrc="([^"]+)"/)[1];
       assert.equal(new URL(src, `https://jaford.com${route}/`).pathname, `/${sample.src}`, route);
       assert.match(main, /<figcaption[^>]*>\s*Family example\b/i, route);
-    } else {
+    } else if (!charts.length) {
       assert.doesNotMatch(main, /<figure\b/, `${route}: text-only layout`);
     }
   }

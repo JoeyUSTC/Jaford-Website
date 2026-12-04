@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="334" viewBox="0 0 500 334" role="img" aria-labelledby="title desc">
+  <title id="title">Capacity retention versus Cycle number</title>
+  <desc id="desc">Pouch full-cell capacity retention versus cycle number. 25 °C · 1C charge / 4C discharge · 100% depth of discharge Horizontal ticks: 0, 10000, 20000, 30000. The vertical scale is qualitative.</desc>
+  <rect width="500" height="334" fill="#fbf8f2"/>
+  <path d="M48 16V268H466" fill="none" stroke="#68645c" stroke-width="1.3"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#302f2a" font-size="20">
+    <path d="M48 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="48" y="292">0</text>
+    <path d="M187.33 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="187.33" y="292">10000</text>
+    <path d="M326.67 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="326.67" y="292">20000</text>
+    <path d="M466 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="466" y="292">30000</text>
+    <text class="x-axis-label" x="257" y="322">Cycle number</text>
+    <text class="y-axis-label" transform="translate(21 142) rotate(-90)">Capacity retention</text>
+  </g>
+  <path class="trace" d="M48 44 L50.42 60.48 L55.23 52.24 L62.48 75.3 L69.71 83.54 L81.76 85.17 L86.58 78.6 L98.63 103.29 L105.87 99.99 L120.34 78.6 L129.98 90.11 L139.61 95.05 L156.5 103.29 L163.74 111.53 L180.62 114.83 L187.85 123.05 L197.49 114.83 L204.72 121.41 L211.95 114.83 L221.6 126.35 L240.88 129.65 L252.95 136.23 L262.59 132.95 L277.06 139.53 L291.51 137.89 L301.17 142.83 L305.99 132.95 L320.47 139.53 L332.52 141.17 L349.39 146.11 L359.03 139.53 L366.27 151.05 L368.68 170.83 L375.91 169.17 L387.97 165.89" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

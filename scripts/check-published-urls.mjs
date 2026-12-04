@@ -1,3 +1,5 @@
+import { electrodeFigures, nfppGrades, biomassGrades } from "../src/sodium-electrode-grades.js";
+import { pouchFigures } from "../src/pouch-measurements.js";
 import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,7 +25,7 @@ assert.equal(version.status, 200, "Published version status");
 assert.equal((await version.json()).revision, manifest.revision, "Published source revision");
 const instrumentDetails = instrumentDirectory.map(entry => entry.path);
 const collectionDetails = productCollections.map(item => `/products/${item.id}`);
-const paths = [...new Set(["/", "/contact", "/products/hard-carbon", "/products/eve-lf100la", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
+const paths = [...new Set(["/", "/contact", "/products/hard-carbon", "/products/eve-lf100la", "/products/nfpp-powder", ...Object.keys(movedPaths), ...Object.values(movedPaths), ...instrumentDetails, ...collectionDetails, ...batteryGroups.map(group => batteryGroupPath(group.id))])];
 const collectionPhotos = new Set();
 const batteryArt = new Set(batteryGroups.map(group => `images/battery-groups/${group.id}`));
 const collectionCharts = new Map();
@@ -161,7 +163,16 @@ for (let index = 0; index < paths.length; index += 4) {
       assert.match(html, /name="robots" content="index, follow/, `${url} collection indexable`);
       assert.match(html, /"@type":"CollectionPage"/, `${url} collection metadata`);
     }
+    let measured = [];
+    if (path === "/products/nfpp-powder") measured = nfppGrades.map(grade => electrodeFigures[grade.name]);
+    if (path === "/products/research-carbons") measured = biomassGrades.map(grade => electrodeFigures[grade.ref]);
+    if (path === batteryGroupPath("battery-cells")) measured = pouchFigures;
+    for (const figure of measured) {
+      assert.ok(html.includes(figure.src), `${url} measurement ${figure.src}`);
+      collectionCharts.set(figure.src, figure);
+    }
     if (page.type === "instrument") {
+      assert.ok(!html.includes("Chemical Experiment Teaching Center"), `${url} obsolete caption`);
       assert.ok(html.includes(page.item.name), `${url} instrument name`);
       for (const model of page.item.models) assert.ok(html.includes(model), `${url} instrument model ${model}`);
       if (page.item.id === "C10") {

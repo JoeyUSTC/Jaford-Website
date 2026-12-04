@@ -209,7 +209,7 @@ test.describe("with JavaScript disabled", () => {
       for (const family of materialCollections[id]) {
         const section = page.locator(`.material-family[id="${family.slug}"]`);
         const plots = materialFigures[family.slug] || [];
-        const rendered = section.locator("figure.material-plot");
+        const rendered = section.locator(":scope > .material-measurements figure.material-plot");
         await expect(rendered).toHaveCount(plots.length);
         for (const plot of plots) {
           const photo = page.getByRole("img", { name: plot.alt, exact: true });

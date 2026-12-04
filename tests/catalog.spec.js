@@ -71,7 +71,7 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
     await expect(page.getByRole('button',{name:/Request.*quotation/i})).toHaveCount(0);
     const images = page.locator('main img');
     const textOnlyBatteryDetail = kind === 'product' && isBatteryProduct(item) && !item.collection && !batteryProductPhoto(item);
-    if (textOnlyBatteryDetail) await expect(images).toHaveCount(0);
+    if (textOnlyBatteryDetail) await expect(page.locator("main figure:not(.material-plot) img")).toHaveCount(0);
     else await expect(images).not.toHaveCount(0);
     const decodedImages = await images.evaluateAll(async elements => {
       // Check the assets inside collapsed disclosures and below the viewport too.

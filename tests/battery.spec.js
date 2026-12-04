@@ -1,3 +1,5 @@
+import { electrodeFigures } from "../src/sodium-electrode-grades.js";
+import { pouchFigures } from "../src/pouch-measurements.js";
 import { expect, test } from "@playwright/test";
 import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
 import { batteryGroups } from "../src/battery-directory.js";
@@ -206,7 +208,11 @@ test.describe("without JavaScript", () => {
           if (!photo.key.startsWith("JF-")) expect(photo.caption).toMatch(/^Family example\b/);
           if (sampleRefs.has(photo.key)) expect(photo.caption).toContain(sampleRefs.get(photo.key));
         }
-        const expectedPlots = families.flatMap(family => materialFigures[family.slug] || []).map(plot => `/${plot.src}`).sort();
+        const figures = families.flatMap(family => materialFigures[family.slug] || []);
+        if (section.id === "filled-pouch-cells") figures.push(...pouchFigures);
+        for (const option of section.variants || []) if (electrodeFigures[option.option]) figures.push(electrodeFigures[option.option]);
+        for (const family of families) for (const grade of family.grades) if (electrodeFigures[grade.ref]) figures.push(electrodeFigures[grade.ref]);
+        const expectedPlots = figures.map(plot => `/${plot.src}`).sort();
         const plots = body.locator("figure.material-plot img");
         expect(await plots.evaluateAll(images => images.map(image => new URL(image.src).pathname).sort()), section.id).toEqual(expectedPlots);
         await expect(body.locator("img")).toHaveCount(photos.length + expectedPlots.length);

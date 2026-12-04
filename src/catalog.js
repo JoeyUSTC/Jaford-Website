@@ -1,3 +1,4 @@
+import { nfppGrades } from "./sodium-electrode-grades.js";
 import { functionalCapabilities, legacyFunctionalCapabilities, testingCapabilities } from "./specialist-capabilities.js";
 import { workstationOptions } from "./spec-data.js";
 import { fuelCellProducts } from "./fuel-cell-products.js";
@@ -106,16 +107,11 @@ export const legacyProducts = [
     },
     [...powderFields, "Morphology / coating"],
   ),
-  p(
-    "nfpp-powder",
-    "battery-materials",
-    "NFPP cathode powder",
-    "NFPP powder for sodium-ion research and electrode processing, including a rate-oriented material option.",
-    ["NFPP", "Rate-oriented NFPP"],
-    { "Material": "NFPP" },
-    powderFields,
-    "Rate capability depends on the selected grade and agreed test conditions; no performance value is specified.",
-  ),
+  {
+    ...p("nfpp-powder", "battery-materials", "NFPP cathode powder", "NFPP cathode powders for sodium-ion cells.",
+      ["NFPP", "Rate-oriented NFPP", ...nfppGrades.map(grade => grade.name)], {Material: "NFPP"}, powderFields),
+    variants: [{name: "NFPP"}, {name: "Rate-oriented NFPP"}, ...nfppGrades],
+  },
   p(
     "al-3001a",
     "binders-electrolytes",

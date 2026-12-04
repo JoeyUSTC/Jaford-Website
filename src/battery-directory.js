@@ -1,3 +1,4 @@
+import { nfppGrades } from "./sodium-electrode-grades.js";
 import { materialCollections } from "./research-materials.js";
 
 // Option names identify the existing model-specific specification records.
@@ -36,6 +37,7 @@ export const batteryGroups = [
         variants: [
           { name: "NFPP", product: "nfpp-powder", option: "NFPP" },
           { name: "Rate-oriented NFPP", product: "nfpp-powder", option: "Rate-oriented NFPP" },
+          ...nfppGrades.map(({name}) => ({name, product: "nfpp-powder", option: name})),
         ],
       },
       {

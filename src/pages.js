@@ -1,3 +1,5 @@
+import { electrodeFigures } from "./sodium-electrode-grades.js";
+import { pouchFigures, pouchMeasurements } from "./pouch-measurements.js";
 import { familyHasData, gradeHasSpec, hasQuantity, productHasData } from "./product-evidence.js";
 import { siteBase, siteURL } from "./urls.js";
 import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence.js";
@@ -323,7 +325,10 @@ function familySampleFigure(family) {
 }
 
 function materialPlots(family) {
-  const plots = materialFigures[family.slug];
+  return measurementPlots(materialFigures[family.slug]);
+}
+
+function measurementPlots(plots) {
   if (!plots?.length) return "";
   return `<div class="material-measurements"><h3>Example measurements</h3>
     <p>Vertical scale is qualitative.</p>
@@ -343,7 +348,7 @@ function materialGrade(family, grade, topic) {
   const table = `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>`;
   return `<li><details class="material-grade" id="${e(grade.ref)}">
     <summary><span class="grade-name">${e(grade.variant)}</span><span class="grade-ref">${e(grade.ref)}</span><span class="grade-action">View spec</span></summary>
-    <div class="grade-body">${materialPhoto(batteryGradePhoto(grade.ref), `Sample · ${grade.ref}`)}${table}
+    <div class="grade-body">${materialPhoto(batteryGradePhoto(grade.ref), `Sample · ${grade.ref}`)}${table}${electrodeFigures[grade.ref] ? measurementPlots([electrodeFigures[grade.ref]]) : ""}
       ${enquiry}
     </div></details></li>`;
 }
@@ -441,6 +446,7 @@ function batterySpecOption(product, spec, name, expanded = false) {
     `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
   const body = `<div class="battery-option-body">
       <table class="instrument-specs"><caption class="visually-hidden">${e(item)}</caption><tbody>${rows}</tbody></table>
+      ${electrodeFigures[spec.name] ? measurementPlots([electrodeFigures[spec.name]]) : ""}
       ${batteryEnquiry(item, category(product.category).name, `Enquire about ${name}`)}</div>`;
   if (expanded) return body;
   return `<details class="battery-product-option"><summary><span>${e(name)}</span><span class="option-spec">Spec</span></summary>${body}</details>`;
@@ -468,6 +474,15 @@ function batteryInlineFamily(family, topic) {
     <summary>${e(family.name)}</summary><div class="battery-option-body">
       ${familySampleFigure(family)}
       ${materialSelections(family, topic, false)}${materialPlots(family)}</div></details>`;
+}
+
+function pouchPerformance() {
+  const rows = pouchMeasurements.map(([test, conditions, result]) =>
+    `<tr><th scope="row">${e(test)}</th><td>${e(conditions)}</td><td>${e(result)}</td></tr>`).join("");
+  return `<details class="battery-product-option" id="pouch-performance"><summary>Pouch full-cell performance</summary>
+    <div class="battery-option-body"><table class="instrument-specs"><caption>Supplier-reported sample tests</caption>
+      <thead><tr><th scope="col">Test</th><th scope="col">Conditions</th><th scope="col">Result</th></tr></thead><tbody>${rows}</tbody></table>
+      ${measurementPlots(pouchFigures)}</div></details>`;
 }
 
 function batterySection(section, priority) {
@@ -498,7 +513,7 @@ function batterySection(section, priority) {
   return `<details class="battery-section" id="${e(section.id)}" name="battery-sections">
     <summary aria-labelledby="${titleId}"><h2>${batteryTileArt(batterySectionArtwork(section, priority))}<span class="battery-section-title" id="${titleId}">${e(section.name)}</span></h2></summary>
     <div class="battery-section-body">
-      ${carbon ? "" : items}${variants}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
+      ${carbon ? "" : items}${variants}${section.id === "filled-pouch-cells" ? pouchPerformance() : ""}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
 }
 
 export function batteryGroupDetail(group) {

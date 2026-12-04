@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="334" viewBox="0 0 500 334" role="img" aria-labelledby="title desc">
+  <title id="title">Voltage vs. Na/Na⁺ versus Specific capacity</title>
+  <desc id="desc">Charge and discharge voltage profiles plotted against specific capacity at 0.2C. Horizontal ticks: 0, 30, 60, 90, 120 mAh/g. The vertical scale is qualitative.</desc>
+  <rect width="500" height="334" fill="#fbf8f2"/>
+  <path d="M48 16V268H466" fill="none" stroke="#68645c" stroke-width="1.3"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#302f2a" font-size="20">
+    <path d="M48 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="48" y="292">0</text>
+    <path d="M152.5 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="152.5" y="292">30</text>
+    <path d="M257 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="257" y="292">60</text>
+    <path d="M361.5 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="361.5" y="292">90</text>
+    <path d="M466 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="466" y="292">120</text>
+    <text class="x-axis-label" x="257" y="322">Specific capacity (mAh/g)</text>
+    <text class="y-axis-label" transform="translate(21 142) rotate(-90)">Voltage vs. Na/Na⁺</text>
+  </g>
+  <path class="trace" d="M48 256.43 L50.09 163.97 L54.62 140.84 L72.73 133.91 L110.7 124.66 L148.67 122.34 L191.17 120.03 L229.13 108.48 L260.48 89.99 L309.6 80.74 L349.66 73.81 L401.21 71.49 L425.59 64.56 L434.65 50.68 L441.27 18.32" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="trace" d="M48 18.32 L50.09 46.06 L54.62 69.17 L65.77 76.1 L108.26 78.42 L146.23 85.35 L193.26 92.31 L233.66 103.85 L267.1 117.73 L300.54 126.98 L343.04 129.27 L367.77 131.59 L381.01 150.09 L385.54 191.69 L396.68 235.64 L403.3 263.39" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
