@@ -1,5 +1,6 @@
-import { nfppGrades } from "./sodium-electrode-grades.js";
 import { materialCollections } from "./research-materials.js";
+import { nfppGrades } from "./sodium-electrode-grades.js";
+
 
 // Option names identify the existing model-specific specification records.
 export const batteryGroups = [
@@ -13,10 +14,12 @@ export const batteryGroups = [
         id: "carbon-materials",
         name: "Carbon Materials",
         art: "carbon-materials",
-        products: ["hard-carbon", "spherical-porous-carbon"],
+        products: ["spherical-porous-carbon"],
+        groupFamilies: true,
+        productGroups: {"spherical-porous-carbon": "Porous Carbons"},
+        related: {anchor: "anode-powders", label: "Hard carbon anode powders"},
         collection: "research-carbons",
         families: [
-          "sodium-ion-hard-carbon",
           "supercapacitor-activated-carbon",
           "high-surface-area-activated-carbon",
           "hierarchically-porous-carbon",
@@ -45,8 +48,11 @@ export const batteryGroups = [
         name: "Anode Powders",
         description: "CVD silicon–carbon composite powder for anode research, with a spherical morphology and secondary carbon coating.",
         art: "anode-powders",
-        products: ["cvd-silicon-carbon"],
-        related: { section: "carbon-materials", anchor: "sodium-ion-hard-carbon", label: "Hard carbon grades" },
+        products: ["cvd-silicon-carbon", "hard-carbon"],
+        groupFamilies: true,
+        productGroups: {"cvd-silicon-carbon": "Silicon–Carbon", "hard-carbon": "Hard Carbon"},
+        collection: "research-carbons",
+        families: ["sodium-ion-hard-carbon"],
       },
       {
         id: "binders",
@@ -62,8 +68,16 @@ export const batteryGroups = [
         id: "current-collectors",
         name: "Current Collectors",
         art: "current-collectors",
+        groupFamilies: true,
         collection: "current-collectors",
-        families: materialCollections["current-collectors"].map(family => family.slug),
+        families: [
+          "alternative-metal-current-collector-foils", "composite-current-collector-foils",
+          "porous-current-collector-foils",
+          "textured-current-collector-foils", "high-wettability-current-collector-foil",
+          "carbon-coated-current-collector-foils", "plated-current-collector-foils",
+          "dry-electrode-current-collectors", "functional-current-collector-surfaces",
+        ],
+        related: {page: "electrode-sheets", anchor: "electrode-sheet-surface-finishes", label: "Electrode sheet surface finishes"},
       },
     ],
   },
@@ -134,6 +148,10 @@ export const batteryGroups = [
         service: "electrode-processing",
         enquiryOnly: true,
       },
+      {
+        id: "sheet-finishes", name: "Surface Finishes", art: "sheet-finishes",
+        collection: "current-collectors", families: ["electrode-sheet-surface-finishes"],
+      },
     ],
   },
   {
@@ -169,3 +187,7 @@ export const batteryGroups = [
     ],
   },
 ];
+
+// Preserve bookmarks from when these sheet finishes were listed as collectors.
+const sheetFinishes = materialCollections["current-collectors"].find(family => family.slug === "electrode-sheet-surface-finishes");
+export const movedSheetAnchors = new Set([sheetFinishes.slug, ...sheetFinishes.grades.map(grade => grade.ref)]);

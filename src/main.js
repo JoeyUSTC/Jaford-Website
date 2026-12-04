@@ -1,3 +1,4 @@
+import { movedSheetAnchors } from "./battery-directory.js";
 import { specifications } from "./specifications.js";
 import { recordHomepageView } from "./analytics.js";
 import { contactEmail } from "./contact-presence.js";
@@ -255,8 +256,12 @@ function renderRoute(focus = false, initial = false) {
   cancelAnimationFrame(counterFrame);
   counterFrame = null;
   const url = new URL(location.href);
-  const page = resolveRoute(pathFromURL(url));
   const anchor = !url.hash.startsWith('#/') ? url.hash.slice(1) : '';
+  let page = resolveRoute(pathFromURL(url));
+  if (page.type === "battery-group" && page.item.id === "electrode-materials" &&
+      movedSheetAnchors.has(anchor)) {
+    page = resolveRoute("/battery-technology/electrode-sheets" + url.search);
+  }
   const params = page.params;
   // Migrate shared hash URLs and aliases without losing tracking parameters.
   if (url.hash.startsWith('#/')) {

@@ -2,9 +2,9 @@ import {test, expect} from '@playwright/test';
 import {hardCarbonOptions} from '../src/hard-carbon-options.js';
 
 test('custom carbon families list types and open a contextual enquiry', async ({page}) => {
-  await page.goto('/battery-technology/electrode-materials/#carbon-materials');
-  for (const [name, options] of [['Custom Hard Carbon', hardCarbonOptions],
-    ['Custom Spherical Porous Carbon', ['Alkaline Activated', 'Water Activated']]]) {
+  for (const [section, name, options] of [['anode-powders', 'Custom Hard Carbon', hardCarbonOptions],
+    ['carbon-materials', 'Custom Spherical Porous Carbon', ['Alkaline Activated', 'Water Activated']]]) {
+    await page.goto('/battery-technology/electrode-materials/#' + section);
     const family = page.locator('.battery-product-option').filter({has: page.getByText(name, {exact:true})});
     await family.locator('summary').click();
     await expect(family.locator('li')).toHaveText(options);

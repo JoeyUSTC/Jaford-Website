@@ -257,7 +257,7 @@ export const materialCollections = {
     {
       slug: "sodium-ion-hard-carbon",
       name: "Sodium-Ion Hard Carbon",
-      group: "Battery Carbons",
+      group: "Hard Carbon",
       summary: "Hard carbon for sodium-ion battery anodes. Compare three models by particle-size distribution, initial specific capacity, initial efficiency and powder properties. Three further models are identified separately without numerical performance data.",
       grades: [
         {
@@ -700,7 +700,7 @@ export const materialCollections = {
     {
       slug: "dry-electrode-current-collectors",
       name: "Dry Electrode Current Collectors",
-      group: "Current Collectors",
+      group: "Functional Interfaces",
       summary: "Functional current collectors for dry electrode, solid-state interface, capacitor and sodium-ion hard carbon development.",
       grades: [
         {
@@ -728,7 +728,7 @@ export const materialCollections = {
     {
       slug: "high-wettability-current-collector-foil",
       name: "High-Wettability Current Collector Foil",
-      group: "Current Collectors",
+      group: "Surface Treatments & Coatings",
       summary: "Removing rolling oil from aluminum foil improves wetting during electrode coating. Applications include lithium-ion and sodium-ion electrodes and semi-solid or solid-state interfaces.",
       grades: [
         {
@@ -748,7 +748,7 @@ export const materialCollections = {
     {
       slug: "textured-current-collector-foils",
       name: "Textured Current Collector Foils",
-      group: "Current Collectors",
+      group: "Surface Treatments & Coatings",
       summary: "Roughened and matte foil finishes increase the contact area between the collector and the active material. The textured surface can also carry a carbon coating.",
       grades: [
         {
@@ -786,7 +786,7 @@ export const materialCollections = {
     {
       slug: "carbon-coated-current-collector-foils",
       name: "Carbon-Coated Current Collector Foils",
-      group: "Current Collectors",
+      group: "Surface Treatments & Coatings",
       summary: "Carbon-coated metal foils for electrode interface and coating development.",
       grades: [
         {
@@ -824,7 +824,7 @@ export const materialCollections = {
     {
       slug: "porous-current-collector-foils",
       name: "Porous Current Collector Foils",
-      group: "Current Collectors",
+      group: "Porous Structures",
       summary: "Porous foils and thin metal foams support active material within an electrode. The foam formats are described for anode-free and solid-state cells, silicon–carbon anodes, supercapacitors and dry electrode scaffolds.",
       grades: [
         {
@@ -913,7 +913,7 @@ export const materialCollections = {
     {
       slug: "alternative-metal-current-collector-foils",
       name: "Stainless Steel and Zinc Collector Foils",
-      group: "Current Collectors",
+      group: "Metal & Composite Foils",
       summary: "Metal-foil options for research configurations using stainless steel or zinc current collectors.",
       grades: [
         {
@@ -951,7 +951,7 @@ export const materialCollections = {
     {
       slug: "plated-current-collector-foils",
       name: "Plated Current Collector Foils",
-      group: "Current Collectors",
+      group: "Surface Treatments & Coatings",
       summary: "Tin or nickel plating modifies the collector surface for studies of lithium and sodium affinity.",
       grades: [
         {
@@ -979,7 +979,7 @@ export const materialCollections = {
     {
       slug: "composite-current-collector-foils",
       name: "Composite Current Collector Foils",
-      group: "Current Collectors",
+      group: "Metal & Composite Foils",
       summary: "Composite aluminum and copper collector foils, with optional carbon coatings on either metal.",
       grades: [
         {
@@ -1029,7 +1029,7 @@ export const materialCollections = {
     {
       slug: "functional-current-collector-surfaces",
       name: "Functional Current Collector Surfaces",
-      group: "Current Collectors",
+      group: "Functional Interfaces",
       summary: "Water- and corrosion-resistant collector surfaces for aqueous and solid-state interfaces, alongside three coating options for cell-safety research.",
       grades: [
         {

@@ -82,6 +82,19 @@ test("the home and Battery Technology directories share five illustrated categor
   }
 });
 
+test("hard carbon belongs to anodes and collector finishes retain their original bookmarks", async ({ page }) => {
+  await page.goto(electrodeMaterialsPath + "#JF-RC-234");
+  await expect(page.locator("#anode-powders")).toHaveAttribute("open", "");
+  await expect(page.locator("#JF-RC-234")).toHaveCount(1);
+  await page.goto(electrodeMaterialsPath + "#carbon-materials");
+  await expect(page.locator("#mesoporous-carbon")).toHaveText(/Mesoporous carbon\s*JF-RC-108/i);
+  await page.goto(electrodeMaterialsPath + "#JF-CC-330");
+  await expect(page).toHaveURL(/electrode-sheets\/#JF-CC-330$/);
+  await expect(page.locator("#sheet-finishes #JF-CC-330")).toBeVisible();
+  await page.goto(electrodeMaterialsPath + "#JF-CC-331");
+  await expect(page.locator("#current-collectors #JF-CC-331")).toBeVisible();
+});
+
 test("an Electrode Materials reference opens all inline disclosures and survives refresh", async ({ page }) => {
   const reference = "JF-CC-310";
   await page.goto(`${electrodeMaterialsPath}#${reference}`);
@@ -225,7 +238,7 @@ test.describe("without JavaScript", () => {
 test("Electrode Sheets separates documented cathodes from custom anode-sheet enquiries", async ({ page }) => {
   await page.goto(`${batteryPath}electrode-sheets/`);
   const cards = page.locator(".battery-group-page .battery-section");
-  expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets"]);
+  expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets", "sheet-finishes"]);
   const cathodes = cards.nth(0);
   await openSection(cathodes);
   await expect(cathodes.locator(".battery-product-option > summary > span:first-child")).toHaveText([

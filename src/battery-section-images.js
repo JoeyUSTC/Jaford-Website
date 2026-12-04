@@ -11,6 +11,7 @@ export const batterySectionImages = {
   "model-specific-electrolytes": illustration("model-specific-electrolytes", "Capped electrolyte sample vials"),
   "separator-requirements": illustration("battery-separators", "Battery separator film roll and cut sheets", "battery-groups"),
   "cathode-sheets": product("nfpp-electrode"),
+  "sheet-finishes": illustration("electrode-sheets", "Coated electrode sheets", "battery-directory"),
   "anode-sheets": illustration("anode-sheets", "Coated anode sheets with an exposed copper foil edge"),
   "dry-pouch-cells": illustration("dry-pouch-cells", "Pouch envelope and dry electrode stack"),
   "filled-pouch-cells": product("research-pouch-cells"),

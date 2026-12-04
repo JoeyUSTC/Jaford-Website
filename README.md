@@ -93,6 +93,8 @@ Contact Us in the header and footer opens `#/contact`, which reuses the unchange
 
 Battery Technology opens with five illustrated categories, followed by its PBT cases. Each category has a clean URL under `/battery-technology/` with pictured subcategories and in-page specification disclosures. `src/battery-directory.js` defines these categories and references the established product, grade and curve records. The former product pages continue to serve existing links and the full carbon catalog. Separator requirements and anode sheet fabrication are project enquiries. The group illustrations in `public/images/battery-groups/` are representative artwork.
 
+Electrode Materials assigns each family to one directory section in `src/battery-directory.js`. Hard carbon and silicon–carbon powders belong under Anode Powders. Carbon Materials links to that section and holds the porous and nanostructured carbon ranges. Each current collector family uses its `group` in `src/research-materials.js` for both the electrode directory and full collection. Finishes applied to a coated electrode sheet belong under Electrode Sheets → Surface Finishes. The family slug and JAFORD grade reference identify the same records across views. A single uncharacterized grade appears as one name and reference; measured grades retain their specification disclosures.
+
 ### Catalog image policy
 
 | Subject on screen | Permitted image |

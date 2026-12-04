@@ -1862,16 +1862,21 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 [data-battery-group="electrode-materials"] .battery-section[open] .battery-section-title::after {
   border-color: currentColor;
 }
-.carbon-family-group {
-  display: grid; grid-template-columns: minmax(145px, 1fr) minmax(0, 3fr); gap: 16px 30px;
-  max-width: 1000px; margin: 0 auto 22px;
+.material-family-group {
+  max-width: 960px;
+  margin: 0 auto 1.5rem;
 }
-.carbon-family-group h3 { margin: 0; padding-block: 12px; font-size: 18px; color: var(--brand-blue); }
+.material-family-group > h3 {
+  margin: 0 0 .35rem;
+  font-size: 1.1rem;
+  color: var(--brand-blue);
+}
+.battery-inline-family .grade-list { margin-top: 0; }
+.battery-section-body .battery-single-grade .plain-option { min-height: 44px; margin: 0; }
 @media (max-width: 640px) {
   [data-battery-group="electrode-materials"] .battery-tile-art > .battery-card-image {
     max-width: clamp(104px, 30vw, 148px);
   }
-  .carbon-family-group { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
 /* Shared directory and detail typography follows the Battery catalog. */
@@ -1938,3 +1943,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 }
 .product-module.plain-option { width: 100%; margin: 0; align-self: start; }
 section.battery-inline-family > h3 { margin: 12px 0 6px; font-weight: 500; }
+
+.collection-family-group { margin-block-start: 2rem; }
+.collection-family-group > h2 { color: var(--brand-blue); }
+.collection-family-group .material-family { margin-top: 1rem; padding-top: .75rem; }

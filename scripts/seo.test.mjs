@@ -1,3 +1,4 @@
+import { materialCollections } from "../src/research-materials.js";
 import { electrodeFigures } from "../src/sodium-electrode-grades.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -259,7 +260,19 @@ test("the Battery directory and all five pictured categories are crawlable stati
     for (const [, summary] of cards) assert.match(summary, /<img\b[^>]*\bsrc="[^"]+"/, path);
     subcategories += cards.length;
   }
-  assert.equal(subcategories, 13);
+  assert.equal(subcategories, 14);
+});
+
+test("each collector reference has one directory location, with sheet finishes under Electrode Sheets", () => {
+  const directories = ["electrode-materials", "electrode-sheets"].map(id => read(batteryGroupPath(id)));
+  for (const family of materialCollections["current-collectors"]) {
+    const owner = family.slug === "electrode-sheet-surface-finishes" ? 1 : 0;
+    for (const {ref} of family.grades) {
+      const anchor = `id="${ref}"`;
+      assert.equal(directories[owner].split(anchor).length - 1, 1, ref);
+      assert.ok(!directories[1 - owner].includes(anchor), ref);
+    }
+  }
 });
 
 test("static carbon collection ships the measured plots and preserves their former image URLs", () => {
