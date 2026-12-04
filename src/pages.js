@@ -5,7 +5,7 @@ import { materialCollections } from "./research-materials.js";
 import { batteryFamilyPhoto, batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from "./battery-product-media.js";
 import { materialFigures, horizontalLabel } from "./material-figures.js";
 import { batteryGroups } from "./battery-directory.js";
-import { batterySectionImages } from "./battery-section-images.js";
+import { batteryDirectoryArt, batterySectionImages } from "./battery-section-images.js";
 import { batteryGroupPath } from "./url-paths.js";
 import { socialIconPaths } from "./social-icons.js";
 import { optionsFor } from "./specifications.js";
@@ -99,7 +99,7 @@ function productModule(p, href, media) {
       ? materialPhoto(batteryProductPhoto(p), `Sample · ${p.specs.Model}`)
       : `<figure class="module-figure">${productArtwork(p)}</figure>`;
   }
-  return `<article class="catalog-row product-module${media ? "" : " product-module-text"}"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}">${media}<div class="module-content"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}</div></a></article>`;
+  return `<article class="catalog-row product-module${media ? "" : " product-module-text"}"><a class="product-module-link" href="${e(href)}" aria-label="${e(p.name)}"><div class="catalog-card-heading"><p class="eyebrow">${category(p.category).name}</p><h2>${e(p.name)}</h2></div>${media}<div class="module-content"><p class="module-description">${e(p.description)}</p>${showModelSpecifications && p.models.length ? `<p class="catalog-models module-models"><span>Models / options</span>${e(p.models.join(" · "))}</p>` : ""}</div></a></article>`;
 }
 const contact = () =>
   `<section class="section container service-section contact-section" id="contact"><div class="section-heading"><h2>Discuss your requirements</h2></div><div class="service-content"><p>Share your application, model or material, required quantity and timeline. We will review specifications, availability and scope before quoting.</p><div class="contact-actions">${inquiry("Send an Inquiry", "Other technical requirement")}<a class="contact-email" href="mailto:${contactEmail}">${contactEmail}</a></div></div></section>`;
@@ -143,9 +143,9 @@ function instrumentDirectory(groups = []) {
   return index + groups.map(group => `<section class="instrument-group"><h2 class="area-services-heading" id="${methodId(group)}" tabindex="-1">${e(group.title)}</h2><div class="product-grid">${group.instruments.map(instrument => `
     <article class="catalog-row product-module instrument-card" id="${instrumentAnchor(instrument)}" tabindex="-1">
       <a class="product-module-link" href="${e(instrumentURL(instrument))}" aria-label="${e(instrument.name)}">
+        <h3 class="catalog-card-heading">${e(instrument.name)}</h3>
         ${instrumentFigure(instrument, "directory")}
         <div class="module-content">
-          <h3>${e(instrument.name)}</h3>
           ${instrumentModels(instrument)}
         </div>
       </a>
@@ -188,7 +188,7 @@ export function instrumentDetailPage({ item, area }) {
 }
 // Family entries describe established ranges, not newly invented model specifications.
 const serviceBadge = badge => badge ? `<span class="service-badge"><svg class="service-flame" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.5 2c.8 3.7-.7 5.4-2.4 7.1-.8-1-1.2-2-1.2-3.2C6.3 9.2 4 12.4 4 15.7 4 20.3 7.6 23 12 23s8-2.8 8-7.3C20 10.4 16.7 6.2 13.5 2Z"/><path class="flame-core" d="M12.4 11.4c.4 2.5-2.9 4.2-2.9 6.4a2.6 2.6 0 0 0 5.2 0c0-2.3-1.3-4.3-2.3-6.4Z"/></svg>${e(badge)}</span>` : "";
-const homeCard = (name, href, figure, badge = "", models = "") => `<article class="sector-card${figure ? "" : " text-only-card"}"><a href="${e(href)}" aria-label="${e(name)}">${figure}<div class="card-title"><h3>${e(name)}</h3>${serviceBadge(badge)}${models}</div></a></article>`;
+const homeCard = (name, href, figure, badge = "", models = "") => `<article class="sector-card${figure ? "" : " text-only-card"}"><a href="${e(href)}" aria-label="${e(name)}"><div class="card-title"><h3>${e(name)}</h3>${serviceBadge(badge)}${models}</div>${figure}</a></article>`;
 function homeSector(area) {
   const cards = featuredItemsForArea(area).map(({kind, item}) => {
     if (kind === "battery-group") {
@@ -378,16 +378,18 @@ function materialCollection(p) {
 
 const batteryCardSizes = "(max-width: 640px) min(44vw, 220px), (max-width: 1100px) min(29vw, 220px), min(19vw, 220px)";
 
-function batteryIllustration(base, alt, priority) {
+function batteryIllustration(base, alt, priority, sizes = batteryCardSizes) {
   const path = e(siteBase + base);
-  const cutout = base.startsWith("images/battery-groups/") || base === "images/battery-sections/carbon-materials";
+  const cutout = base.startsWith("images/battery-groups/") || base.startsWith("images/battery-directory/") || base === "images/battery-sections/carbon-materials";
   return `<span class="battery-card-image${cutout ? " cutout" : ""}"><img src="${path}-320.webp"
-    srcset="${path}-320.webp 320w, ${path}-640.webp 640w" sizes="${priority ? "" : "auto, "}${batteryCardSizes}"
+    srcset="${path}-320.webp 320w, ${path}-640.webp 640w" sizes="${priority ? "" : "auto, "}${sizes}"
     width="320" height="320" loading="${priority ? "eager" : "lazy"}"${priority ? ' fetchpriority="high"' : ""} decoding="async" alt="${e(alt)} — illustration"></span>`;
 }
 
 function batteryGroupArtwork(group, priority = false) {
-  return batteryIllustration(`images/battery-groups/${group.id}`, group.alt, priority);
+  const alt = batteryDirectoryArt[group.id];
+  return alt ? batteryIllustration(`images/battery-directory/${group.id}`, alt, priority, "(max-width: 760px) clamp(110px, 31vw, 190px), min(17.5vw, 268px)")
+    : batteryIllustration(`images/battery-groups/${group.id}`, group.alt, priority);
 }
 
 const batteryTileArt = artwork => `<span class="battery-tile-art" title="Category illustration" aria-hidden="true">${artwork}</span>`;
@@ -395,7 +397,7 @@ const batteryTileArt = artwork => `<span class="battery-tile-art" title="Categor
 export function batteryDirectory(area = technologies.find(item => item.id === "battery-technology")) {
   const cards = batteryGroups.map((group, index) => `<a class="battery-group-card"
     href="${e(siteURL(batteryGroupPath(group.id)))}" aria-label="${e(group.name)}">
-    ${batteryTileArt(batteryGroupArtwork(group, index === 0))}<h2>${e(group.name)}</h2></a>`).join("");
+    <h2>${e(group.name)}</h2>${batteryTileArt(batteryGroupArtwork(group, index === 0))}</a>`).join("");
   const projects = cases.filter(item => item.projectCode?.startsWith(area.casePrefix));
   return `${header("", area.name, "")}<nav class="container battery-directory battery-card-grid" aria-label="Battery categories">
     ${cards}</nav>${homeCases(projects, area)}`;
@@ -404,7 +406,7 @@ export function batteryDirectory(area = technologies.find(item => item.id === "b
 function batterySectionArtwork(section, priority) {
   const art = batterySectionImages[section.art];
   if (art.product) return productArtwork({id: art.product}, priority ? "battery-card" : undefined, "span");
-  return batteryIllustration(art.base, art.alt, priority);
+  return batteryIllustration(art.base, art.alt, priority, section.id === "carbon-materials" ? "(max-width: 640px) clamp(104px, 30vw, 148px), 168px" : batteryCardSizes);
 }
 
 function batteryEnquiry(item, topic, label) {
@@ -453,8 +455,13 @@ function batterySection(section, priority) {
     return batterySpecOption(product, spec, variant.name);
   }).join("");
   const collection = section.collection && products.find(item => item.id === section.collection);
-  const families = (section.families || []).map(slug =>
-    batteryInlineFamily(materialCollections[collection.id].find(family => family.slug === slug), category(collection.category).name)).join("");
+  const familyEntries = (section.families || []).map(slug => materialCollections[collection.id].find(family => family.slug === slug));
+  const renderFamily = family => batteryInlineFamily(family, category(collection.category).name);
+  const carbon = section.id === "carbon-materials";
+  const families = carbon ? [...new Set(familyEntries.map(family => family.group))].map(group =>
+    `<section class="carbon-family-group"><h3>${e(group)}</h3><div>${group === "Battery Carbons" ? items : ""}
+      ${familyEntries.filter(family => family.group === group).map(renderFamily).join("")}</div></section>`).join("")
+    : familyEntries.map(renderFamily).join("");
   const enquiryItem = section.enquiryItem || section.name;
   const enquiry = section.enquiryOnly ? batteryEnquiry(enquiryItem, "Li / Na battery materials & components", `Enquire about ${enquiryItem.toLowerCase()}`) : "";
   const service = section.service && services.find(item => item.id === section.service);
@@ -468,7 +475,7 @@ function batterySection(section, priority) {
   return `<details class="battery-section" id="${e(section.id)}" name="battery-sections">
     <summary aria-labelledby="${titleId}"><h2>${batteryTileArt(batterySectionArtwork(section, priority))}<span class="battery-section-title" id="${titleId}">${e(section.name)}</span></h2></summary>
     <div class="battery-section-body">${section.description ? `<p class="battery-section-description">${e(section.description)}</p>` : ""}
-      ${items}${variants}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
+      ${carbon ? "" : items}${variants}${families}${enquiry}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
 }
 
 export function batteryGroupDetail(group) {
@@ -551,7 +558,7 @@ const serviceArtwork = {
   "renewable-coupled-testing": "renewable-testing",
   "research-procurement": "glass-reactor-2000ml",
 };
-const servicePreview = (s, areaId) => `<article class="catalog-row product-module capability-card"><a class="product-module-link" href="${serviceURL(s.id, areaId)}" aria-label="${e(s.name)}"><figure class="module-figure">${productArtwork({id: s.image || serviceArtwork[s.id]})}</figure><div class="module-content"><div class="capability-title"><h2>${e(s.name)}</h2>${serviceBadge(s.badge)}</div><p class="module-description">${e(s.preview || s.description)}</p></div></a></article>`;
+const servicePreview = (s, areaId) => `<article class="catalog-row product-module capability-card"><a class="product-module-link" href="${serviceURL(s.id, areaId)}" aria-label="${e(s.name)}"><div class="catalog-card-heading capability-title"><h2>${e(s.name)}</h2>${serviceBadge(s.badge)}</div><figure class="module-figure">${productArtwork({id: s.image || serviceArtwork[s.id]})}</figure><div class="module-content"><p class="module-description">${e(s.preview || s.description)}</p></div></a></article>`;
 const modelList = (item, kind = "product") => !showModelSpecifications ? "" : `<section class="model-options" aria-label="Models and specifications"><h2>${kind === "service" ? "Types / options" : "Models / options"}</h2><ul class="model-list">${optionsFor(item, kind).map(spec => `<li class="model-option"><span class="model-name">${e(spec.name)}</span><button type="button" class="spec-link" data-spec-id="${e(spec.id)}" aria-label="Spec: ${e(spec.name)}">Spec</button></li>`).join("")}</ul></section>`;
 export function serviceDetail(s, areaId) {
   const area = areasForService(s.id).find(t => t.id === areaId) || areasForService(s.id)[0];

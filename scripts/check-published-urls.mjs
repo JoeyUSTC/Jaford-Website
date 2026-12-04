@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { batteryGroups } from "../src/battery-directory.js";
-import { batterySectionImages } from "../src/battery-section-images.js";
+import { batteryDirectoryArt, batterySectionImages } from "../src/battery-section-images.js";
 import { batteryGroupPath, movedPaths } from "../src/url-paths.js";
 import { resolveRoute } from "../src/routes.js";
 import { canonicalURL, origin } from "../src/seo.js";
@@ -124,7 +124,10 @@ for (let index = 0; index < paths.length; index += 4) {
       const links = new Set([...html.matchAll(/<a\b[^>]*?\bhref="([^"]+)"/g)].map(([, value]) => new URL(value, url).pathname));
       for (const group of batteryGroups) {
         assert.ok(links.has(batteryGroupPath(group.id) + "/"), `${url} links to ${group.name}`);
-        assert.ok(html.includes(`battery-groups/${group.id}-320.webp`) && html.includes(`battery-groups/${group.id}-640.webp`), `${url} contains responsive ${group.name} art`);
+        const folder = batteryDirectoryArt[group.id] ? "battery-directory" : "battery-groups";
+        const base = `images/${folder}/${group.id}`;
+        batteryArt.add(base);
+        assert.ok(html.includes(`${base}-320.webp`) && html.includes(`${base}-640.webp`), `${url} contains responsive ${group.name} art`);
       }
     }
     if (page.type === "battery-group") {

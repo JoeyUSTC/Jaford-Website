@@ -3,9 +3,9 @@ const illustration = (id, alt, directory = "battery-sections") => ({ base: `imag
 
 export const batterySectionImages = {
   "carbon-materials": illustration("carbon-materials", "Porous carbon granules in a sample dish"),
-  "cathode-powders": product("nfpp-powder"),
-  "anode-powders": product("cvd-silicon-carbon"),
-  binders: product("al-3001a"),
+  "cathode-powders": illustration("cathode-powders", "Cathode powder sample and jar"),
+  "anode-powders": illustration("anode-powders", "Dark powder sample in a jar"),
+  binders: illustration("binders", "Binder dispersion in a clear vial and sample dish"),
   "current-collectors": illustration("current-collectors", "Copper and aluminum current collector foils"),
   "sodium-ion-electrolytes": product("nfm-electrolyte"),
   "model-specific-electrolytes": illustration("model-specific-electrolytes", "Capped electrolyte sample vials"),
@@ -15,4 +15,10 @@ export const batterySectionImages = {
   "dry-pouch-cells": illustration("dry-pouch-cells", "Pouch envelope and dry electrode stack"),
   "filled-pouch-cells": product("research-pouch-cells"),
   "prismatic-cells": product("eve-lf100la"),
+};
+
+export const batteryDirectoryArt = {
+  "electrode-materials": "Granular electrode powder spilling from a laboratory scoop",
+  "electrode-sheets": "Thin coated electrode sheets with exposed copper edges",
+  "battery-cells": "Sealed prismatic and pouch cells with visible terminals",
 };
