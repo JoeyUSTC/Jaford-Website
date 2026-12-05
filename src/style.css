@@ -1837,7 +1837,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   display: flex; flex-direction: column-reverse;
 }
 .battery-group-page .battery-section-title {
-  border: 0; background: var(--canvas); padding: 10px 2px;
+  border: 0; background: var(--canvas); padding: 10px 12px;
 }
 .battery-group-page .battery-tile-art > .battery-card-image {
   max-width: 168px;
@@ -1929,11 +1929,54 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .catalog-list > :is(.catalog-family, .catalog-grade) { grid-column: 1 / -1; }
 .catalog-list > .catalog-grade { border-bottom: 1px solid var(--line); }
 
-.battery-shortcuts { list-style: none; padding: 0; margin: .65rem 0 0; }
-.home-sector .battery-shortcuts a { display: block; height: auto; padding-block: .3rem; font-size: .875rem; color: var(--brand-blue); }
+.battery-shortcuts { list-style: none; padding: 0; margin: .5rem 0 0; }
+.battery-shortcuts li { border-top: 1px solid var(--line); }
+.home-sector .battery-shortcuts a {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: auto;
+  min-height: 36px;
+  padding-block: .45rem;
+  font-size: .875rem;
+  line-height: 1.35;
+  color: var(--brand-blue);
+}
+@media (pointer: coarse) {
+  .home-sector .battery-shortcuts a { min-height: 44px; }
+}
 .home-sector .battery-shortcuts a:hover { text-decoration: underline; }
 @supports (grid-template-rows: subgrid) {
   #battery-technology .sector-card { grid-row: span 3; }
 }
-.battery-samples { margin-block: .5rem 1rem; }
-.battery-samples > summary { cursor: pointer; padding-block: .4rem; color: var(--brand-blue); }
+.battery-section-body :is(.plain-grade, .material-grade > summary) {
+  grid-template-columns: minmax(0, 1fr) 7.5rem 6.2rem;
+  line-height: 1.4;
+}
+.battery-section-body .grade-name { overflow-wrap: anywhere; }
+.battery-section-body .grade-name::before { content: none; }
+.battery-section-body .grade-ref { grid-column: 2; margin: 0; font-variant-numeric: tabular-nums; }
+.battery-section-body .grade-action { grid-column: 3; grid-row: 1; white-space: nowrap; }
+.battery-section-body summary:has(.grade-action):hover .grade-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.battery-samples { margin-block: 8px 16px; background: var(--surface-muted); }
+.battery-samples > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  color: var(--brand-blue);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.battery-samples[open] { padding: 0 12px 12px; }
+.battery-samples[open] > summary { padding-inline: 0; }
+@media (max-width: 640px) {
+  .battery-section-body :is(.plain-grade, .material-grade > summary) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    row-gap: 4px;
+  }
+  .battery-section-body .grade-name { grid-column: 1 / -1; }
+  .battery-section-body .grade-ref { grid-column: 1; grid-row: 2; }
+  .battery-section-body .grade-action { grid-column: 2; grid-row: 2; }
+}
