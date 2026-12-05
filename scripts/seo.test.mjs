@@ -238,7 +238,8 @@ test("the Battery directory and all five pictured categories are crawlable stati
   const home = read("/").match(/<section\b[^>]*\bid="battery-technology"[^>]*>[\s\S]*?<\/section>/)[0];
   const directory = read(parent.slice(0, -1));
   const linksToChildren = (html, route) => hrefs(html, route).filter(path => path.startsWith(parent) && path.split("#")[0] !== parent);
-  assert.deepEqual(linksToChildren(home, "/"), expectedLinks);
+  assert.deepEqual(linksToChildren(home, "/"), batteryGroups.flatMap((group, i) =>
+    [expectedLinks[i], ...group.sections.map(section => expectedLinks[i] + "#" + section.id)]));
   assert.deepEqual(linksToChildren(directory, parent), expectedLinks);
   assert.ok(!hrefs(home, "/").includes("/products/research-carbons/"));
   const batteryDirectory = directory.indexOf("battery-directory");

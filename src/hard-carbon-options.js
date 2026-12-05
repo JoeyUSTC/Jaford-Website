@@ -8,8 +8,8 @@ export const productReferences = {
     "Cellulose-derived Hard Carbon": "JF-HC-106",
   },
   "spherical-porous-carbon": {
-    "Alkaline Activated": "JF-SP-101",
-    "Water Activated": "JF-SP-102",
+    "Alkali-Activated Spherical Porous Carbon": "JF-SP-101",
+    "Water-Activated Spherical Porous Carbon": "JF-SP-102",
   },
   "electrolyte": {
     "NFM-compatible": "JF-EL-101",

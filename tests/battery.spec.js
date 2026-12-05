@@ -95,24 +95,17 @@ test("hard carbon belongs to anodes and collector finishes retain their original
   await expect(page.locator("#current-collectors #JF-CC-331")).toBeVisible();
 });
 
-test("all five electrode sections list expandable families directly, including single-grade families", async ({ page }) => {
+test("all electrode sections expose numbered entries without an intermediate disclosure", async ({ page }) => {
   await page.goto(electrodeMaterialsPath);
   const sections = page.locator(".battery-section-body");
   await expect(sections).toHaveCount(5);
   for (const section of await sections.all()) {
-    const families = section.locator(":scope > details.battery-inline-family");
-    expect(await families.count()).toBeGreaterThan(0);
-    await expect(section.locator(":scope > :not(.battery-inline-family,.battery-section-links)")).toHaveCount(0);
-    for (const family of await families.all()) {
-      await expect(family.locator(":scope > summary")).not.toContainText(/JF-|View spec/i);
-      expect(await family.locator(".grade-ref").count()).toBeGreaterThan(0);
-    }
+    expect(await section.locator(".grade-ref").count()).toBeGreaterThan(0);
+    await expect(section.locator("details .grade-list")).toHaveCount(0);
   }
   await page.locator("#carbon-materials > summary").click();
   for (const [id, ref, name] of [["mesoporous-carbon","JF-RC-108","Custom Mesoporous Carbon"],["carbon-nanotube-films","JF-RC-114","Custom Carbon Nanotube Film"]]) {
     const model = page.locator(`#${id} [id="${ref}"]`);
-    await expect(model).toBeHidden();
-    await page.locator(`#${id} > summary`).click();
     await expect(model).toBeVisible();
     await expect(model).toContainText(name);
     await expect(model).toContainText(ref);
@@ -231,7 +224,7 @@ test.describe("without JavaScript", () => {
           }
         }
         const photos = await body.locator("figure.material-photo img").evaluateAll(images => images.map(image => ({
-          key: image.closest(".material-grade, .battery-inline-family").id,
+          key: image.closest(".material-grade, .battery-entries").id,
           src: new URL(image.src).pathname,
           caption: image.closest("figure").querySelector("figcaption")?.textContent.trim(),
           alt: image.alt,

@@ -130,9 +130,7 @@ for (const { id, title, ref } of collections) {
     const selected = family.grades.find(grade => grade.ref === ref);
     await page.goto(`/products/${id}/#${ref}`);
     const main = page.getByRole("main");
-    const index = main.getByRole("navigation", { name: "Material families" });
-    await expect(index.getByRole("heading", { name: family.group, exact: true })).toHaveCount(0);
-    await expect(index.getByRole("link", { name: family.name, exact: true })).toHaveAttribute("href", `#${family.slug}`);
+    await expect(main.getByRole("navigation", {name: "Material families"})).toHaveCount(0);
     const gradeRows = main.locator('.material-grade[id^="JF-"]');
     expect((await gradeRows.evaluateAll(items => items.map(item => item.id))).sort()).toEqual(grades.map(grade => grade.ref).sort());
     const row = main.locator(`[id="${family.slug}"] details[id="${ref}"]`);
@@ -207,10 +205,11 @@ test.describe("with JavaScript disabled", () => {
     for (const { id } of collections) {
       await page.goto(`/products/${id}/`);
       for (const family of materialCollections[id]) {
-        const section = page.locator(`.battery-inline-family[id="${family.slug}"]`);
-        await section.locator(":scope > summary").click();
+        const section = page.locator(`.battery-entries[id="${family.slug}"]`);
+        const samples = section.locator(".battery-samples > summary");
+        if (await samples.count()) await samples.click();
         const plots = materialFigures[family.slug] || [];
-        const rendered = section.locator(":scope > .battery-option-body > .material-measurements figure.material-plot");
+        const rendered = section.locator(":scope > .battery-samples > .material-measurements figure.material-plot");
         await expect(rendered).toHaveCount(plots.length);
         for (const plot of plots) {
           const photo = page.getByRole("img", { name: plot.alt, exact: true });
@@ -231,7 +230,7 @@ test.describe("with JavaScript disabled", () => {
           if (!photo) continue;
           const scope = key === family.slug ? section : section.locator(`details[id="${key}"]`);
           if (key !== family.slug) await openMaterialDetails(scope);
-          const figure = scope.locator(key === family.slug ? ":scope > .battery-option-body > figure.material-photo" : "figure.material-photo");
+          const figure = scope.locator(key === family.slug ? ":scope > .battery-samples > figure.material-photo" : "figure.material-photo");
           const image = figure.getByRole("img", { name: photo.alt, exact: true });
           const caption = figure.locator("figcaption");
           if (key === family.slug) {

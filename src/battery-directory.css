@@ -212,13 +212,11 @@
   margin: 6px 0 14px;
 }
 
-.battery-inline-family,
 .battery-product-option {
   scroll-margin-top: 20px;
   border-top: 1px solid var(--line);
 }
 
-.battery-inline-family > summary,
 .battery-product-option > summary {
   display: flex;
   align-items: center;
@@ -232,12 +230,10 @@
   list-style: none;
 }
 
-.battery-inline-family > summary::-webkit-details-marker,
 .battery-product-option > summary::-webkit-details-marker {
   display: none;
 }
 
-.battery-inline-family > summary::after,
 .battery-product-option > summary::after {
   content: "";
   flex: none;
@@ -249,7 +245,6 @@
   transform: rotate(45deg);
 }
 
-.battery-inline-family[open] > summary::after,
 .battery-product-option[open] > summary::after {
   transform: rotate(225deg);
 }

@@ -35,7 +35,7 @@ export const batteryGroups = [
         id: "cathode-powders",
         name: "Cathode Powders",
         art: "cathode-powders",
-        variantFamily: {name: "NFPP Cathode Powders", id: "nfpp-powder"},
+        entriesAnchor: "nfpp-powder",
         variants: [
           { name: "NFPP", product: "nfpp-powder", option: "NFPP" },
           { name: "Rate-oriented NFPP", product: "nfpp-powder", option: "Rate-oriented NFPP" },
@@ -56,7 +56,7 @@ export const batteryGroups = [
         name: "Binders",
         description: "Binders for electrode formulation, including a styrene-butadiene rubber binder for negative electrodes.",
         art: "binders",
-        variantFamily: {name: "Electrode Binders", id: "electrode-binders"},
+        entriesAnchor: "electrode-binders",
         variants: [
           { name: "AL-3001A SBR binder", product: "battery-binders", option: "AL-3001A" },
           { name: "JONE-174 binder", product: "battery-binders", option: "JONE-174" },

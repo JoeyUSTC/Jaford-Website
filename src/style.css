@@ -1851,10 +1851,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .battery-group-page .battery-section[open] .battery-section-title::after {
   border-color: currentColor;
 }
-.battery-section-body > :is(.battery-inline-family, .grade-list) { max-width: 960px; margin-inline: auto; }
+.battery-section-body > :is(.battery-entries, .grade-list) { max-width: 960px; margin-inline: auto; }
 .home-sector .sector-heading h2 a { color: inherit; text-decoration: none; }
 .home-sector .sector-heading h2 a:hover { text-decoration: underline; }
-.battery-inline-family .grade-list { margin-top: 0; }
+.battery-entries .grade-list { margin-top: 0; }
 @media (max-width: 640px) {
   .battery-group-page .battery-tile-art > .battery-card-image {
     max-width: clamp(104px, 30vw, 148px);
@@ -1928,3 +1928,12 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 
 .catalog-list > :is(.catalog-family, .catalog-grade) { grid-column: 1 / -1; }
 .catalog-list > .catalog-grade { border-bottom: 1px solid var(--line); }
+
+.battery-shortcuts { list-style: none; padding: 0; margin: .65rem 0 0; }
+.home-sector .battery-shortcuts a { display: block; height: auto; padding-block: .3rem; font-size: .875rem; color: var(--brand-blue); }
+.home-sector .battery-shortcuts a:hover { text-decoration: underline; }
+@supports (grid-template-rows: subgrid) {
+  #battery-technology .sector-card { grid-row: span 3; }
+}
+.battery-samples { margin-block: .5rem 1rem; }
+.battery-samples > summary { cursor: pointer; padding-block: .4rem; color: var(--brand-blue); }

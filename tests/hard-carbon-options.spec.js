@@ -3,10 +3,9 @@ import {hardCarbonOptions} from '../src/hard-carbon-options.js';
 
 test('custom carbon families list types and open a contextual enquiry', async ({page}) => {
   for (const [section, name, options] of [['anode-powders', 'Custom Hard Carbon', hardCarbonOptions],
-    ['carbon-materials', 'Custom Spherical Porous Carbon', ['Alkaline Activated', 'Water Activated']]]) {
+    ['carbon-materials', 'Custom Spherical Porous Carbon', ['Alkali-Activated Spherical Porous Carbon', 'Water-Activated Spherical Porous Carbon']]]) {
     await page.goto('/battery-technology/electrode-materials/#' + section);
-    const family = page.locator('.battery-inline-family').filter({has: page.getByText(name, {exact:true})});
-    await family.locator('summary').click();
+    const family = page.locator(section === 'anode-powders' ? '#hard-carbon' : '#spherical-porous-carbon');
     await expect(family.locator('.grade-name')).toHaveText(options);
     await expect(family.locator('table')).toHaveCount(0);
     await family.getByRole('link').click();
@@ -25,7 +24,6 @@ test('all five battery category cards have equal width', async ({page}) => {
 test('electrode product rows reserve the same reference and spec columns', async ({page}) => {
   await page.goto('/battery-technology/electrode-materials/#cathode-powders');
   const family = page.locator('#nfpp-powder');
-  await family.locator(':scope > summary').click();
   const rows = family.locator('.plain-grade, .material-grade > summary');
   await expect(rows).toHaveCount(6);
   await expect(rows.locator('.grade-action')).toHaveCount(4);

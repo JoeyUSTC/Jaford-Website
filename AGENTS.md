@@ -1,6 +1,6 @@
 # JAFORD website iteration
 
-- Public catalog hierarchy: business area → primary category → secondary category → product family → product entry. Omit redundant levels. Use the same family disclosure across directories and full collections. Family headers contain only a name and chevron. Each concrete product row has a stable JF enquiry reference, with a specification control only for documented quantitative data. Services, projects and characterization instruments retain their own identities.
+- Battery catalog hierarchy: business area → primary category → secondary category → product entry. List products directly under their secondary category. Each concrete product row has a stable JF enquiry reference, with a specification control only for documented quantitative data. Services, projects and characterization instruments retain their own identities.
 
 - Decide image type by what the visitor is viewing. Broad category and capability navigation may use representative illustrations. On a published product or in a specification, show only an approved photograph or micrograph of the identified specimen. A family example must identify its scope; if it depicts a known JAFORD reference, name that reference. An exact model or grade result requires its own verified image binding regardless of route. Omit the image when there is no match. Identified instruments use their reviewed real photos even on the homepage and directory cards. Render measured curves separately from photographs. The Battery implementation and update instructions are in README.
 
