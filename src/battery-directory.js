@@ -15,7 +15,6 @@ export const batteryGroups = [
         name: "Carbon Materials",
         art: "carbon-materials",
         products: ["spherical-porous-carbon"],
-        related: {anchor: "anode-powders", label: "Hard carbon anode powders"},
         collection: "research-carbons",
         families: [
           "supercapacitor-activated-carbon",
@@ -74,7 +73,6 @@ export const batteryGroups = [
           "carbon-coated-current-collector-foils", "plated-current-collector-foils",
           "dry-electrode-current-collectors", "functional-current-collector-surfaces",
         ],
-        related: {page: "electrode-sheets", anchor: "electrode-sheet-surface-finishes", label: "Electrode sheet surface finishes"},
       },
     ],
   },

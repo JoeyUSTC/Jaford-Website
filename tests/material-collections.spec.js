@@ -80,7 +80,7 @@ async function openMaterialDetails(row) {
   await expect(row).toHaveAttribute("open", "");
 }
 
-test("the product catalog and related links still lead to the public material collections", async ({ page }) => {
+test("the product catalog still leads to the public material collections", async ({ page }) => {
   const carbonTitle = collections[0].title;
   await page.goto("/products/");
   const catalog = page.getByRole("main");
@@ -93,10 +93,7 @@ test("the product catalog and related links still lead to the public material co
   await catalog.getByRole("link", { name: "Current Collectors", exact: true }).click();
   await expect(page).toHaveURL(/\/products\/current-collectors\/\?from=catalog/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Current Collectors");
-  await expect(page.getByRole("navigation", { name: "Related materials" }).getByRole("link", {
-    name: carbonTitle,
-    exact: true,
-  })).toHaveAttribute("href", "/products/research-carbons/");
+  await expect(page.getByRole("navigation", { name: "Related materials" })).toHaveCount(0);
 });
 
 test("the standalone Hard Carbon link lands on the sodium-ion family in the existing carbon collection", async ({ page }) => {

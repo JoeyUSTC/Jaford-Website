@@ -19,7 +19,7 @@ for (const area of listedTechnologies.filter(item => item.id !== 'battery-techno
     })));
     expect(featured).toHaveLength(featuredItemsForArea(area).length + featuredInstrumentsForArea(area).length);
     expect(new Set(featured.map(item=>item.href)).size).toBe(featured.length);
-    await section.getByRole('link', {name:'Browse all',exact:true}).click();
+    await section.getByRole('heading', {level:2}).getByRole('link').click();
     await expect(page.locator('h1')).toHaveText(area.name);
     const directory = page.locator('.product-module');
     const items = itemsForArea(area);

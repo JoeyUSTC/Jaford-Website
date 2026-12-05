@@ -18,7 +18,7 @@ import { instrumentImages } from "./instrument-images.js";
 import { instrumentPath } from "./instrument-directory.js";
 import { instrumentProfiles } from "./instrument-profiles.js";
 import { categories, products, services } from "./catalog.js";
-import { isAreaListed, isProductCategoryListed, isProductListed, isServiceListed } from "./visibility.js";
+import { isProductCategoryListed, isProductListed, isServiceListed } from "./visibility.js";
 import {
   areasForProduct,
   areasForService,
@@ -117,8 +117,6 @@ const contact = () =>
   `<section class="section container service-section contact-section" id="contact"><div class="section-heading"><h2>Discuss your requirements</h2></div><div class="service-content"><p>Share your application, model or material, required quantity and timeline. We will review specifications, availability and scope before quoting.</p><div class="contact-actions">${inquiry("Send an Inquiry", "Other technical requirement")}<a class="contact-email" href="mailto:${contactEmail}">${contactEmail}</a></div></div></section>`;
 const header = (eyebrow, title, text) =>
   `<section class="hero container">${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}<h1 tabindex="-1">${title}</h1>${text ? `<p class="hero-description">${text}</p>` : ""}</section>`;
-const legacy = () => !isAreaListed({id: "fuel-cells-electrolyzers"}) ? "" :
-  `<aside class="legacy-ranges"><h3>Other JAFORD ranges</h3><p>Existing information on fuel cells, electrolyzers, electrocatalysis and advanced materials remains available.</p>${link(siteURL("/technologies/fuel-cells-electrolyzers"), "Fuel cells, electrolyzers & electrocatalysis")}${link(siteURL("/technologies/functional-materials"), "Advanced materials & synthesis")}</aside>`;
 const areaURL = (id) => siteURL(`/technologies/${id}`);
 const instrumentAnchor = instrument => `instrument-${instrument.id.toLowerCase()}`;
 const instrumentURL = instrument => siteURL(instrumentPath(instrument.id));
@@ -216,7 +214,7 @@ function homeSector(area) {
   for (const instrument of featuredInstrumentsForArea(area)) {
     cards.push(homeCard(instrument.name, instrumentURL(instrument), instrumentFigure(instrument), "", instrumentModels(instrument)));
   }
-  return `<section class="section container home-sector" id="${area.id}" aria-labelledby="home-${area.id}-title"><div class="sector-heading"><h2 id="home-${area.id}-title"><a href="${e(href)}">${e(area.name)}</a></h2>${link(href, "Browse all")}</div>${cards.length ? `<div class="sector-grid">${cards.join("")}</div>` : ""}</section>`;
+  return `<section class="section container home-sector" id="${area.id}" aria-labelledby="home-${area.id}-title"><div class="sector-heading"><h2 id="home-${area.id}-title"><a href="${e(href)}">${e(area.name)}</a></h2></div>${cards.length ? `<div class="sector-grid">${cards.join("")}</div>` : ""}</section>`;
 }
 const caseSummary = (item) => `<article class="case-summary"><h3><a href="${siteURL(`/cases/${item.id}`)}">${e(item.title)}</a></h3>${item.projectCode ? `<p class="project-code">${e(item.projectCode)}</p>` : ""}<p class="case-excerpt">${e(item.summary)}</p></article>`;
 const caseSummaries = () => cases.map(caseSummary).join("");
@@ -315,8 +313,8 @@ export function productCatalog(params) {
     const text = normalize([p.name, p.description, category(p.category).name, ...p.models, ...Object.entries(productReferences[p.id] || {}).flat(), ...designations, ...collectionTerms].join(" "));
     return terms.every(term => text.includes(term));
   });
-  const categoryNav = `<aside class="catalog-sidebar"><h2>Product categories</h2><nav aria-label="Product categories"><a href="${siteURL(`/products${query ? `?q=${encodeURIComponent(query)}` : ""}`)}" ${!selected ? 'aria-current="page"' : ""}>All products <span>${listedProducts.length}</span></a>${listedCategories.map(c=>`<a href="${e(siteURL(`/products?${new URLSearchParams({category:c.id,...(query?{q:query}:{})})}`))}" ${selected===c.id?'aria-current="page"':""}>${e(c.name)} <span>${listedProducts.filter(p=>p.category===c.id).length}</span></a>`).join("")}</nav><p>Model specifications and availability are confirmed with your quotation.</p></aside>`;
-  return `${header("Product index", "All products", "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map(resultCard).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div>${legacy()}</section>${contact()}`;
+  const categoryNav = `<aside class="catalog-sidebar"><h2>Product categories</h2><nav aria-label="Product categories"><a href="${siteURL(`/products${query ? `?q=${encodeURIComponent(query)}` : ""}`)}" ${!selected ? 'aria-current="page"' : ""}>All products <span>${listedProducts.length}</span></a>${listedCategories.map(c=>`<a href="${e(siteURL(`/products?${new URLSearchParams({category:c.id,...(query?{q:query}:{})})}`))}" ${selected===c.id?'aria-current="page"':""}>${e(c.name)} <span>${listedProducts.filter(p=>p.category===c.id).length}</span></a>`).join("")}</nav></aside>`;
+  return `${header("", "All products", "Availability and lead time are confirmed by quotation.")}<section class="container catalog-section" aria-label="Product catalog"><div class="catalog-layout">${categoryNav}<div class="catalog-results"><form id="catalog-filters" class="catalog-filters"><label>Category<select name="category" id="category-filter" aria-label="Category"><option value="">All categories</option>${listedCategories.map((c) => `<option value="${c.id}" ${c.id === selected ? "selected" : ""}>${c.name}</option>`).join("")}</select></label><label>Search products<input type="search" name="q" value="${e(query)}" placeholder="Name, model or keywords"></label><button class="button button-dark" type="submit">Search</button>${link(siteURL("/products"), "Reset filters")}</form><p class="catalog-count" role="status">${matches.length} ${matches.length === 1 ? "product" : "products"}${query ? ` matching “${e(query)}”` : ""}${selected ? ` in ${e(category(selected).name)}` : ""}</p><div class="catalog-list product-grid">${matches.map(resultCard).join("") || '<div class="empty-state"><h2>No products match these filters</h2><p>Try a model code, another category or reset the filters.</p></div>'}</div></div></div></section>${contact()}`;
 }
 const customCarbonFamilies = {
   "hard-carbon": { name: "Custom Hard Carbon", options: productReferences["hard-carbon"] },
@@ -491,43 +489,20 @@ function batterySection(section, priority) {
     return batteryEntries(family);
   }).join("");
   const service = section.service && services.find(item => item.id === section.service);
-  const related = section.related;
-  const context = [
-    service && link(serviceURL(service.id), e(service.name)),
-    related && link((related.page ? siteURL(batteryGroupPath(related.page)) : "") + `#${e(related.anchor)}`, e(related.label)),
-    section.id === "carbon-materials" && link(productURL(section.collection), "Full electrode and porous carbon range"),
-  ].filter(Boolean).join("");
   const titleId = `section-title-${e(section.id)}`;
   return `<details class="battery-section" id="${e(section.id)}" name="battery-sections">
     <summary aria-labelledby="${titleId}"><h2>${batteryTileArt(batterySectionArtwork(section, priority))}<span class="battery-section-title" id="${titleId}">${e(section.name)}</span></h2></summary>
     <div class="battery-section-body">
-      ${productsMarkup}${variantMarkup}${section.id === "filled-pouch-cells" ? pouchPerformance() : ""}${families}${section.selectionNote ? `<p class="battery-section-description">${e(section.selectionNote)}</p>` : ""}${context ? `<div class="battery-section-links">${context}</div>` : ""}</div></details>`;
+      ${productsMarkup}${variantMarkup}${section.id === "filled-pouch-cells" ? pouchPerformance() : ""}${families}${section.selectionNote ? `<p class="battery-section-description">${e(section.selectionNote)}</p>` : ""}${service ? `<div class="battery-section-links">${link(serviceURL(service.id), e(service.name))}</div>` : ""}</div></details>`;
 }
 
 export function batteryGroupDetail(group) {
-  const siblingLinks = batteryGroups.filter(item => item.id !== group.id).map(item =>
-    link(siteURL(batteryGroupPath(item.id)), e(item.name))).join("");
   return `<article class="container detail-page battery-group-page" data-battery-group="${e(group.id)}">
     <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span>
       <a href="${e(areaURL("battery-technology"))}">Battery Technology</a></nav>
     <h1 tabindex="-1">${e(group.name)}</h1>
     <div class="battery-card-grid battery-sections">${group.sections.map((section, index) => batterySection(section, index === 0)).join("")}</div>
-    <nav class="battery-siblings" aria-label="Other battery categories">${siblingLinks}</nav>
   </article>`;
-}
-
-function relatedMaterials(id) {
-  const ranges = {
-    "research-carbons": [["current-collectors", "Current Collectors"]],
-    "current-collectors": [["research-carbons", "Electrode & Porous Carbons"]],
-    "spherical-porous-carbon": [["research-carbons", "Explore electrode and porous carbons"]],
-    "hard-carbon": [["research-carbons", "View hard-carbon grades", "sodium-ion-hard-carbon"]],
-    "copper-sheet": [["current-collectors", "Explore electrode current collectors"]],
-  };
-  const links = ranges[id];
-  if (!links) return "";
-  return `<nav class="related-materials" aria-label="Related materials">${links.map(([product, name, anchor]) =>
-    link(siteURL(`/products/${product}`) + (anchor ? "#" + anchor : ""), e(name))).join("")}</nav>`;
 }
 
 export function productDetail(p, areaId, params = new URLSearchParams()) {
@@ -555,10 +530,10 @@ export function productDetail(p, areaId, params = new URLSearchParams()) {
   const specs = battery && !p.collection && !custom ? optionsFor(p) : [];
   const rows = specs.map(spec => batterySpecOption(p, spec, spec.name, specs.length === 1)).join("");
   const productSpecs = rows && productReferences[p.id] ? `<ul class="grade-list">${rows}</ul>` : rows;
-  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}</section>` : ""}${relatedMaterials(p.id)}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
+  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}</section>` : ""}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
 }
 export function serviceCatalog() {
-  return `${header("Service index", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
+  return `${header("", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
 }
 const serviceArtwork = {
   "polymer-resin-synthesis": "rd-polymer-reactor",

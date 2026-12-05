@@ -58,7 +58,7 @@ test("the home and Battery Technology directories share five illustrated categor
     await expect(image).toHaveAttribute("alt", /illustration$/i);
     images.set(slug, await image.evaluate(element => element.src));
   }
-  await home.getByRole("link", { name: "Browse all", exact: true }).click();
+  await home.getByRole("link", { name: "Battery Technology", exact: true }).click();
   await expect(page).toHaveURL(/\/battery-technology\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Battery Technology");
 
@@ -238,6 +238,7 @@ test.describe("without JavaScript", () => {
           }
         }
         await expect(body.locator(".battery-samples")).toHaveCount(0);
+        if (!section.service) await expect(body.locator(".battery-section-links")).toHaveCount(0);
         await expect(body.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
         for (const family of families.filter(family => materialFigures[family.slug])) {
           await expect(body.locator(`details[id="${familySampleRefs[family.slug]}"] .family-spec-evidence .material-plot`))
