@@ -10,15 +10,6 @@ const collections = [
 ];
 const nestedOption = "JF-CC-330";
 
-function expectGradeEmail(href, ref) {
-  const draft = new URL(href);
-  expect(draft.protocol).toBe("mailto:");
-  expect(draft.pathname).toBe("info@jaford.com");
-  expect(draft.searchParams.get("subject")).toContain(ref);
-  expect(draft.searchParams.get("body")).toContain(ref);
-  return draft;
-}
-
 async function expectLocalImage(page, image, asset) {
   await expect(image).toHaveAttribute("width", String(asset.width));
   await expect(image).toHaveAttribute("height", String(asset.height));
@@ -152,46 +143,24 @@ for (const { id, title, ref } of collections) {
     await expect(row).not.toHaveAttribute("open");
     await page.keyboard.press("Space");
     await expect(row).toHaveAttribute("open", "");
-    await expect(row.locator(".grade-enquiry")).toBeVisible();
+    await expect(main.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
     expect(JSON.stringify(families)).not.toMatch(/"(sourceModel|zhName|sourcePage|notes)"\s*:/);
     await expect(main).not.toContainText(/\p{Script=Han}/u);
   });
 
-  test(`${title} prepares an editable grade-specific enquiry locally`, async ({ page }) => {
-    await page.goto(`/products/${id}/#${ref}`);
-    const enquiry = page.locator(`#${ref} .grade-enquiry`);
-    expectGradeEmail(await enquiry.getAttribute("href"), ref);
-    await enquiry.click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("textbox", { name: /Product \/ service/ })).toHaveValue(new RegExp(ref));
-    const requests = [];
-    page.on("request", request => {
-      if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) requests.push(request.url());
-    });
-    await dialog.getByLabel("Your name").fill("Materials Researcher");
-    await dialog.getByLabel("Work email").fill("research@example.com");
-    await dialog.getByLabel("Your requirements").fill("Please confirm availability for a laboratory trial.");
-    await dialog.getByRole("button", { name: "Prepare my inquiry" }).click();
-    await expect(dialog.locator("#inquiry-result")).toContainText("Nothing has been sent.");
-    const draft = expectGradeEmail(await dialog.getByRole("link", { name: "Open email draft" }).getAttribute("href"), ref);
-    expect(draft.searchParams.get("body")).toContain("laboratory trial");
-    expect(requests).toEqual([]);
-    await dialog.getByRole("button", { name: "Edit your inquiry" }).click();
-    await expect(dialog.getByLabel("Your requirements")).toHaveValue("Please confirm availability for a laboratory trial.");
-  });
+
 }
 
 test.describe("with JavaScript disabled", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("customers can read grades and prepare a referenced email from both collections", async ({ page }) => {
+  test("customers can read grades from both collections", async ({ page }) => {
     for (const { id, ref } of collections) {
       await page.goto(`/products/${id}/`);
       const row = page.locator(`details[id="${ref}"]`);
       await openMaterialDetails(row);
-      const enquiry = row.locator(".grade-enquiry");
-      await expect(enquiry).toBeVisible();
-      expectGradeEmail(await enquiry.getAttribute("href"), ref);
+      await expect(row.locator("table")).toBeVisible();
+      await expect(row.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
     }
     await page.goto("/products/current-collectors/");
     await expect(page.locator(`li[id="${nestedOption}"]`)).toHaveCount(1);
@@ -215,8 +184,8 @@ test.describe("with JavaScript disabled", () => {
           const photo = page.getByRole("img", { name: plot.alt, exact: true });
           const figure = rendered.filter({ has: photo });
           const image = figure.getByRole("img", { name: plot.alt, exact: true });
-          await expect(figure.locator("figcaption")).toContainText(plot.caption);
-          const labels = figure.locator(".plot-axes");
+          await expect(figure.locator("figcaption")).toHaveClass("visually-hidden");
+          const labels = figure.locator("figcaption");
           await expect(labels).toContainText(plot.xAxis);
           await expect(labels).toContainText(plot.yAxis);
           if (plot.xUnit) await expect(labels).toContainText(plot.xUnit);
@@ -235,7 +204,7 @@ test.describe("with JavaScript disabled", () => {
           const figure = scope.locator("figure.material-photo");
           const image = figure.getByRole("img", { name: photo.alt, exact: true });
           const caption = figure.locator("figcaption");
-          if (isFamilyPhoto && !exact) await expect(caption).toContainText(/^Family example\b/);
+          if (isFamilyPhoto && !exact) await expect(caption).toHaveCount(0);
           else await expect(caption).toContainText(exact.ref);
           await expectLocalImage(page, image, photo);
           seenPhotos.add(key);

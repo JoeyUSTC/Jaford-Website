@@ -306,5 +306,3 @@
 
 .option-spec { margin-inline-start: auto; color: var(--brand-blue); font-size: 14px; }
 .plain-option { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 960px; margin: 0 auto; padding-block: 12px; border-top: 1px solid var(--line); }
-
-.plain-option .grade-enquiry { margin: 0; }

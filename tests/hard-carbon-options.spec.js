@@ -1,18 +1,16 @@
 import {test, expect} from '@playwright/test';
 import {hardCarbonOptions} from '../src/hard-carbon-options.js';
 
-test('custom carbon families keep contextual enquiries below the product list', async ({page}) => {
-  for (const [section, name, options] of [['anode-powders', 'Custom Hard Carbon', hardCarbonOptions],
-    ['carbon-materials', 'Custom Spherical Porous Carbon', ['Alkali-Activated Spherical Porous Carbon', 'Water-Activated Spherical Porous Carbon']]]) {
+test('custom carbon families list numbered options without contextual enquiries', async ({page}) => {
+  for (const [section, options] of [['anode-powders', hardCarbonOptions],
+    ['carbon-materials', ['Alkali-Activated Spherical Porous Carbon', 'Water-Activated Spherical Porous Carbon']]]) {
     await page.goto('/battery-technology/electrode-materials/#' + section);
     const product = section === 'anode-powders' ? 'hard-carbon' : 'spherical-porous-carbon';
     const family = page.locator('#' + product);
     await expect(family.locator('.grade-name')).toHaveText(options);
     await expect(family.locator('table')).toHaveCount(0);
     await expect(family.getByRole('link')).toHaveCount(0);
-    await page.locator('#' + section + ' .battery-section-links .grade-enquiry').click();
-    await expect(page.getByRole('dialog').locator('[name=item]')).toHaveValue(name);
-    await page.keyboard.press('Escape');
+    await expect(page.locator('#' + section).locator('[data-inquiry], a[href^=mailto]')).toHaveCount(0);
   }
 });
 

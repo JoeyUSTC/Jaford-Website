@@ -441,7 +441,9 @@ test("Battery catalog pages put specifications and specimen images ahead of intr
     const page = resolveRoute(route);
     if (page.type !== "battery-group" && !(page.type === "product" && isBatteryProduct(page.item))) continue;
     const main = read(route).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
-    assert.doesNotMatch(main, /class="(?:detail-description|battery-section-description|collection-note)"/, route);
+    assert.doesNotMatch(main, /class="(?:detail-description|collection-note)"/, route);
+    if (route !== "/battery-technology/battery-separators") assert.doesNotMatch(main, /class="battery-section-description"/, route);
+    assert.doesNotMatch(main, /\bdata-inquiry\b|href="mailto:/i, route);
     assert.doesNotMatch(main, /Three further models|Compare three models|The reference measurement pairs/, route);
   }
   const collectors = read("/products/current-collectors");

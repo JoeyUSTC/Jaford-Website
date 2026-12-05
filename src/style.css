@@ -1641,7 +1641,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .material-collection h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; }
 .material-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 18px 28px; }
 .grade-list { list-style: none; margin: 0; padding: 0; }
-.material-index a, .grade-enquiry { color: var(--brand-blue); text-decoration: underline; text-underline-offset: 3px; }
+.material-index a { color: var(--brand-blue); text-decoration: underline; text-underline-offset: 3px; }
 .material-index a { display: inline-block; padding-block: 3px; line-height: 1.4; font-size: 14px; }
 .grade-body > p, .material-measurements > p { color: var(--muted); font-size: 15px; line-height: 1.65; }
 .material-photo { margin: 0; }
@@ -1666,12 +1666,11 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .grade-name { font-weight: 500; }
 .grade-name::before { content: '•'; margin-right: .6em; color: var(--muted); }
 .grade-ref { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.grade-action, .grade-enquiry { font-size: 14px; }
+.grade-action { font-size: 14px; }
 .grade-action { color: var(--brand-blue); text-align: right; }
 .grade-action::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 3px 3px 7px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .material-grade[open] > summary .grade-action::after { transform: rotate(225deg); margin-bottom: 0; }
 .grade-body { max-width: 800px; margin: 0 0 16px 16px; }
-.grade-enquiry { display: inline-block; margin: 10px 0 0; padding-block: 4px; }
 .related-materials { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 25px; }
 @media (max-width: 640px) {
   .material-plot .plot-axes { display: block; position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible; white-space: normal; margin: 5px 0 0; }

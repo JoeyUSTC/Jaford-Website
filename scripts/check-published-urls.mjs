@@ -133,6 +133,10 @@ for (let index = 0; index < paths.length; index += 4) {
         assert.ok(html.includes(`${base}-320.webp`) && html.includes(`${base}-640.webp`), `${url} contains responsive ${group.name} art`);
       }
     }
+    if (page.type === "battery-group" || page.item?.collection) {
+      const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+      assert.doesNotMatch(main, /\bdata-inquiry\b|href="mailto:/i, `${url} catalog has no enquiry prompts`);
+    }
     if (page.type === "battery-group") {
       assert.match(html, /"@type":"CollectionPage"/, `${url} collection metadata`);
       for (const section of page.item.sections) {
@@ -145,7 +149,7 @@ for (let index = 0; index < paths.length; index += 4) {
         for (const familySlug of section.families || []) {
           const family = materialCollections[section.collection].find(item => item.slug === familySlug);
           for (const grade of family.grades) {
-            assert.ok(html.includes(`id="${grade.ref}"`) && gradeHasSpec(grade) === html.includes(`data-material-ref="${grade.ref}"`), `${url} local specs and enquiry ${grade.ref}`);
+            assert.ok(html.includes(`id="${grade.ref}"`), `${url} local catalog entry ${grade.ref}`);
           }
         }
       }
@@ -157,7 +161,7 @@ for (let index = 0; index < paths.length; index += 4) {
       for (const family of families) {
         assert.ok(html.includes(`id="${family.slug}"`), `${url} family ${family.slug}`);
         for (const grade of family.grades) {
-          assert.ok(html.includes(`id="${grade.ref}"`) && gradeHasSpec(grade) === html.includes(`data-material-ref="${grade.ref}"`), `${url} grade and enquiry ${grade.ref}`);
+          assert.ok(html.includes(`id="${grade.ref}"`), `${url} catalog entry ${grade.ref}`);
         }
       }
       assert.match(html, /name="robots" content="index, follow/, `${url} collection indexable`);

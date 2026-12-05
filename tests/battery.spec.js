@@ -125,7 +125,7 @@ test("an Electrode Materials reference opens all inline disclosures and survives
     expect(await grade.locator("xpath=ancestor::details").evaluateAll(details => details.every(item => item.open))).toBe(true);
     await expect(grade).toHaveAttribute("open", "");
     await expect(grade.locator("summary")).toBeInViewport();
-    await expect(grade.locator(".grade-enquiry")).toHaveAttribute("href", new RegExp(`^mailto:info@jaford\\.com.*${reference}`));
+    await expect(grade.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/battery-technology/electrode-materials/#${reference}$`));
   }
 });
@@ -223,6 +223,7 @@ test.describe("without JavaScript", () => {
           key: image.closest("details.material-grade")?.id,
           src: new URL(image.src).pathname,
           caption: image.closest("figure").querySelector("figcaption")?.textContent.trim(),
+          familyLabel: image.closest(".family-spec-evidence")?.querySelector("p")?.textContent,
           alt: image.alt,
         })));
         expect(photos.map(photo => photo.key).sort(), section.id).toEqual([...expected.keys()].sort());
@@ -230,12 +231,14 @@ test.describe("without JavaScript", () => {
           const approved = expected.get(photo.key);
           expect(photo.src).toBe(`/${approved.photo.src}`);
           expect(photo.alt).toContain(approved.photo.alt);
-          expect(photo.caption).toMatch(approved.exact ? new RegExp(photo.key) : /^Family example\b/);
+          if (approved.exact) expect(photo.caption).toContain(photo.key);
+          else {
+            expect(photo.caption).toBeUndefined();
+            expect(photo.familyLabel).toBe("Family example");
+          }
         }
         await expect(body.locator(".battery-samples")).toHaveCount(0);
-        if (section.id === "carbon-materials" || section.id === "anode-powders") {
-          await expect(body.locator(".grade-enquiry:not(details.material-grade *, .battery-section-links *)")).toHaveCount(0);
-        }
+        await expect(body.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
         for (const family of families.filter(family => materialFigures[family.slug])) {
           await expect(body.locator(`details[id="${familySampleRefs[family.slug]}"] .family-spec-evidence .material-plot`))
             .toHaveCount(materialFigures[family.slug].length);
@@ -254,7 +257,7 @@ test.describe("without JavaScript", () => {
   });
 });
 
-test("Electrode Sheets separates documented cathodes from custom anode-sheet enquiries", async ({ page }) => {
+test("Electrode Sheets separates documented cathodes from anode-sheet services", async ({ page }) => {
   await page.goto(`${batteryPath}electrode-sheets/`);
   const cards = page.locator(".battery-group-page .battery-section");
   expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets", "sheet-finishes"]);
@@ -270,21 +273,21 @@ test("Electrode Sheets separates documented cathodes from custom anode-sheet enq
   await openSection(anodes);
   await expect(anodes.locator("table, details.material-grade")).toHaveCount(0);
   await expect(anodes.getByRole("link", { name: "Electrode processing", exact: true })).toBeVisible();
-  await expect(anodes.getByRole("link", { name: /enquire about anode sheets/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
 });
 
-test("Battery Separators provides enquiry help without publishing an unsupported model or spec", async ({ page }) => {
+test("Battery Separators shows selection context without a product model", async ({ page }) => {
   await page.goto(`${batteryPath}battery-separators/`);
   const section = page.locator("#separator-requirements.battery-section");
   await openSection(section);
   await expect(section.locator("table, .material-grade, .battery-product-option")).toHaveCount(0);
-  await expect(section.getByRole("link", { name: /enquire about separators/i })).toHaveAttribute("href", /^mailto:info@jaford\.com/);
+  await expect(section.locator(".battery-section-description")).toContainText("cell chemistry");
+  await expect(section.locator("[data-inquiry], a[href^=mailto]")).toHaveCount(0);
 });
 
-test("the named prismatic cell retains specifications and enquiry without a surrogate photo", async ({ page }) => {
+test("the named prismatic cell shows specifications without a surrogate photo", async ({ page }) => {
   await page.goto("/products/eve-lf100la/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("EVE LF100LA prismatic cell");
   await expect(page.locator("main figure, main img")).toHaveCount(0);
   await expect(page.getByRole("table")).toContainText("3.2 V");
-  await expect(page.locator(".grade-enquiry")).toHaveAttribute("href", /^mailto:info@jaford\.com\?subject=.*LF100LA/);
+  await expect(page.locator("main [data-inquiry], main a[href^=mailto]")).toHaveCount(0);
 });

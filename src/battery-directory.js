@@ -108,16 +108,14 @@ export const batteryGroups = [
   {
     id: "battery-separators",
     name: "Battery Separators",
-    description: "Discuss separator requirements for your research cell.",
+    description: "Separator selection for research cells.",
     alt: "Representative battery separator film",
     sections: [
       {
         id: "separator-requirements",
         name: "Separator Selection",
-        enquiryItem: "Separators",
-        description: "Include your cell chemistry, electrode dimensions and electrolyte when enquiring.",
+        selectionNote: "Separator selection depends on cell chemistry, electrolyte and electrode dimensions.",
         art: "separator-requirements",
-        enquiryOnly: true,
       },
     ],
   },
@@ -140,10 +138,8 @@ export const batteryGroups = [
       {
         id: "anode-sheets",
         name: "Anode Sheets",
-        description: "For a coating trial, specify the anode material, current collector, target mass loading, coating sides and sheet dimensions.",
         art: "anode-sheets",
         service: "electrode-processing",
-        enquiryOnly: true,
       },
       {
         id: "sheet-finishes", name: "Surface Finishes", art: "sheet-finishes",
