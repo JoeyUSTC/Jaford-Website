@@ -1961,16 +1961,12 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.battery-samples { margin-block: 8px 16px; background: var(--surface-muted); }
-.battery-samples > summary {
-  cursor: pointer;
-  padding: 10px 12px;
-  color: var(--brand-blue);
-  font-size: .875rem;
-  line-height: 1.4;
+.family-spec-evidence {
+  margin-block: 14px;
+  padding: 12px;
+  background: var(--surface-muted);
 }
-.battery-samples[open] { padding: 0 12px 12px; }
-.battery-samples[open] > summary { padding-inline: 0; }
+.family-spec-evidence > p { margin: 0 0 10px; color: var(--muted); font-size: .875rem; }
 @media (max-width: 640px) {
   .battery-section-body :is(.plain-grade, .material-grade > summary) {
     grid-template-columns: minmax(0, 1fr) max-content;

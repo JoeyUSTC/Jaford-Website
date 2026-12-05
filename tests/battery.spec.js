@@ -1,7 +1,7 @@
 import { electrodeFigures } from "../src/sodium-electrode-grades.js";
 import { pouchFigures } from "../src/pouch-measurements.js";
 import { expect, test } from "@playwright/test";
-import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
+import { familySampleRefs } from "../src/battery-product-media.js";
 import { batteryGroups } from "../src/battery-directory.js";
 import { materialFigures } from "../src/material-figures.js";
 import { materialPhotos } from "../src/material-photos.js";
@@ -211,20 +211,16 @@ test.describe("without JavaScript", () => {
         const body = page.locator(`#${section.id} > .battery-section-body`);
         const families = (materialCollections[section.collection] || []).filter(family => section.families?.includes(family.slug));
         const expected = new Map();
-        const sampleRefs = new Map();
         for (const family of families) {
-          const familyPhoto = familyHasData(family) && materialPhotos[family.slug];
-          if (familyPhoto) expected.set(family.slug, familyPhoto);
-          for (const { ref } of family.grades.filter(gradeHasSpec)) {
-            const photo = materialPhotos[ref];
-            if (!photo) continue;
-            expected.set(ref, photo);
-            sampleRefs.set(ref, ref);
-            if (photo === familyPhoto) sampleRefs.set(family.slug, ref);
+          for (const { ref } of family.grades) {
+            if (materialPhotos[ref]) expected.set(ref, { photo: materialPhotos[ref], exact: true });
           }
+          const ref = familySampleRefs[family.slug];
+          const photo = materialPhotos[family.slug];
+          if (photo && expected.get(ref)?.photo !== photo) expected.set(ref, { photo, exact: false });
         }
         const photos = await body.locator("figure.material-photo img").evaluateAll(images => images.map(image => ({
-          key: image.closest(".material-grade, .battery-entries").id,
+          key: image.closest("details.material-grade")?.id,
           src: new URL(image.src).pathname,
           caption: image.closest("figure").querySelector("figcaption")?.textContent.trim(),
           alt: image.alt,
@@ -232,11 +228,17 @@ test.describe("without JavaScript", () => {
         expect(photos.map(photo => photo.key).sort(), section.id).toEqual([...expected.keys()].sort());
         for (const photo of photos) {
           const approved = expected.get(photo.key);
-          expect(photo.src).toBe(`/${approved.src}`);
-          expect(photo.alt).toContain(approved.alt);
-          expect(photo.caption, photo.key).toBeTruthy();
-          if (!photo.key.startsWith("JF-")) expect(photo.caption).toMatch(/^Family example\b/);
-          if (sampleRefs.has(photo.key)) expect(photo.caption).toContain(sampleRefs.get(photo.key));
+          expect(photo.src).toBe(`/${approved.photo.src}`);
+          expect(photo.alt).toContain(approved.photo.alt);
+          expect(photo.caption).toMatch(approved.exact ? new RegExp(photo.key) : /^Family example\b/);
+        }
+        await expect(body.locator(".battery-samples")).toHaveCount(0);
+        if (section.id === "carbon-materials" || section.id === "anode-powders") {
+          await expect(body.locator(".grade-enquiry:not(details.material-grade *, .battery-section-links *)")).toHaveCount(0);
+        }
+        for (const family of families.filter(family => materialFigures[family.slug])) {
+          await expect(body.locator(`details[id="${familySampleRefs[family.slug]}"] .family-spec-evidence .material-plot`))
+            .toHaveCount(materialFigures[family.slug].length);
         }
         const figures = families.flatMap(family => materialFigures[family.slug] || []);
         if (section.id === "filled-pouch-cells") figures.push(...pouchFigures);

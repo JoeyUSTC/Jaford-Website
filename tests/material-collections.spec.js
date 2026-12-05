@@ -1,4 +1,4 @@
-import { familyHasData, gradeHasSpec } from "../src/product-evidence.js";
+import { familySampleRefs } from "../src/battery-product-media.js";
 import { expect, test } from "@playwright/test";
 import { materialFigures } from "../src/material-figures.js";
 import { materialPhotos } from "../src/material-photos.js";
@@ -85,7 +85,7 @@ async function expectMeasuredPlot(page, plot) {
 async function openMaterialDetails(row) {
   const group = row.locator("xpath=ancestor::details[1]");
   if (await group.count() && await group.getAttribute("open") === null) await group.locator("summary").first().click();
-  await row.locator("summary").first().click();
+  if (await row.getAttribute("open") === null) await row.locator("summary").first().click();
   await expect(row).toHaveAttribute("open", "");
 }
 
@@ -206,10 +206,10 @@ test.describe("with JavaScript disabled", () => {
       await page.goto(`/products/${id}/`);
       for (const family of materialCollections[id]) {
         const section = page.locator(`.battery-entries[id="${family.slug}"]`);
-        const samples = section.locator(".battery-samples > summary");
-        if (await samples.count()) await samples.click();
+        const sample = section.locator(`details[id="${familySampleRefs[family.slug]}"]`);
         const plots = materialFigures[family.slug] || [];
-        const rendered = section.locator(":scope > .battery-samples > .material-measurements figure.material-plot");
+        if (plots.length) await openMaterialDetails(sample);
+        const rendered = sample.locator(".family-spec-evidence figure.material-plot");
         await expect(rendered).toHaveCount(plots.length);
         for (const plot of plots) {
           const photo = page.getByRole("img", { name: plot.alt, exact: true });
@@ -225,19 +225,18 @@ test.describe("with JavaScript disabled", () => {
           seenPlots.add(plot.src);
         }
 
-        for (const key of [...(familyHasData(family) ? [family.slug] : []), ...family.grades.filter(gradeHasSpec).map(grade => grade.ref)]) {
+        for (const key of [family.slug, ...family.grades.map(grade => grade.ref)]) {
           const photo = materialPhotos[key];
           if (!photo) continue;
-          const scope = key === family.slug ? section : section.locator(`details[id="${key}"]`);
-          if (key !== family.slug) await openMaterialDetails(scope);
-          const figure = scope.locator(key === family.slug ? ":scope > .battery-samples > figure.material-photo" : "figure.material-photo");
+          const isFamilyPhoto = key === family.slug;
+          const exact = family.grades.find(({ ref }) => materialPhotos[ref] === photo);
+          const scope = isFamilyPhoto ? sample : section.locator(`details[id="${key}"]`);
+          await openMaterialDetails(scope);
+          const figure = scope.locator("figure.material-photo");
           const image = figure.getByRole("img", { name: photo.alt, exact: true });
           const caption = figure.locator("figcaption");
-          if (key === family.slug) {
-            await expect(caption).toContainText(/^Family example\b/);
-            const sample = family.grades.find(({ ref }) => materialPhotos[ref] === photo);
-            if (sample) await expect(caption).toContainText(sample.ref);
-          } else await expect(caption).toContainText(key);
+          if (isFamilyPhoto && !exact) await expect(caption).toContainText(/^Family example\b/);
+          else await expect(caption).toContainText(exact.ref);
           await expectLocalImage(page, image, photo);
           seenPhotos.add(key);
         }
@@ -247,6 +246,6 @@ test.describe("with JavaScript disabled", () => {
     expect(seenPlots.size).toBe(7);
     expect(seenPhotos.size).toBeGreaterThan(0);
     expect([...seenPlots].sort()).toEqual(Object.values(materialFigures).flat().map(plot => plot.src).sort());
-    expect([...seenPhotos].sort()).toEqual(Object.values(materialCollections).flat().flatMap(family => [...(familyHasData(family) ? [family.slug] : []), ...family.grades.filter(gradeHasSpec).map(g => g.ref)]).filter(key => materialPhotos[key]).sort());
+    expect([...seenPhotos].sort()).toEqual(Object.values(materialCollections).flat().flatMap(family => [family.slug, ...family.grades.map(g => g.ref)]).filter(key => materialPhotos[key]).sort());
   });
 });

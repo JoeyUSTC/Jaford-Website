@@ -5,7 +5,7 @@ import { siteBase, siteURL } from "./urls.js";
 import { enquiryRegions, socialChannels, contactEmail } from "./contact-presence.js";
 import { productReferences } from "./hard-carbon-options.js";
 import { materialCollections } from "./research-materials.js";
-import { batteryFamilyPhoto, batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from "./battery-product-media.js";
+import { batteryFamilyPhoto, familySampleRefs, batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from "./battery-product-media.js";
 import { materialFigures, horizontalLabel } from "./material-figures.js";
 import { batteryGroups } from "./battery-directory.js";
 import { batteryDirectoryArt, batterySectionImages } from "./battery-section-images.js";
@@ -324,8 +324,11 @@ const customCarbonFamilies = {
 };
 
 function customCarbonList(family) {
-  return `<ul class="grade-list">${Object.entries(family.options).map(([name, ref]) => gradeRow(name, ref)).join("")}</ul>
-    ${batteryEnquiry(family.name, "Li / Na battery materials & components", `Enquire about ${family.name.toLowerCase()}`)}`;
+  return `<ul class="grade-list">${Object.entries(family.options).map(([name, ref]) => gradeRow(name, ref)).join("")}</ul>`;
+}
+
+function customCarbonEnquiry(family) {
+  return batteryEnquiry(family.name, "Li / Na battery materials & components", `Enquire about ${family.name.toLowerCase()}`);
 }
 
 function materialPhoto(photo, caption, priority = false) {
@@ -345,10 +348,6 @@ function familySampleFigure(family) {
   if (!photo) return "";
   const reference = photo.gradeRef ? ` (${photo.gradeRef})` : "";
   return materialPhoto(photo, `Family example · ${photo.alt}${reference}`);
-}
-
-function materialPlots(family) {
-  return measurementPlots(materialFigures[family.slug]);
 }
 
 function measurementPlots(plots) {
@@ -377,13 +376,21 @@ function gradeDisplayName(family, grade) {
 
 function materialGrade(family, grade, topic) {
   const label = family.name.toLowerCase() === grade.variant.toLowerCase() ? family.name : `${family.name} · ${grade.variant}`;
-  if (!gradeHasSpec(grade)) return gradeRow(gradeDisplayName(family, grade), grade.ref);
+  const hasSpec = gradeHasSpec(grade);
+  const exactPhoto = batteryGradePhoto(grade.ref);
+  const hostsFamilySample = familySampleRefs[family.slug] === grade.ref;
+  const familyPhoto = hostsFamilySample && batteryFamilyPhoto(family);
+  const familyPlots = hostsFamilySample && materialFigures[family.slug];
+  const examplePhoto = familyPhoto && !familyPhoto.gradeRef ? familySampleFigure(family) : "";
+  const examplePlots = measurementPlots(familyPlots);
+  if (!hasSpec && !exactPhoto && !examplePhoto && !examplePlots) return gradeRow(gradeDisplayName(family, grade), grade.ref);
   const item = `${label} (${grade.ref})`;
   const mail = `mailto:${contactEmail}?subject=${encodeURIComponent("Material enquiry — " + grade.ref)}&body=${encodeURIComponent(item)}`;
   const rows = grade.specs.map(([key, value]) => `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
   const enquiry = `<a class="grade-enquiry" href="${e(mail)}" data-inquiry data-item="${e(item)}" data-material-ref="${e(grade.ref)}" data-topic="${e(topic)}">Enquire about ${e(grade.ref)}</a>`;
-  const table = `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>`;
-  return gradeRow(gradeDisplayName(family, grade), grade.ref, `<div class="grade-body">${materialPhoto(batteryGradePhoto(grade.ref), `Sample · ${grade.ref}`)}${table}${electrodeFigures[grade.ref] ? measurementPlots([electrodeFigures[grade.ref]]) : ""}
+  const table = hasSpec ? `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>` : "";
+  return gradeRow(gradeDisplayName(family, grade), grade.ref, `<div class="grade-body">${table}${materialPhoto(exactPhoto, `Sample · ${grade.ref}`)}${electrodeFigures[grade.ref] ? measurementPlots([electrodeFigures[grade.ref]]) : ""}
+      ${examplePhoto || examplePlots ? `<div class="family-spec-evidence"><p>Family example · Sample grade unconfirmed.</p>${examplePhoto}${examplePlots}</div>` : ""}
       ${enquiry}
     </div>`);
 }
@@ -473,11 +480,8 @@ function batteryProductOptions(id) {
 }
 
 function batteryEntries(family, topic) {
-  const photo = familyHasData(family) ? familySampleFigure(family) : "";
   const grades = family.grades.map(grade => materialGrade(family, grade, topic)).join("");
-  const evidence = photo + materialPlots(family);
-  const samples = evidence ? `<details class="battery-samples"><summary>Sample data · ${e(family.name)}</summary>${evidence}</details>` : "";
-  return entryBlock(family.slug, `<ul class="grade-list">${grades}</ul>${samples}`);
+  return entryBlock(family.slug, `<ul class="grade-list">${grades}</ul>`);
 }
 
 function pouchPerformance() {
@@ -507,7 +511,10 @@ function batterySection(section, priority) {
   const enquiry = section.enquiryOnly ? batteryEnquiry(enquiryItem, "Li / Na battery materials & components", `Enquire about ${enquiryItem.toLowerCase()}`) : "";
   const service = section.service && services.find(item => item.id === section.service);
   const related = section.related;
+  const customEnquiries = (section.products || []).filter(id => customCarbonFamilies[id])
+    .map(id => customCarbonEnquiry(customCarbonFamilies[id]));
   const context = [
+    ...customEnquiries,
     service && link(serviceURL(service.id), e(service.name)),
     related && link((related.page ? siteURL(batteryGroupPath(related.page)) : "") + `#${e(related.anchor)}`, e(related.label)),
     section.id === "carbon-materials" && link(productURL(section.collection), "Full electrode and porous carbon range"),
@@ -570,7 +577,7 @@ export function productDetail(p, areaId, params = new URLSearchParams()) {
   const specs = battery && !p.collection && !custom ? optionsFor(p) : [];
   const rows = specs.map(spec => batterySpecOption(p, spec, spec.name, specs.length === 1)).join("");
   const productSpecs = rows && productReferences[p.id] ? `<ul class="grade-list">${rows}</ul>` : rows;
-  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}</section>` : ""}${relatedMaterials(p.id)}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
+  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}${customCarbonEnquiry(custom)}</section>` : ""}${relatedMaterials(p.id)}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
 }
 export function serviceCatalog() {
   return `${header("Service index", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
