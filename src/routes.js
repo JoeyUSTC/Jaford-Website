@@ -2,6 +2,7 @@ import { productHasData } from "./product-evidence.js";
 import { products, retiredProducts, services, productAliases, serviceAliases } from "./catalog.js";
 import { cases, unnumberedCases, caseAliases } from "./cases.js";
 import { technologies, areaAliases, areasForProduct, areasForService, itemsForArea } from "./technologies.js";
+import { labConsumableCategories } from "./lab-consumables.js";
 import { batteryGroups } from "./battery-directory.js";
 import { batteryGroupPath, publicPath, internalPath } from "./url-paths.js";
 import { contactEmail } from "./contact-presence.js";
@@ -61,7 +62,8 @@ export function resolveRoute(raw = "/") {
     type = "technology"; title = `${area.name} — JAFORD`;
     const items = itemsForArea(area);
     const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);
-    const offerings = area.id === "battery-technology" ? batteryGroups : [...items.products, ...items.services, ...instruments];
+    const offerings = area.id === "battery-technology" ? batteryGroups
+      : area.id === "lab-consumables" ? labConsumableCategories : [...items.products, ...items.services, ...instruments];
     description = area.hideDescription && offerings.length ? `${area.name}: ${offerings.map(item => item.name).join(", ")}.` : area.description;
     indexable = Boolean(offerings.length || area.links.length);
   } else if ((item = [...products, ...retiredProducts].find(p => path === `/products/${p.id}`))) {

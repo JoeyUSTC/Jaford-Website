@@ -3,7 +3,7 @@ export const batteryGroupPath = id => `/battery-technology/${id}`;
 
 export const categorySlugs = [
   "custom-rd", "battery-technology", "fuel-cells-electrolyzers",
-  "functional-materials", "testing", "characterization", "equipment-supplies",
+  "functional-materials", "testing", "characterization", "lab-consumables", "equipment-supplies",
 ];
 const canonicalPaths = Object.fromEntries([
   ...categorySlugs.map(slug => [`/technologies/${slug}`, `/${slug}`]),

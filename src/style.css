@@ -1788,18 +1788,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   font-size: clamp(16px, 1.45vw, 23px); letter-spacing: -.025em;
 }
 .battery-directory .battery-tile-art {
-  align-items: center; height: clamp(140px, 18vw, 280px);
-  background: var(--surface-muted);
-}
-.battery-directory .battery-tile-art .battery-card-image {
-  width: 96%; max-width: min(17.5vw, 268px); background: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  .battery-directory .battery-tile-art { background: #363e44; }
+  align-items: center;
+  background: transparent;
 }
 @media (max-width: 640px) {
-  .battery-directory .battery-tile-art { height: clamp(110px, 31vw, 190px); }
-  .battery-directory .battery-tile-art .battery-card-image { max-width: clamp(110px, 31vw, 190px); }
   .battery-directory .battery-group-card h2 { padding-block: 8px; }
 }
 
@@ -1808,15 +1800,13 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 }
 .battery-group-page .battery-section > summary {
   border: 0; border-top: 2px solid var(--brand-blue); border-radius: 0;
+  background: var(--canvas);
 }
 .battery-group-page .battery-section > summary h2 {
-  display: flex; flex-direction: column-reverse;
+  display: flex; flex-direction: column-reverse; min-height: 100%;
 }
 .battery-group-page .battery-section-title {
-  border: 0; background: var(--canvas); padding: 10px 12px;
-}
-.battery-group-page .battery-tile-art > .battery-card-image {
-  max-width: 168px;
+  flex: 1; border: 0; background: var(--canvas); padding: 10px 12px;
 }
 .battery-group-page .battery-section[open] > summary {
   box-shadow: none;
@@ -1841,9 +1831,10 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   transform: rotate(-45deg);
 }
 .battery-entries .grade-list { margin-top: 0; }
-@media (max-width: 640px) {
-  .battery-group-page .battery-tile-art > .battery-card-image {
-    max-width: clamp(104px, 30vw, 148px);
+@media (prefers-color-scheme: dark) {
+  .battery-group-page .battery-tile-art,
+  .battery-group-page .battery-tile-art > :is(.battery-card-image, .product-artwork) {
+    background: var(--illustration-matte);
   }
 }
 
@@ -1961,4 +1952,52 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .battery-section-body .grade-name { grid-column: 1 / -1; }
   .battery-section-body .grade-ref { grid-column: 1; grid-row: 2; }
   .battery-section-body .grade-action { grid-column: 2; grid-row: 2; }
+}
+
+/* Category illustrations share a square art area and sit on the page canvas. */
+.lab-categories {
+  --battery-columns: 5;
+  align-items: stretch;
+}
+.lab-category {
+  min-width: 0;
+  scroll-margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--brand-blue);
+}
+.lab-category h2 {
+  flex: 1;
+  margin: 0;
+  padding: 10px 0;
+  font-size: clamp(15px, 1.35vw, 21px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lab-category:target h2 { color: var(--brand-blue); }
+.lab-category .battery-card-image,
+.battery-directory .battery-tile-art .battery-card-image,
+.business-directory .capability-card .module-figure .product-artwork {
+  max-width: 220px;
+  margin-inline: auto;
+}
+.lab-category .battery-card-image,
+.battery-directory .battery-tile-art,
+.home-sector .sector-card figure:has(.cutout),
+.home-sector .sector-card .battery-card-image.cutout,
+.battery-directory .battery-tile-art .battery-card-image,
+.home-sector .sector-card .product-artwork.cutout {
+  background: transparent;
+}
+.home-sector .sector-card .battery-card-image,
+.home-sector .sector-card .product-artwork:not(.instrument-artwork) {
+  width: 94%;
+  max-width: 220px;
+  margin-inline: auto;
+}
+@media (max-width: 1100px) {
+  .lab-categories { --battery-columns: 3; }
+}
+@media (max-width: 640px) {
+  .lab-categories { --battery-columns: 2; }
 }

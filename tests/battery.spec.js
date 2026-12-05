@@ -161,6 +161,16 @@ test.describe("without JavaScript", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(group.name);
       const sections = page.locator(".battery-group-page details.battery-section");
       expect(await sections.evaluateAll(items => items.map(item => item.id))).toEqual(group.sections.map(section => section.id));
+      const frames = await sections.locator(":scope > summary .battery-tile-art").evaluateAll(items =>
+        items.map(item => {
+          const art = item.firstElementChild.getBoundingClientRect();
+          const tile = item.closest("summary").getBoundingClientRect();
+          return { size: art.width, gap: tile.bottom - art.bottom };
+        }));
+      for (const frame of frames) {
+        expect(Math.abs(frame.size - frames[0].size)).toBeLessThan(1);
+        expect(Math.abs(frame.gap)).toBeLessThan(1);
+      }
       for (const section of await sections.all()) {
         const frame = section.locator(":scope > summary .battery-tile-art > :is(.product-artwork, .battery-card-image)");
         const size = await frame.boundingBox();

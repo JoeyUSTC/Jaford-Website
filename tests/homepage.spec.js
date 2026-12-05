@@ -7,8 +7,8 @@ test("homepage presents readable product information without errors or overflow"
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(page).toHaveTitle("JAFORD");
-  await expect(page.locator("main > section")).toHaveCount(8);
-  await expect(page.locator(".sector-card")).toHaveCount(23);
+  await expect(page.locator("main > section")).toHaveCount(9);
+  await expect(page.locator(".sector-card")).toHaveCount(29);
   await expect(page.locator("h1")).toHaveText("We Scale Innovation");
   await expect(page.locator(".impact-stats dd")).toHaveText(["9", "20", "88"]);
   await expect(page.locator("#impact-preview-note")).toHaveCount(0);
@@ -44,7 +44,11 @@ test("homepage presents readable product information without errors or overflow"
     if (await image.count()) {
       await image.scrollIntoViewIfNeeded();
       expect(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
-      expect(await product.locator(".product-artwork, .battery-card-image").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 241, 233)");
+      const artwork = await product.locator(".product-artwork, .battery-card-image").evaluate(el => ({
+        background: getComputedStyle(el).backgroundColor,
+        cutout: el.classList.contains("cutout"),
+      }));
+      expect(artwork.background).toBe(artwork.cutout ? "rgba(0, 0, 0, 0)" : "rgb(245, 241, 233)");
     } else {
       await expect(product).toHaveClass(/\btext-only-card\b/);
     }
@@ -106,7 +110,7 @@ test("technology navigation groups products and related services", async ({
     );
   expect(links.map(item => item.name)).toEqual([
     "Custom R&D", "Battery Technology",
-    "Functional Materials", "Characterization", "Contact Us",
+    "Functional Materials", "Characterization", "Lab Consumables", "Contact Us",
   ]);
   await expect(page.locator("main > section").nth(2)).toHaveAttribute("id", "custom-rd");
   for (const item of links.filter(item => item.name !== "Contact Us")) {

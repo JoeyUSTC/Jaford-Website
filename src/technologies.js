@@ -1,3 +1,4 @@
+import { labConsumableCategories } from "./lab-consumables.js";
 import { batteryGroups } from "./battery-directory.js";
 import { functionalCapabilities } from "./specialist-capabilities.js";
 import { fuelCellProducts } from "./fuel-cell-products.js";
@@ -73,6 +74,11 @@ export const technologies = [
     productIds: [], serviceIds: characterizationServiceIds, links: [],
   },
   {
+    id: "lab-consumables", nav: "Lab Consumables", name: "Lab Consumables",
+    description: "Browse laboratory consumables for sample handling, preparation, analysis and routine laboratory work.",
+    featuredIds: [], productIds: [], serviceIds: [], links: [],
+  },
+  {
     hideDescription: true,
     id: "equipment-supplies", nav: "Equipment & Supplies", name: "Equipment & Supplies",
     featuredIds: ["electrochemical-workstation", "vacuum-sealer", "glass-reactor-2000ml", "glass-fiber-1823-047", "nickel-sample-boats", "un050"],
@@ -100,6 +106,7 @@ export const featuredInstrumentsForArea = area => {
 // Homepage selections are always drawn from the category's full directory.
 export const featuredItemsForArea = area => {
   if (area.id === "battery-technology") return batteryGroups.map(item => ({kind: "battery-group", item}));
+  if (area.id === "lab-consumables") return labConsumableCategories.slice(0, 6).map(item => ({kind: "lab-category", item}));
   return area.featuredIds.map(id => {
     const kind = area.productIds.includes(id) ? "product" : "service";
     const allowed = kind === "product" ? area.productIds : area.serviceIds;

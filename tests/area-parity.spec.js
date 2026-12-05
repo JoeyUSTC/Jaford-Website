@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {listedTechnologies, itemsForArea, featuredInstrumentsForArea, featuredItemsForArea} from '../src/technologies.js';
 import {resolveRoute} from '../src/routes.js';
+import {labConsumableCategories} from '../src/lab-consumables.js';
 import {instrumentImages} from '../src/instrument-images.js';
 
 const detailHeroImages = {
@@ -9,7 +10,7 @@ const detailHeroImages = {
   instrument: 'figure.instrument-detail-photo img',
 };
 
-for (const area of listedTechnologies.filter(item => item.id !== 'battery-technology')) {
+for (const area of listedTechnologies.filter(item => !['battery-technology', 'lab-consumables'].includes(item.id))) {
   test(`${area.name}: every homepage selection belongs to its illustrated directory`, async ({page}) => {
     await page.goto('/');
     const section = page.locator(`#${area.id}`);
@@ -69,3 +70,23 @@ for (const area of listedTechnologies.filter(item => item.id !== 'battery-techno
     }
   });
 }
+
+test('Lab Consumables shows the approved category directory and matching homepage links', async ({page}) => {
+  await page.goto('/');
+  const featured = page.locator('#lab-consumables .sector-card a');
+  await expect(featured).toHaveCount(6);
+  await featured.first().click();
+  await expect(page).toHaveURL(/\/lab-consumables\/#tubes-vials$/);
+  const cards = page.locator('.lab-category');
+  await expect(cards.locator('h2')).toHaveText(labConsumableCategories.map(item => item.name));
+  for (const img of await cards.locator('img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate(el => el.decode());
+  }
+  const frames = await cards.locator('.battery-card-image').evaluateAll(items =>
+    items.map(el => ({width: el.offsetWidth, height: el.offsetHeight, background: getComputedStyle(el).backgroundColor})));
+  expect(frames).toHaveLength(20);
+  expect(frames.every(frame => frame.width === frames[0].width && frame.width === frame.height &&
+    frame.background === 'rgba(0, 0, 0, 0)')).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
