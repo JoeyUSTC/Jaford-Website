@@ -1640,27 +1640,19 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .material-collection { max-width: 960px; margin-block: 34px; }
 .material-collection h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; }
 .material-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 18px 28px; }
-.material-index h3 { margin: 0 0 5px; font-size: 14px; }
-.material-index ul, .grade-list { list-style: none; margin: 0; padding: 0; }
+.grade-list { list-style: none; margin: 0; padding: 0; }
 .material-index a, .grade-enquiry { color: var(--brand-blue); text-decoration: underline; text-underline-offset: 3px; }
 .material-index a { display: inline-block; padding-block: 3px; line-height: 1.4; font-size: 14px; }
-.collection-note, .family-intro p, .grade-body > p, .material-measurements > p { color: var(--muted); font-size: 15px; line-height: 1.65; }
-.collection-note { margin-block: 24px 34px; }
-.material-family { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
-.family-intro.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 250px); align-items: start; gap: 16px 36px; }
-.family-intro p { margin: 0; max-width: 76ch; }
+.grade-body > p, .material-measurements > p { color: var(--muted); font-size: 15px; line-height: 1.65; }
 .material-photo { margin: 0; }
 .material-photo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 190px; object-fit: contain; }
-.family-intro .material-photo { justify-self: center; max-width: 250px; }
 .product-detail-page .text-intro { display: block; }
 .detail-intro > .material-photo { max-width: 350px; }
 .detail-intro > .material-photo img { max-height: 300px; }
 .text-intro .detail-description + .text-link { margin-top: 14px; }
 .grade-body .material-photo { margin: 12px 0; }
-.material-measurements, .material-selections { margin-top: 18px; }
-.material-selections h3, .material-measurements h3, .selection-fold > summary { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }
-.selection-fold > summary { cursor: pointer; color: var(--brand-blue); padding-block: 8px; }
-.selection-fold[open] > .grade-list { margin-left: 16px; }
+.material-measurements { margin-top: 18px; }
+.material-measurements h3 { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }
 .material-measurements > p { margin: 4px 0 12px; }
 .material-plot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
 .material-plot { margin: 0; max-width: 460px; }
@@ -1682,8 +1674,6 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .grade-enquiry { display: inline-block; margin: 10px 0 0; padding-block: 4px; }
 .related-materials { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 25px; }
 @media (max-width: 640px) {
-  .family-intro.with-photo { grid-template-columns: minmax(0, 1fr); }
-  .family-intro .material-photo { justify-self: start; }
   .material-plot .plot-axes { display: block; position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible; white-space: normal; margin: 5px 0 0; }
   .plain-grade, .material-grade summary { grid-template-columns: minmax(0, 1fr) 6.2em; }
   .grade-ref { grid-column: 1; margin-left: 15px; }
@@ -1837,54 +1827,36 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .battery-directory .battery-group-card h2 { padding-block: 8px; }
 }
 
-[data-battery-group="electrode-materials"] > h1 {
+.battery-group-page > h1 {
   color: var(--brand-blue); letter-spacing: -.045em; font-size: clamp(32px, 4.4vw, 66px);
 }
-[data-battery-group="electrode-materials"] .battery-section > summary {
+.battery-group-page .battery-section > summary {
   border: 0; border-top: 2px solid var(--brand-blue); border-radius: 0;
 }
-[data-battery-group="electrode-materials"] .battery-section > summary h2 {
+.battery-group-page .battery-section > summary h2 {
   display: flex; flex-direction: column-reverse;
 }
-[data-battery-group="electrode-materials"] .battery-section-title {
+.battery-group-page .battery-section-title {
   border: 0; background: var(--canvas); padding: 10px 2px;
 }
-[data-battery-group="electrode-materials"] .battery-tile-art > .battery-card-image {
+.battery-group-page .battery-tile-art > .battery-card-image {
   max-width: 168px;
 }
-[data-battery-group="electrode-materials"] .battery-section[open] > summary {
+.battery-group-page .battery-section[open] > summary {
   box-shadow: none;
 }
-[data-battery-group="electrode-materials"] .battery-section[open] .battery-section-title {
+.battery-group-page .battery-section[open] .battery-section-title {
   background: var(--brand-blue); color: var(--canvas);
 }
-[data-battery-group="electrode-materials"] .battery-section[open] .battery-section-title::after {
+.battery-group-page .battery-section[open] .battery-section-title::after {
   border-color: currentColor;
 }
-.material-family-group {
-  max-width: 960px;
-  margin: 0 auto 1.5rem;
-}
-.material-family-group > h3 {
-  margin: 0 0 .35rem;
-  font-size: 1.1rem;
-  color: var(--brand-blue);
-}
-.material-family-group .battery-inline-family > .battery-option-body > .plain-option,
-.material-family-group .battery-inline-family .battery-product-option > summary {
-  justify-content: flex-start;
-  gap: .6em;
-  font-weight: 500;
-}
-.material-family-group .battery-inline-family > .battery-option-body > .plain-option::before,
-.material-family-group .battery-inline-family .battery-product-option > summary::before {
-  content: "•";
-  color: var(--muted);
-}
-.material-family-group .battery-inline-family .option-spec { margin-inline-start: auto; }
+.battery-section-body > :is(.battery-inline-family, .grade-list) { max-width: 960px; margin-inline: auto; }
+.home-sector .sector-heading h2 a { color: inherit; text-decoration: none; }
+.home-sector .sector-heading h2 a:hover { text-decoration: underline; }
 .battery-inline-family .grade-list { margin-top: 0; }
 @media (max-width: 640px) {
-  [data-battery-group="electrode-materials"] .battery-tile-art > .battery-card-image {
+  .battery-group-page .battery-tile-art > .battery-card-image {
     max-width: clamp(104px, 30vw, 148px);
   }
 }
@@ -1952,8 +1924,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .home-sector .sector-card figure { margin: 0; }
 }
 .product-module.plain-option { width: 100%; margin: 0; align-self: start; }
-section.battery-inline-family > h3 { margin: 12px 0 6px; font-weight: 500; }
+.material-collection .material-index { list-style: none; padding: 0; margin: 0 0 1.5rem; gap: .35rem 1.5rem; }
 
-.collection-family-group { margin-block-start: 2rem; }
-.collection-family-group > h2 { color: var(--brand-blue); }
-.collection-family-group .material-family { margin-top: 1rem; padding-top: .75rem; }
+.catalog-list > :is(.catalog-family, .catalog-grade) { grid-column: 1 / -1; }
+.catalog-list > .catalog-grade { border-bottom: 1px solid var(--line); }

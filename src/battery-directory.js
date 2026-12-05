@@ -15,8 +15,6 @@ export const batteryGroups = [
         name: "Carbon Materials",
         art: "carbon-materials",
         products: ["spherical-porous-carbon"],
-        groupFamilies: true,
-        productGroups: {"spherical-porous-carbon": "Porous Carbons"},
         related: {anchor: "anode-powders", label: "Hard carbon anode powders"},
         collection: "research-carbons",
         families: [
@@ -37,7 +35,7 @@ export const batteryGroups = [
         id: "cathode-powders",
         name: "Cathode Powders",
         art: "cathode-powders",
-        variantFamily: {group: "Polyanionic Cathodes", name: "NFPP Cathode Powders", id: "nfpp-powder"},
+        variantFamily: {name: "NFPP Cathode Powders", id: "nfpp-powder"},
         variants: [
           { name: "NFPP", product: "nfpp-powder", option: "NFPP" },
           { name: "Rate-oriented NFPP", product: "nfpp-powder", option: "Rate-oriented NFPP" },
@@ -50,8 +48,6 @@ export const batteryGroups = [
         description: "CVD silicon–carbon composite powder for anode research, with a spherical morphology and secondary carbon coating.",
         art: "anode-powders",
         products: ["cvd-silicon-carbon", "hard-carbon"],
-        groupFamilies: true,
-        productGroups: {"cvd-silicon-carbon": "Silicon–Carbon", "hard-carbon": "Hard Carbon"},
         collection: "research-carbons",
         families: ["sodium-ion-hard-carbon"],
       },
@@ -60,7 +56,7 @@ export const batteryGroups = [
         name: "Binders",
         description: "Binders for electrode formulation, including a styrene-butadiene rubber binder for negative electrodes.",
         art: "binders",
-        variantFamily: {group: "Electrode Formulation", name: "Electrode Binders", id: "electrode-binders"},
+        variantFamily: {name: "Electrode Binders", id: "electrode-binders"},
         variants: [
           { name: "AL-3001A SBR binder", product: "battery-binders", option: "AL-3001A" },
           { name: "JONE-174 binder", product: "battery-binders", option: "JONE-174" },
@@ -70,7 +66,6 @@ export const batteryGroups = [
         id: "current-collectors",
         name: "Current Collectors",
         art: "current-collectors",
-        groupFamilies: true,
         collection: "current-collectors",
         families: [
           "alternative-metal-current-collector-foils", "composite-current-collector-foils",

@@ -11,8 +11,8 @@ import {gradeHasSpec} from '../src/product-evidence.js';
 test('family search keeps model keywords and return filters', async ({page}) => {
   await page.goto('/#/products?category=binders-electrolytes&q=electrolyte%20qms029d');
   await expect(page.locator('.product-module')).toHaveCount(1);
-  await expect(page.locator('.plain-option')).toHaveText('QMS029D');
-  await expect(page.locator('.plain-option a')).toHaveCount(0);
+  await expect(page.locator('.catalog-grade .grade-ref')).toHaveText('JF-EL-102');
+  await expect(page.locator('.catalog-grade a')).toHaveCount(0);
   await page.getByLabel('Search products').fill('no-matching-product');
   await page.getByRole('button',{name:'Search',exact:true}).click();
   await expect(page.getByRole('heading',{name:'No products match these filters'})).toBeVisible();
@@ -25,7 +25,7 @@ test('research material collections are searchable by a name or a public grade r
     for (const query of [families[0].name, reference]) {
       const filters = new URLSearchParams({category: collection.category, q: query});
       await page.goto(`/products/?${filters}`);
-      await page.getByRole('link', {name: collection.name, exact: true}).click();
+      await page.getByRole('link', {name: query === reference ? "View spec" : collection.name, exact: true}).click();
       await expect(page.locator('h1')).toHaveText(collection.name);
       const target = query === reference ? reference : families[0].slug;
       await expect(page).toHaveURL(new RegExp('#' + target + '$'));
@@ -41,13 +41,13 @@ test('research material collections are searchable by a name or a public grade r
 test('an exact Battery grade or model search shows only its own documented sample', async ({page}) => {
   const searches = [
     {query: 'JF-RC-108', plain: 'JF-RC-108'},
-    {query: 'JF-RC-201', name: 'Electrode & Porous Carbons'},
+    {query: 'JF-RC-201', name: 'View spec'},
     {query: 'QMS029D', plain: 'QMS029D'},
-    {query: 'LF100LA', name: 'EVE LF100LA prismatic cell'},
+    {query: 'LF100LA', name: 'View spec'},
   ];
   for (const {query, name, plain} of searches) {
     await page.goto(`/products/?${new URLSearchParams({q: query})}`);
-    const card = plain ? page.locator('.plain-option').filter({hasText:plain}) : page.getByRole('link', { name, exact: true });
+    const card = plain ? page.locator('.catalog-grade').filter({hasText:plain}) : page.getByRole('link', { name, exact: true });
     await expect(card).toBeVisible();
     await expect(card.locator('figure, img')).toHaveCount(0);
   }

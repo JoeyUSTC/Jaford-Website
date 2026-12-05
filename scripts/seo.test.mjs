@@ -473,11 +473,27 @@ test("named Battery product pages show only an approved sample photo when one ex
 
   const catalog = read("/products");
   const eveCard = [...catalog.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)]
-    .find(([card]) => hrefs(card, "/products/").includes("/products/eve-lf100la/"))?.[0];
+    .find(([card]) => hrefs(card, "/products/").includes("/products/eve-lf100la/#JF-BC-105"))?.[0];
   assert.ok(eveCard, "EVE LF100LA still has a product index entry");
   const evePhoto = batteryProductPhoto(products.find(product => product.id === "eve-lf100la"));
   if (evePhoto) {
     assert.ok(eveCard.includes(evePhoto.src));
     assert.doesNotMatch(eveCard, /\billustration\b|product-placeholder\.svg/i);
   } else assert.doesNotMatch(eveCard, /<(?:figure|img)\b/, "No model photo or empty frame in the EVE card");
+});
+
+test("Battery entries have unique JAFORD references across all five category pages", () => {
+  const seen = new Set();
+  for (const group of batteryGroups) {
+    const html = read(batteryGroupPath(group.id));
+    assert.doesNotMatch(html, /class="(?:plain-option|material-family-group)"/);
+    const names = [...html.matchAll(/class="grade-name"/g)];
+    const refs = [...html.matchAll(/class="grade-ref">(JF-[A-Z]+-\d+)</g)].map(match => match[1]);
+    assert.equal(names.length, refs.length);
+    for (const ref of refs) {
+      assert.ok(!seen.has(ref), `Repeated reference: ${ref}`);
+      seen.add(ref);
+    }
+  }
+  assert.ok(seen.has("JF-EL-102") && seen.has("JF-ES-103") && seen.has("JF-BC-105"));
 });

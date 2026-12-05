@@ -95,19 +95,17 @@ test("hard carbon belongs to anodes and collector finishes retain their original
   await expect(page.locator("#current-collectors #JF-CC-331")).toBeVisible();
 });
 
-test("all five electrode sections use group headings and expandable families, including single-grade families", async ({ page }) => {
+test("all five electrode sections list expandable families directly, including single-grade families", async ({ page }) => {
   await page.goto(electrodeMaterialsPath);
   const sections = page.locator(".battery-section-body");
   await expect(sections).toHaveCount(5);
   for (const section of await sections.all()) {
-    const groups = section.locator(":scope > .material-family-group");
-    expect(await groups.count()).toBeGreaterThan(0);
-    await expect(section.locator(":scope > :not(.material-family-group,.battery-section-links)")).toHaveCount(0);
-    for (const group of await groups.all()) {
-      await expect(group.locator(":scope > h3")).toHaveCount(1);
-      expect(await group.locator(":scope > details.battery-inline-family > summary").count()).toBeGreaterThan(0);
-      await expect(group.locator(":scope > :not(h3,details.battery-inline-family)")).toHaveCount(0);
-      expect(await group.locator(":scope > details > summary").allTextContents()).not.toEqual(expect.arrayContaining([expect.stringMatching(/JF-(?:RC|CC|CP)-\d/)]));
+    const families = section.locator(":scope > details.battery-inline-family");
+    expect(await families.count()).toBeGreaterThan(0);
+    await expect(section.locator(":scope > :not(.battery-inline-family,.battery-section-links)")).toHaveCount(0);
+    for (const family of await families.all()) {
+      await expect(family.locator(":scope > summary")).not.toContainText(/JF-|View spec/i);
+      expect(await family.locator(".grade-ref").count()).toBeGreaterThan(0);
     }
   }
   await page.locator("#carbon-materials > summary").click();
@@ -267,10 +265,10 @@ test("Electrode Sheets separates documented cathodes from custom anode-sheet enq
   expect(await cards.evaluateAll(items => items.map(item => item.id))).toEqual(["cathode-sheets", "anode-sheets", "sheet-finishes"]);
   const cathodes = cards.nth(0);
   await openSection(cathodes);
-  await expect(cathodes.locator(".battery-product-option > summary > span:first-child")).toHaveText([
+  await expect(cathodes.locator("details.material-grade > summary > .grade-name")).toHaveText([
     "Double-sided P2 sheet",
   ]);
-  const variant = cathodes.locator(".battery-product-option").last();
+  const variant = cathodes.locator("details.material-grade").last();
   await openSection(variant);
   await expect(variant.getByRole("table")).toContainText("7.5 × 5.4 cm");
   const anodes = cards.nth(1);
