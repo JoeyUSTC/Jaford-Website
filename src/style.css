@@ -2,6 +2,7 @@
 
 /* A restrained, readable interface for technical buyers. */
 :root {
+  color-scheme: only light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -1662,42 +1663,6 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   .grade-body { margin-left: 0; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --canvas: #1b2024;
-    --surface: #252b30;
-    --surface-muted: #30383e;
-    --ink: #eef0ef;
-    --muted: #b9c1c5;
-    --line: #465057;
-    --accent: #a0c9be;
-    --brand-blue: #91bce8;
-    --illustration-matte: #aaafb0;
-  }
-  .brand-logo { isolation: isolate; }
-  .brand-logo img {
-    filter: invert(1) hue-rotate(180deg) brightness(1.25);
-    mix-blend-mode: screen;
-  }
-  .module-figure, .battery-tile-art, .battery-card-image,
-  .product-artwork, .sector-card .product-artwork, .battery-section .product-artwork {
-    background: var(--illustration-matte);
-  }
-  .product-artwork img, .battery-card-image img { mix-blend-mode: multiply; }
-  .product-artwork.instrument-artwork { background: #d5d6d3; }
-  .product-artwork.instrument-artwork img { mix-blend-mode: normal; }
-  .material-photo img { background: transparent; }
-  .spec-dialog, .spec-close, .contact-panel { background: var(--surface); color: var(--ink); }
-  .contact-field input, .contact-field textarea, .spec-dialog { border-color: var(--line); }
-  .contact-field label span { color: #efac9e; }
-  .home-contact .button:hover, ::selection { background: #374b5a; color: var(--ink); }
-  .text-link:hover { color: var(--ink); }
-  .service-badge { background: #432f20; color: #ffcc9d; border-color: #98663e; }
-  .social-douyin { color: var(--ink); }
-  .social-linkedin { color: #75b8ff; }
-}
-
 /* Give the directory the first screen and keep related figures together. */
 @media (min-width: 900px) {
   .scale-intro {
@@ -1754,17 +1719,7 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 .case-scroll { min-height: 44px; }
 
 .battery-option-body .instrument-specs { max-width: 760px; }
-@media (prefers-color-scheme: dark) {
-  .home-sector .sector-card figure { background: var(--illustration-matte); }
-  .home-sector .sector-card:has(.instrument-artwork) figure { background: #d5d6d3; }
-}
 .product-artwork.cutout img, .battery-card-image.cutout img { mix-blend-mode: normal; filter: none; }
-@media (prefers-color-scheme: dark) {
-  .sector-card .product-artwork.cutout, .product-artwork.cutout, .module-figure:has(.cutout),
-  .battery-card-image.cutout, .battery-tile-art:has(.cutout),
-  .home-sector .sector-card figure:has(.cutout) { background: var(--surface); }
-}
-
 /* Keep the five specimens on one shelf, with a larger field for the three
    categories where the physical form identifies the stage of assembly. */
 .hero:has(+ .battery-directory) { padding-block: clamp(28px, 4vw, 60px) 26px; }
@@ -1831,13 +1786,6 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
   transform: rotate(-45deg);
 }
 .battery-entries .grade-list { margin-top: 0; }
-@media (prefers-color-scheme: dark) {
-  .battery-group-page .battery-tile-art,
-  .battery-group-page .battery-tile-art > :is(.battery-card-image, .product-artwork) {
-    background: var(--illustration-matte);
-  }
-}
-
 /* Shared directory and detail typography follows the Battery catalog. */
 .hero h1, .detail-page h1, .home-contact > h1 {
   color: var(--brand-blue);
