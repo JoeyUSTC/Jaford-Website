@@ -6,7 +6,8 @@ playwright-report/
 .env
 .env.*
 !.env.example
-analytics/.wrangler/
+.wrangler/
+.dev.vars*
 analytics/wrangler.jsonc
 analytics/.dev.vars
 .seo-indexnow-previous.json

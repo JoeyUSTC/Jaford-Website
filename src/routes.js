@@ -34,7 +34,7 @@ export function resolveRoute(raw = "/") {
   if (path === "/") {
     type = "home"; title = "JAFORD | Research Materials, Custom R&D & Lab Consumables"; description = homeDescription;
   } else if (path === "/contact") {
-    type = "contact"; title = "Contact Us — JAFORD"; description = `Contact JAFORD at ${contactEmail}. Prepare an email enquiry with your name, email address and requirements.`;
+    type = "contact"; title = "Contact Us — JAFORD"; description = `Contact JAFORD at ${contactEmail}. Share your name, email address and research requirements.`;
   } else if (path === "/owner-insights") {
     type = "owner"; title = "Website insights — JAFORD"; description = "Private website insights."; indexable = false;
   } else if (path === "/products") {

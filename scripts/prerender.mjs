@@ -10,11 +10,13 @@ import { directoryArtworkPreload } from "../src/pages.js";
 import { seoTags, canonicalURL, origin } from "../src/seo.js";
 import { listedTechnologies } from "../src/technologies.js";
 import { siteURL } from "../src/urls.js";
+import { contactMeta } from "./contact-config.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = resolve(root, process.argv[2] || "dist");
 if (![join(root, "dist"), join(root, ".preview-dist")].includes(output)) throw new Error("Unexpected output directory.");
-const shell = readFileSync(join(output, "index.html"), "utf8");
+const delivery = await contactMeta(process.env.CONTACT_WORKER_ORIGIN);
+const shell = readFileSync(join(output, "index.html"), "utf8").replace("</head>", delivery + "</head>");
 const navigation = listedTechnologies.map(t => `<a href="${siteURL(`/technologies/${t.id}`)}">${t.nav.replace(/&/g,"&amp;")}</a>`).join("") + '<a href="/contact/">Contact Us</a>';
 const revision = execFileSync("git", ["rev-parse", "HEAD"], {cwd:root,encoding:"utf8"}).trim();
 

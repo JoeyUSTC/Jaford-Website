@@ -1387,6 +1387,12 @@ h1[tabindex="-1"]:focus,
 .contact-field input, .contact-field textarea { width: 100%; min-width: 0; border: 1px solid #c9c4bb; border-radius: 3px; padding: 10px 12px; color: var(--ink); background: var(--surface); font: inherit; font-size: 15px; }
 .contact-field textarea { min-height: 165px; resize: vertical; }
 .contact-form-actions { margin-left: 174px; }
+.delivery-status { margin: 12px 0 0; color: var(--ink); font-size: 14px; line-height: 1.5; }
+.delivery-status:empty, .contact-form-actions [hidden] { display: none; }
+.contact-form-actions button:disabled { opacity: .65; cursor: progress; }
+@media(max-width:640px) {
+  .contact-field input, .contact-field textarea { font-size: 16px; }
+}
 .contact-direct { margin: 22px 0 0 174px; font-size: 14px; color: var(--muted); }
 .contact-direct a { color: var(--brand-blue); text-decoration: underline; text-underline-offset: 4px; }
 @media(max-width:640px) {

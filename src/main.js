@@ -1,3 +1,4 @@
+import { bindContact } from "./contact-delivery.js";
 import { enableReferenceActions } from "./reference-actions.js";
 import { movedSheetAnchors } from "./battery-directory.js";
 import { specifications } from "./specifications.js";
@@ -111,6 +112,7 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
   }
   homeContactSource = null;
+  document.querySelector("#draft-notice").hidden = false;
   form.dataset.materialRef = button.dataset.materialRef || "";
   form.elements.topic.value =
     button.dataset.topic || "Other technical requirement";
@@ -188,22 +190,9 @@ document.querySelector("#edit-inquiry").addEventListener("click", () => {
   form.elements.requirements.focus();
 });
 
-// The shared homepage/contact form prepares a reviewable email; it never claims delivery.
-document.addEventListener("input", (event) => {
-  if (event.target.closest("#home-contact-form")) event.target.setCustomValidity("");
-});
-document.addEventListener("submit", (event) => {
-  if (event.target.id !== "home-contact-form") return;
-  event.preventDefault();
-  const source = event.target;
-  for (const [field, minimum, message] of [
-    ["name", 1, "Please enter your name."],
-    ["enquiry", 10, "Please describe your enquiry in at least 10 characters."],
-  ]) {
-    source.elements[field].setCustomValidity(source.elements[field].value.trim().length >= minimum ? "" : message);
-  }
-  if (!source.reportValidity()) return;
-  const fields = Object.fromEntries(new FormData(source));
+function prepareContactDraft(source, fields) {
+  // A timeout can occur after the provider accepted the email.
+  document.querySelector("#draft-notice").hidden = !!source.querySelector(".delivery-status");
   homeContactSource = source;
   inquiryText = `JAFORD enquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\n\nEnquiry:\n${fields.enquiry.trim()}`;
   document.querySelector("#inquiry-preview").textContent = inquiryText;
@@ -215,7 +204,7 @@ document.addEventListener("submit", (event) => {
   dialog.showModal();
   document.body.classList.add("dialog-open");
   email.focus();
-});
+}
 
 let counterFrame = null;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -368,6 +357,8 @@ function renderRoute(focus = false, initial = false) {
     });
     filters.elements.category.addEventListener("change", apply);
   }
+  const contact = main.querySelector("#home-contact-form");
+  if (contact) routeCleanups.push(bindContact(contact, prepareContactDraft));
   // Static forms are inert until their client handlers are in place.
   for (const form of main.querySelectorAll("#home-contact-form[inert], #catalog-filters[inert]")) {
     form.inert = false;

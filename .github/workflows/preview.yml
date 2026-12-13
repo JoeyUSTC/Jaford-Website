@@ -36,7 +36,10 @@ jobs:
       - run: npm run build
       - run: npm run test:seo
       - run: npm run test:analytics
+      - run: npm run test:contact
       - run: npm run build:preview
+        env:
+          CONTACT_WORKER_ORIGIN: ${{ vars.CONTACT_WORKER_ORIGIN }}
       - run: SEO_BUILD_DIR=.preview-dist npm run test:seo
       - uses: actions/upload-pages-artifact@v3
         with:

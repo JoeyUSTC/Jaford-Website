@@ -1,5 +1,7 @@
 # JAFORD website
 
+The homepage and Contact Us share an optional [Cloudflare Worker and Resend delivery path](contact/README.md). Without configuration the forms prepare an email draft. The longer project form always prepares a draft. Run `npm run test:contact` to test the Worker without sending mail.
+
 Optional private homepage analytics is prepared under `analytics/`, with an unlisted `#/owner-insights` entry. Collection is **off** until a Cloudflare Worker/D1 backend, exact-owner email Access policy and visitor disclosure are configured and verified. GitHub Pages never stores or serves visit/IP data. See [analytics/README.md](analytics/README.md) for activation, limitations and retention. No analytics account is connected yet.
 
 A responsive English homepage for JAFORD's advanced materials and R&D offering, aimed at startups and research teams. Built with Vite, vanilla JavaScript and CSS. The layout uses plain typography and directly visible product information, without decorative imagery or external fonts.
@@ -61,7 +63,7 @@ Previous directory and `#/…` links remain compatible. Moved directories contai
 
 All items require quotation; the catalog does not promise stock. Public model/type lists and Spec actions are temporarily paused. Their underlying data and table renderer are preserved for restoration when detailed data is available. Tables use confirmed catalog facts, exactly identified manufacturer models and standard material identities; unmatched analog formulations and performance values are excluded. Existing PDF URLs are retained with the same factual tables; there are no PDF controls in the dialog. Missing approved supplier specifications remain tracked internally. Detail images remain representative illustrations. See `docs/catalog-readiness.md` for the complete specification, image and confirmation checklist, and `docs/content-sources.md` for provenance. No raw private order data is stored in this public repository.
 
-The shared Contact Us form prepares a text brief locally and opens a `mailto:` draft to `info@jaford.com`. The user reviews and sends it in their own email application. Copy and download remain available. It does not automatically submit inquiries, send email or claim delivery. No personal data is persisted by the site.
+The shared Contact Us form sends to `info@jaford.com` only after the visitor selects Send enquiry and the Worker verifies the submission. With direct submission disabled, or as a fallback on failure, the site prepares a reviewable `mailto:` draft with copy and download options.
 
 ## Cloud tasks
 
@@ -85,7 +87,7 @@ Fuel Cells & Electrolyzers now uses eight family-level entries from `src/fuel-ce
 
 Battery Technology and Functional Materials begin with a horizontally browsable Innovation in practice collection, filtered to PBT and PFM respectively. These use the same published case records as the homepage, before the full product/capability directory. Testing and equipment pages start directly with their offerings; redundant introductory copy and the testing development heading are omitted.
 
-Contact Us in the header and footer opens `#/contact`, which reuses the unchanged homepage form and local email-draft workflow. The footer retains only copyright/location, Contact Us and Back to Top. Homepage figures (9 countries/regions, 20 research teams, 88 delivered projects) count up in one second, with final values shown immediately for reduced motion.
+Contact Us in the header and footer opens `/contact/`, which uses the same form and submission settings as the homepage. The footer retains only copyright/location, Contact Us and Back to Top. Homepage figures (9 countries/regions, 20 research teams, 88 delivered projects) count up in one second, with final values shown immediately for reduced motion.
 
 ## Specification maintenance
 
