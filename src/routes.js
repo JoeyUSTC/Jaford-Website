@@ -9,7 +9,7 @@ import { contactEmail } from "./contact-presence.js";
 import { isAreaListed, isProductListed, isServiceListed } from "./visibility.js";
 import { instrumentFromPath } from "./instrument-directory.js";
 
-export const homeDescription = "JAFORD provides materials, consumables and equipment for research teams, and coordinates custom synthesis, processing and development through partner factories and laboratories.";
+export const homeDescription = "Explore battery materials, custom synthesis, electrode processing, materials characterization and lab consumables for research teams and startups.";
 const shortDescription = value => {
   const text = value.replace(/\s+/g, " ").trim();
   if (text.length <= 180) return text;
@@ -32,18 +32,18 @@ export function resolveRoute(raw = "/") {
   const instrument = instrumentFromPath(path);
   const batteryGroup = batteryGroups.find(entry => batteryGroupPath(entry.id) === path);
   if (path === "/") {
-    type = "home"; title = "JAFORD"; description = homeDescription;
+    type = "home"; title = "JAFORD | Research Materials, Custom R&D & Lab Consumables"; description = homeDescription;
   } else if (path === "/contact") {
     type = "contact"; title = "Contact Us — JAFORD"; description = `Contact JAFORD at ${contactEmail}. Prepare an email enquiry with your name, email address and requirements.`;
   } else if (path === "/owner-insights") {
     type = "owner"; title = "Website insights — JAFORD"; description = "Private website insights."; indexable = false;
   } else if (path === "/products") {
     type = "products"; title = "Products — JAFORD";
-    description = "Browse materials and consumables by category or model. Specifications, quantity, lead time and availability are confirmed by quotation; this catalog is not a stock list.";
+    description = "Find battery materials, binders, electrolytes, electrode sheets and cells by product name or JAFORD reference. Review available specifications and sample images.";
     indexable = !params.get("q") && !params.get("category");
   } else if (path === "/services") {
     type = "services"; title = "Custom R&D & Services — JAFORD";
-    description = "Specialist resources and process expertise to scale and validate your lab innovations.";
+    description = "Explore custom 3D printing, molecule and polymer synthesis, carbonization, electrode processing and pouch-cell development for R&D.";
   } else if (path === "/cases") {
     type = "cases"; title = "Case studies — JAFORD";
     description = "Custom development cases. How research teams work with JAFORD to move ideas into larger-scale trials and validation.";
@@ -64,7 +64,8 @@ export function resolveRoute(raw = "/") {
     const instruments = (area.instrumentGroups || []).flatMap(group => group.instruments);
     const offerings = area.id === "battery-technology" ? batteryGroups
       : area.id === "lab-consumables" ? labConsumableCategories : [...items.products, ...items.services, ...instruments];
-    description = area.hideDescription && offerings.length ? `${area.name}: ${offerings.map(item => item.name).join(", ")}.` : area.description;
+    description = area.description;
+    if (area.id === "characterization") description = "Browse materials characterization methods including XRD, NMR, GC–MS, FTIR and electron microscopy. Compare instrument models, specifications and analytical capabilities.";
     indexable = Boolean(offerings.length || area.links.length);
   } else if ((item = [...products, ...retiredProducts].find(p => path === `/products/${p.id}`))) {
     type = "product"; title = `${item.name} — JAFORD`; description = item.description;

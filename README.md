@@ -89,6 +89,8 @@ Contact Us in the header and footer opens `#/contact`, which reuses the unchange
 
 ## Specification maintenance
 
+Use [Product specification rules](docs/product-specs.md) when adding or reviewing JF entries. This is the current standard for the inline catalog. The separate legacy model registry below remains paused.
+
 `src/spec-data.js` records researched options, source URLs and reference facts. `src/specifications.js` derives the complete model/type registry, and `src/spec-fields.js` selects the verified public table fields. Regenerate checked-in `public/specs/*.pdf` using `python scripts/generate-specs.py` with Python ReportLab installed. Normal CI builds serve these files without Python. Source URLs and matching limits are documented in `docs/spec-audit.md` and `docs/spec-sources.md`; dialogs contain no external links or long reference descriptions. Old model detail URLs resolve to their family pages. See `docs/spec-sources.md`.
 
 Battery Technology opens with five illustrated categories, followed by its PBT cases. Each category has a clean URL under `/battery-technology/` with pictured subcategories and in-page specification disclosures. `src/battery-directory.js` defines these categories and references the established product, grade and curve records. The former product pages continue to serve existing links and the full carbon catalog. Separator requirements and anode sheet fabrication are project enquiries. The group illustrations in `public/images/battery-groups/` are representative artwork.

@@ -148,7 +148,11 @@ test("every sitemap URL has static original content, one canonical and valid loc
     assert.doesNotMatch(html, /<img\b[^>]*cec\.ustc\.edu\.cn/i, route);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(graph["@graph"].some(node=>node["@type"]==="WebSite"));
-    assert.ok(!/aggregateRating|reviewCount|priceCurrency|sameAs/.test(JSON.stringify(graph)));
+    assert.ok(!/aggregateRating|reviewCount|priceCurrency/.test(JSON.stringify(graph)));
+    assert.deepEqual(graph["@graph"].find(node => node["@type"] === "Organization").sameAs, [
+      "https://www.linkedin.com/company/jaford-advisory-pte-ltd/",
+      "https://x.com/jafordadvisory",
+    ]);
     assert.ok(!JSON.stringify(graph).includes('/technologies/'), `Canonical breadcrumbs: ${route}`);
     const current = new URL(route === "/" ? "/" : `${route}/`, "https://jaford.com");
     for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
@@ -426,6 +430,11 @@ test("hard carbon guides, Battery lists and public contact stay consistent", () 
         assert.equal(list.numberOfItems, expected.length, route);
         assert.equal(list["@id"], `${url}#categories`, route);
         assert.deepEqual(list.itemListElement.map(item => [item.name, item.url]), expected, route);
+      } else if (page.type === "cases" || page.area?.id === "characterization" && page.type === "technology") {
+        assert.ok(list.numberOfItems > 0);
+        for (const entry of list.itemListElement) {
+          assert.ok(hrefs(html, route).includes(new URL(entry.url).pathname), entry.url);
+        }
       } else assert.equal(list, undefined, route);
     }
     if (page.item?.id === 'hard-carbon' || page.path === '/battery-technology/electrode-materials') {
@@ -493,10 +502,34 @@ test("Battery entries have unique JAFORD references across all five category pag
     const names = [...html.matchAll(/class="grade-name"/g)];
     const refs = [...html.matchAll(/class="grade-ref">(JF-[A-Z]+-\d+)</g)].map(match => match[1]);
     assert.equal(names.length, refs.length);
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+    const entries = graph.filter(node => node["@id"].endsWith("-entries")).flatMap(node => node.itemListElement);
+    assert.deepEqual(entries.map(entry => entry.identifier), refs);
+    for (const entry of entries) {
+      assert.equal(entry.url, "https://jaford.com" + batteryGroupPath(group.id) + "/#" + entry.identifier);
+      assert.ok(html.includes(`id="${entry.identifier}"`));
+      assert.ok(html.includes(`class="grade-name">${escapeHtml(entry.name)}</span>`));
+    }
     for (const ref of refs) {
       assert.ok(!seen.has(ref), `Repeated reference: ${ref}`);
       seen.add(ref);
     }
   }
   assert.ok(seen.has("JF-EL-102") && seen.has("JF-ES-103") && seen.has("JF-BC-105"));
+});
+
+test("each product action describes the evidence it opens", () => {
+  for (const route of publicRoutes) {
+    const html = read(route);
+    for (const [, ref, body] of html.matchAll(/<details class="material-grade" id="([^"]+)"[^>]*>([\s\S]*?)<\/details>/g)) {
+      const action = body.match(/class="grade-action">([^<]+)</)?.[1];
+      const expected = body.includes("<table") ? "View spec" : body.includes('class="material-plot"') ? "View data" : "View image";
+      assert.equal(action, expected, route + "#" + ref);
+      if (expected === "View spec") {
+        assert.ok(body.includes('<th scope="col">Parameter</th><th scope="col">Specification</th>'));
+        assert.ok(body.includes('<th scope="row">'));
+        assert.doesNotMatch(body, /unit unspecified|TBD|to be confirmed/i);
+      } else assert.ok(body.includes("<img"), ref);
+    }
+  }
 });

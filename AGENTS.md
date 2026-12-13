@@ -1,5 +1,7 @@
 # JAFORD website iteration
 
+- Follow [the product specification rules](docs/product-specs.md) for every numbered product. These rules take precedence over older notes about paused model dialogs, product families and Spec controls. The legacy model registry stays paused.
+
 - First-level category artwork uses an isolated, realistic laboratory subject on a truly transparent square canvas. Use consistent scale, centered subjects and about 9% padding on each side along the subject's longest axis. Export 320 × 320 and 640 × 640 WebP variants with alpha. Let the website canvas show through, with no rectangular matte, solid panel, border, typography or decorative backdrop. This applies to illustrated categories on the homepage and in directories. Reviewed instrument photos, exact sample photos and measured charts retain their own aspect ratios and evidence rules.
 - Lab Consumables follows Characterization and precedes Contact Us. Its directory has the 20 approved illustrated categories in `src/lab-consumables.js`; the first six are featured on the homepage. Add products and specifications only once there is approved item data.
 

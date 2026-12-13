@@ -48,7 +48,7 @@ These need access to the owner's Google/Bing accounts; creating files or publish
 - Six small cards per row and long technical names can be harder to scan at intermediate desktop widths. Current card counts and geometry remain unchanged and continue to be tested.
 - The manual case carousel puts some projects beyond the initial view. All project text is now present in static HTML, improving crawl access; optional visual cues are a future UX decision.
 - Concise service descriptions and paused model/specification lists limit how precisely a prospective customer can assess fit. Detailed confirmed application data and genuine evidence would support more specific searches. No new claims or specification values are added here.
-- Social marks remain placeholders until the owner supplies authentic URLs. External corroboration and account verification require real profiles/evidence; cosmetic logo placement alone does not provide it.
+- Organization metadata uses the owner-supplied LinkedIn and X profile URLs without tracking parameters. Public directories expose the displayed case codes, instruments and Battery entries in ordered JSON-LD lists. Product links point to stable JF fragments on the category pages. See [Product specification rules](product-specs.md) for the publishing checks.
 
 ## Official references
 

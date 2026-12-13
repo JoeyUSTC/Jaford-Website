@@ -46,9 +46,13 @@ test("the home and Battery Technology directories share five illustrated categor
   await page.goto("/");
   const home = page.locator("#battery-technology");
   await expect(home.locator(".sector-card h3")).toHaveText(categories.map(([name]) => name));
-  const firstCard = home.locator(".sector-card figure").first();
-  const neighboringCard = page.locator("#custom-rd .sector-card figure").first();
-  expect(Math.abs((await firstCard.boundingBox()).width - (await neighboringCard.boundingBox()).width)).toBeLessThan(1);
+  const columns = await home.locator(".sector-card").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
+  expect(Math.max(...columns) - Math.min(...columns)).toBeLessThan(1);
+  if (page.viewportSize().width > 1100) {
+    const last = await home.locator(".sector-card").last().boundingBox();
+    const grid = await home.locator(".sector-grid").boundingBox();
+    expect(Math.abs(last.x + last.width - grid.x - grid.width)).toBeLessThan(1);
+  }
   const images = new Map();
   for (const [name, slug] of categories) {
     const card = home.getByRole("link", { name, exact: true });
@@ -301,4 +305,26 @@ test("the named prismatic cell shows specifications without a surrogate photo", 
   await expect(page.locator("main figure, main img")).toHaveCount(0);
   await expect(page.getByRole("table")).toContainText("3.2 V");
   await expect(page.locator("main [data-inquiry], main a[href^=mailto]")).toHaveCount(0);
+});
+
+test("copying a reference and sharing its clean link preserve the active product", async ({page, context}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(electrodeMaterialsPath + "?utm_source=sample#anode-powders");
+  const row = page.locator("#JF-RC-201");
+  await row.getByRole("button", {name:"Copy JF-RC-201", exact:true}).click();
+  await expect(page.locator(".copy-feedback")).toHaveText("JF-RC-201 copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("JF-RC-201");
+  await expect(row).not.toHaveAttribute("open");
+  await row.getByRole("button", {name:"Copy link to JF-RC-201"}).click();
+  await expect(page.locator(".copy-feedback")).toHaveText("Product link copied");
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toBe(new URL(electrodeMaterialsPath + "#JF-RC-201", page.url()).href);
+  await page.goto(url);
+  await expect(row.locator("table")).toBeVisible();
+  await expect(row.locator("summary")).toBeInViewport();
+  await page.goto("/products/?q=JF-EL-102");
+  await page.getByRole("button", {name:"Copy link to JF-EL-102"}).click();
+  await expect(page.locator(".copy-feedback")).toHaveText("Product link copied");
+  await page.goto(await page.evaluate(() => navigator.clipboard.readText()));
+  await expect(page.locator("#JF-EL-102")).toBeInViewport();
 });

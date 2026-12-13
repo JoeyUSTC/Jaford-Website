@@ -1,3 +1,4 @@
+import { enableReferenceActions } from "./reference-actions.js";
 import { movedSheetAnchors } from "./battery-directory.js";
 import { specifications } from "./specifications.js";
 import { recordHomepageView } from "./analytics.js";
@@ -281,6 +282,7 @@ function renderRoute(focus = false, initial = false) {
     applySEO(page);
   }
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
+  enableReferenceActions(main);
   animateStats();
   const regionStat = document.querySelector(".region-stat");
   if (regionStat) {

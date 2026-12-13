@@ -14,7 +14,7 @@
 
 .battery-card-grid {
   --battery-columns: 5;
-  --battery-column-gap: 20px;
+  --battery-column-gap: var(--grid-gap);
   display: grid;
   grid-template-columns: repeat(var(--battery-columns), minmax(0, 1fr));
   align-items: start;

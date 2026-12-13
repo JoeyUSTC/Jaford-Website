@@ -6,7 +6,7 @@ test("homepage presents readable product information without errors or overflow"
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page).toHaveTitle("JAFORD");
+  await expect(page).toHaveTitle("JAFORD | Research Materials, Custom R&D & Lab Consumables");
   await expect(page.locator("main > section")).toHaveCount(9);
   await expect(page.locator(".sector-card")).toHaveCount(29);
   await expect(page.locator("h1")).toHaveText("We Scale Innovation");

@@ -1,3 +1,4 @@
+import { optionName, optionReference, gradeDisplayName } from "./battery-records.js";
 import { electrodeFigures } from "./sodium-electrode-grades.js";
 import { pouchFigures, pouchMeasurements } from "./pouch-measurements.js";
 import { familyHasData, gradeHasSpec, hasQuantity, productHasData } from "./product-evidence.js";
@@ -222,7 +223,17 @@ function homeSector(area) {
 }
 const caseSummary = (item) => `<article class="case-summary"><h3><a href="${siteURL(`/cases/${item.id}`)}">${e(item.title)}</a></h3>${item.projectCode ? `<p class="project-code">${e(item.projectCode)}</p>` : ""}<p class="case-excerpt">${e(item.summary)}</p></article>`;
 const caseSummaries = () => cases.map(caseSummary).join("");
-const homeCases = (items = cases, area = null) => `<section class="section container home-cases${area ? " area-cases" : ""}" id="project-cases" aria-labelledby="project-cases-title"><div class="sector-heading"><h2 id="project-cases-title">Innovation in Practice</h2>${area ? "" : link(siteURL("/cases"), "View all cases")}</div><div id="case-track" class="home-case-track" tabindex="0" role="region" aria-label="${area ? e(area.name) : "Custom development"} case studies">${items.map(caseSummary).join("")}</div><div class="case-scroll-controls"><button type="button" class="case-scroll" data-case-scroll="-1" aria-controls="case-track" aria-label="Previous cases">Previous</button><button type="button" class="case-scroll" data-case-scroll="1" aria-controls="case-track" aria-label="Next cases">Next</button></div></section>`;
+const homeCases = (items = cases, area = null) => `<section class="section container home-cases${area ? " area-cases" : ""}" id="project-cases" aria-labelledby="project-cases-title">
+  <div class="sector-heading">
+    <h2 id="project-cases-title">Innovation in Practice</h2>
+    <div class="case-scroll-controls">
+      ${area ? "" : link(siteURL("/cases"), "View all cases")}
+      <button type="button" class="case-scroll" data-case-scroll="-1" aria-controls="case-track" aria-label="Previous cases"></button>
+      <button type="button" class="case-scroll" data-case-scroll="1" aria-controls="case-track" aria-label="Next cases"></button>
+    </div>
+  </div>
+  <div id="case-track" class="home-case-track" tabindex="0" role="region" aria-label="${area ? e(area.name) : "Custom development"} case studies">${items.map(caseSummary).join("")}</div>
+</section>`;
 export function caseCatalog() {
   return `${header("", "Custom development cases", "")}<section class="container catalog-section case-index"><div class="completed-project-list">${caseSummaries()}</div></section>`;
 }
@@ -268,8 +279,8 @@ export function productCatalog(params) {
   const includesPhrase = value => ` ${normalizedQuery} `.includes(` ${normalize(value)} `);
   const resultCard = p => {
     const url = `${productURL(p.id)}?${new URLSearchParams({ from: "catalog", category: selected, q: query })}`;
-    function resultRow(name, ref, hasSpec, media = "") {
-      const action = hasSpec ? `<a class="grade-action" href="${e(url)}#${e(ref)}">View spec</a>` : "";
+    function resultRow(name, ref, label, media = "") {
+      const action = label ? `<a class="grade-action" href="${e(url)}#${e(ref)}">${label}</a>` : "";
       return `<article class="product-module catalog-grade"><div class="plain-grade">${gradeIdentity(name, ref)}${action}</div>${media}</article>`;
     }
     const references = productReferences[p.id] || {};
@@ -282,8 +293,7 @@ export function productCatalog(params) {
     if (model || (p.specs?.Model && references[p.specs.Model])) {
       const spec = model || options[0];
       const ref = optionReference(p, spec);
-      return resultRow(p.specs?.Model ? p.name : spec.name.replace(" · " + ref, ""), ref,
-        hasQuantity(Object.entries(spec.tableFields)));
+      return resultRow(optionName(p, spec), ref, hasQuantity(optionFields(spec)) ? "View spec" : "");
     }
     const custom = Object.entries(references).find(([name, ref]) => includesPhrase(ref) || normalize(name) === normalizedQuery);
     if (custom) return resultRow(...custom, false);
@@ -297,7 +307,9 @@ export function productCatalog(params) {
       const specific = refs.length ? refs : grades.filter(grade => normalize(grade.variant) === normalizedQuery);
       if (specific.length === 1) {
         const grade = specific[0];
-        return resultRow(gradeDisplayName(families.find(group => group.grades.includes(grade)), grade), grade.ref, gradeHasSpec(grade), materialPhoto(batteryGradePhoto(grade.ref), `Sample · ${grade.ref}`));
+        const group = families.find(group => group.grades.includes(grade));
+        const evidence = gradeEvidence(group, grade);
+        return resultRow(gradeDisplayName(group, grade), grade.ref, evidence.action, materialPhoto(evidence.exactPhoto, `Sample · ${grade.ref}`));
       }
       if (specific.length > 1) return productModule(p, url, "");
     }
@@ -362,30 +374,42 @@ function gradeIdentity(name, ref) {
   return `<span class="grade-name">${e(name)}</span><span class="grade-ref">${e(ref)}</span>`;
 }
 
-function gradeRow(name, ref, body = "", expanded = false) {
+function gradeRow(name, ref, action = "", body = "", expanded = false) {
   const identity = gradeIdentity(name, ref);
-  if (!body) return `<li class="material-grade" id="${e(ref)}"><div class="plain-grade">${identity}</div></li>`;
-  return `<li><details class="material-grade" id="${e(ref)}"${expanded ? " open" : ""}><summary>${identity}<span class="grade-action">View spec</span></summary>${body}</details></li>`;
+  if (!action) return `<li class="material-grade" id="${e(ref)}"><div class="plain-grade">${identity}</div></li>`;
+  return `<li><details class="material-grade" id="${e(ref)}"${expanded ? " open" : ""}><summary>${identity}<span class="grade-action">${action}</span></summary><div class="grade-body">${body}</div></details></li>`;
 }
 
-function gradeDisplayName(family, grade) {
-  return /m²\/g grade$|^Iodine adsorption/.test(grade.variant) ? `${family.name} · ${grade.variant}` : grade.variant;
+function specificationTable(name, ref, fields) {
+  const rows = fields.map(([key, value]) =>
+    `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
+  return `<table class="instrument-specs"><caption class="visually-hidden">${e(name)} · ${e(ref)}</caption>
+    <thead><tr><th scope="col">Parameter</th><th scope="col">Specification</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function gradeEvidence(family, grade) {
+  const exactPhoto = batteryGradePhoto(grade.ref);
+  const hostsExample = familySampleRefs[family.slug] === grade.ref;
+  const sample = hostsExample && batteryFamilyPhoto(family);
+  const examplePhoto = sample && !sample.gradeRef ? sample : null;
+  const examplePlots = hostsExample && materialFigures[family.slug];
+  const plot = electrodeFigures[grade.ref];
+  let action = "";
+  if (gradeHasSpec(grade)) action = "View spec";
+  else if (plot || examplePlots?.length) action = "View data";
+  else if (exactPhoto || examplePhoto) action = "View image";
+  return { action, exactPhoto, examplePhoto, plot, examplePlots };
 }
 
 function materialGrade(family, grade) {
-  const hasSpec = gradeHasSpec(grade);
-  const exactPhoto = batteryGradePhoto(grade.ref);
-  const hostsFamilySample = familySampleRefs[family.slug] === grade.ref;
-  const familyPhoto = hostsFamilySample && batteryFamilyPhoto(family);
-  const familyPlots = hostsFamilySample && materialFigures[family.slug];
-  const examplePhoto = familyPhoto && !familyPhoto.gradeRef ? materialPhoto(familyPhoto) : "";
-  const examplePlots = measurementPlots(familyPlots, false);
-  if (!hasSpec && !exactPhoto && !examplePhoto && !examplePlots) return gradeRow(gradeDisplayName(family, grade), grade.ref);
-  const rows = grade.specs.map(([key, value]) => `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
-  const table = hasSpec ? `<table class="instrument-specs"><caption class="visually-hidden">${e(grade.variant)} · ${e(grade.ref)}</caption><tbody>${rows}</tbody></table>` : "";
-  return gradeRow(gradeDisplayName(family, grade), grade.ref, `<div class="grade-body">${table}${materialPhoto(exactPhoto, `Sample · ${grade.ref}`)}${electrodeFigures[grade.ref] ? measurementPlots([electrodeFigures[grade.ref]]) : ""}
-      ${examplePhoto || examplePlots ? `<div class="family-spec-evidence"><p>Family example</p>${examplePhoto}${examplePlots}</div>` : ""}
-    </div>`);
+  const name = gradeDisplayName(family, grade);
+  const { action, exactPhoto, examplePhoto, plot, examplePlots } = gradeEvidence(family, grade);
+  const table = gradeHasSpec(grade) ? specificationTable(name, grade.ref, grade.specs) : "";
+  const example = materialPhoto(examplePhoto) + measurementPlots(examplePlots, false);
+  const body = table + materialPhoto(exactPhoto, `Sample · ${grade.ref}`) +
+    measurementPlots(plot ? [plot] : []) +
+    (example ? `<div class="family-spec-evidence"><p>Family example</p>${example}</div>` : "");
+  return gradeRow(name, grade.ref, action, body);
 }
 
 function materialCollection(p) {
@@ -437,27 +461,20 @@ function batterySectionArtwork(section, priority) {
   return categoryIllustration(art.base, art.alt, priority, categoryCardSizes);
 }
 
-function optionReference(product, spec) {
-  return productReferences[product.id]?.[spec.name] || spec.name.match(/ · (JF-CP-\d+)$/)?.[1];
+function optionFields(spec) {
+  return Object.entries(spec.tableFields).filter(([key, value]) =>
+    key !== "Model / type" && !(key === "Material identity" && value === spec.tableFields.Material));
 }
 
 function batterySpecOption(product, spec, name, expanded = false) {
   const ref = optionReference(product, spec);
   if (!ref) throw new Error(`Missing JAFORD reference for ${product.id}: ${spec.name}`);
-  const label = product.id === "cvd-silicon-carbon" ? `${product.name} · ${name}` : name.replace(" · " + ref, "");
-  const item = `${product.name} — ${spec.name}${!spec.name.endsWith(ref) ? " · " + ref : ""}`;
-  // The disclosure already identifies the variant. Preserve actual model
-  // numbers and distinguish chemistry, form and measured properties below it.
-  const fields = Object.entries(spec.tableFields).filter(([key, value]) =>
-    key !== "Model / type" && !(key === "Material identity" && value === spec.tableFields.Material));
+  const label = optionName(product, spec, name);
+  const fields = optionFields(spec);
   if (!hasQuantity(fields)) return gradeRow(label, ref);
-  const rows = fields.map(([key, value]) =>
-    `<tr><th scope="row">${e(key)}</th><td>${e(value)}</td></tr>`).join("");
-  const body = `<div class="battery-option-body">
-      <table class="instrument-specs"><caption class="visually-hidden">${e(item)}</caption><tbody>${rows}</tbody></table>
-      ${electrodeFigures[spec.name] ? measurementPlots([electrodeFigures[spec.name]]) : ""}
-    </div>`;
-  return gradeRow(label, ref, body, expanded);
+  const plot = electrodeFigures[spec.name];
+  const body = specificationTable(label, ref, fields) + measurementPlots(plot ? [plot] : []);
+  return gradeRow(label, ref, "View spec", body, expanded);
 }
 
 function entryBlock(id, content) {
@@ -558,7 +575,7 @@ const serviceArtwork = {
   "sintering-heat-treatment": "rd-rotary-furnace",
   "electrode-processing": "rd-coating",
   "pouch-cell-customization": "rd-stacking",
-  "functional-materials-development": "mof-framework",
+  "functional-materials-development": "spherical-porous-carbon",
   "material-characterization": "tem-testing",
   "battery-testing": "battery-cycling",
   "stack-testing": "full-stack",

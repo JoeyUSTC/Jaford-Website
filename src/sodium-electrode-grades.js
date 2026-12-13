@@ -1,13 +1,19 @@
 // Each reported value is paired with the corresponding brochure reference, in the same units.
 // The particle-size rows have no printed unit in the supplied tables.
 const cathodeFields = [
-  "Particle size D10 (µm)", "Particle size D50 (µm)", "Particle size D99 (µm)",
+  "Particle size, D10 (µm)", "Particle size, D50 (µm)", "Particle size, D99 (µm)",
   "Specific surface area (m²/g)", "Powder compact density, 3 t (g/cm³)", "Electrode compact density (g/cm³)",
   "Carbon content (%)", "Charge capacity at 0.2C, 2.0–3.6 V (mAh/g)", "Discharge capacity at 0.2C, 2.0–3.6 V (mAh/g)",
   "Initial efficiency (%)", "Capacity at 1C relative to 0.2C (%)", "Capacity at 5C relative to 0.2C (%)",
 ];
 function rows(fields, values, limits, verifiedParticleSize = true) {
-  return fields.map((label, i) => [label, values[i] + " (ref. " + limits[i] + ")"]).filter((_, i) => i >= 3 || verifiedParticleSize);
+  return fields.flatMap((label, i) => {
+    if (i < 3 && !verifiedParticleSize) return [];
+    const unit = label.match(/ \(([^)]+)\)$/)?.[1];
+    const suffix = unit && unit !== "%" ? " " + unit : unit || "";
+    const parameter = unit ? label.slice(0, -unit.length - 3) : label;
+    return [[parameter, `${values[i]}${suffix} (ref. ${limits[i]}${suffix})`]];
+  });
 }
 function cathode(verifiedParticleSize, name, features, values, limits) {
   return {name, specs: Object.fromEntries([["Particle engineering", features], ...rows(cathodeFields, values, limits, verifiedParticleSize)])};
@@ -27,7 +33,7 @@ export const nfppGrades = [
     ["≤1.5","≤6.0","≤25.0","≤10.0","2.20 ± 0.10","2.30 ± 0.10","1.70 ± 0.15","≥108.0","≥95.0","≥87.0","≥95.0","≥82.0"]),
 ];
 const hardCarbonFields = [
-  ...cathodeFields.slice(0, 5), "Ash (%)", "pH", "Moisture (ppm)", "Charge capacity at 0.1C (mAh/g)", "Initial coulombic efficiency (%)",
+  ...cathodeFields.slice(0, 5), "Ash content (%)", "pH", "Moisture (ppm)", "Charge capacity at 0.1C (mAh/g)", "Initial coulombic efficiency (%)",
 ];
 export const biomassGrades = [
   {ref:"JF-RC-234", kind:"model", variant:"Biomass hard carbon · small traction cells", specs:rows(hardCarbonFields,
