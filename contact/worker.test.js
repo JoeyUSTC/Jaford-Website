@@ -37,6 +37,7 @@ test("only the fixed inbox receives a plain text message with a customer reply a
   });
   assert.equal(result.status, 202);
   assert.deepEqual(await result.json(), {accepted:true});
+  assert.ok(calls.every(call => call.opts.redirect === "manual"));
   assert.equal(calls[0].url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
   assert.equal(calls[0].opts.body.get("response"), valid.token);
   assert.equal(calls[1].url, "https://api.resend.com/emails");

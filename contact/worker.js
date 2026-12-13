@@ -61,7 +61,7 @@ export async function handleContact(request, env, send = fetch) {
     if (!fields) return respond(400);
     const {name, email, enquiry, token, id} = fields;
     const check = await send("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method:"POST", redirect:"error", signal:AbortSignal.timeout(6000),
+      method:"POST", redirect:"manual", signal:AbortSignal.timeout(6000),
       body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY, response:token, remoteip:ip}),
     });
     if (!check.ok) return respond(503);
@@ -69,7 +69,7 @@ export async function handleContact(request, env, send = fetch) {
     if (result.success !== true || result.hostname !== new URL(origin).hostname || result.action !== "enquiry") return respond(403);
 
     const response = await send("https://api.resend.com/emails", {
-      method:"POST", redirect:"error", signal:AbortSignal.timeout(9000),
+      method:"POST", redirect:"manual", signal:AbortSignal.timeout(9000),
       headers:{"Content-Type":"application/json", Authorization:"Bearer " + env.RESEND_API_KEY, "Idempotency-Key":"enquiry/" + id},
       body:JSON.stringify({
         from:"JAFORD Website <enquiries@jaford.com>", to:[recipient], reply_to:email,
