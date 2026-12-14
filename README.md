@@ -1,6 +1,6 @@
 # JAFORD website
 
-The homepage and Contact Us share an optional [Cloudflare Worker and Resend delivery path](contact/README.md). Without configuration the forms prepare an email draft. The longer project form always prepares a draft. Run `npm run test:contact` to test the Worker without sending mail.
+The homepage and Contact Us share [contact delivery through Formspree or a Cloudflare Worker](contact/README.md). Without configuration the forms prepare an email draft. The longer project form always prepares a draft. Run `npm run test:contact` to test the configuration and Worker without sending mail.
 
 Optional private homepage analytics is prepared under `analytics/`, with an unlisted `#/owner-insights` entry. Collection is **off** until a Cloudflare Worker/D1 backend, exact-owner email Access policy and visitor disclosure are configured and verified. GitHub Pages never stores or serves visit/IP data. See [analytics/README.md](analytics/README.md) for activation, limitations and retention. No analytics account is connected yet.
 
@@ -63,7 +63,7 @@ Previous directory and `#/…` links remain compatible. Moved directories contai
 
 All items require quotation; the catalog does not promise stock. Public model/type lists and Spec actions are temporarily paused. Their underlying data and table renderer are preserved for restoration when detailed data is available. Tables use confirmed catalog facts, exactly identified manufacturer models and standard material identities; unmatched analog formulations and performance values are excluded. Existing PDF URLs are retained with the same factual tables; there are no PDF controls in the dialog. Missing approved supplier specifications remain tracked internally. Detail images remain representative illustrations. See `docs/catalog-readiness.md` for the complete specification, image and confirmation checklist, and `docs/content-sources.md` for provenance. No raw private order data is stored in this public repository.
 
-The shared Contact Us form sends to `info@jaford.com` only after the visitor selects Send enquiry and the Worker verifies the submission. With direct submission disabled, or as a fallback on failure, the site prepares a reviewable `mailto:` draft with copy and download options.
+Configure the shared Contact Us forms for `info@jaford.com`. Direct submission stays on the page. Unconfirmed Formspree submissions require an explicit retry and offer copy and download options. Without a provider, the site prepares an email draft.
 
 ## Cloud tasks
 

@@ -52,7 +52,7 @@ test("acceptance requires a receipt and duplicate clicks send only one enquiry",
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
 
-test("a timeout or rejection preserves the text, deduplicates retries and supports email fallback", async ({page}) => {
+test("a timeout or rejection preserves the text, deduplicates retries and allows saving a copy on the page", async ({page}) => {
   const {requests, send, body, status} = await setup(page, "/contact/", [0, 502, 429, 202]);
   for (const expected of [/could not confirm/, /could not confirm/, /Too many/]) {
     await send.click();
@@ -61,8 +61,12 @@ test("a timeout or rejection preserves the text, deduplicates retries and suppor
   }
   expect(requests).toHaveLength(3);
   expect(new Set(requests.map(r => r.id)).size).toBe(1);
-  await page.getByRole("button", {name:"Prepare email instead"}).click();
+  await page.getByRole("button", {name:"Copy or download enquiry"}).click();
   await expect(page.locator("#inquiry-preview")).toContainText(enquiry);
+  await expect(page.locator("#email-inquiry")).toBeHidden();
+  await expect(page.getByText(/Open a draft addressed/)).toBeHidden();
+  await expect(page.locator("#copy-inquiry")).toBeVisible();
+  await expect(page.locator("#download-inquiry")).toBeVisible();
   await page.locator("#edit-inquiry").click();
   await body.fill(enquiry + " Updated.");
   await send.click();
@@ -77,5 +81,28 @@ test("blocked verification never posts the enquiry", async ({page}) => {
   await expect(status).toContainText("Verification was unavailable");
   expect(requests).toHaveLength(0);
   await expect(body).toHaveValue(enquiry);
-  await expect(page.getByRole("button", {name:"Prepare email instead"})).toBeVisible();
+  await expect(page.getByRole("button", {name:"Copy or download enquiry"})).toBeVisible();
+});
+
+test("web submission works without newer AbortSignal helpers", async ({page}) => {
+  await page.addInitScript(() => {
+    delete AbortSignal.any;
+    delete AbortSignal.timeout;
+    delete AbortSignal.prototype.throwIfAborted;
+  });
+  const {requests, send, status} = await setup(page, "/contact/", [202]);
+  await send.click();
+  await expect(status).toContainText("has been submitted");
+  expect(requests).toHaveLength(1);
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test("an unsupported browser keeps the enquiry on the page", async ({page}) => {
+  await page.addInitScript(() => { delete Crypto.prototype.randomUUID; });
+  const {requests, send, body, status} = await setup(page, "/", []);
+  await send.click();
+  await expect(status).toContainText("newer browser");
+  await expect(body).toHaveValue(enquiry);
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  expect(requests).toHaveLength(0);
 });

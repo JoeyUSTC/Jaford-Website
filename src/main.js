@@ -112,7 +112,7 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
   }
   homeContactSource = null;
-  document.querySelector("#draft-notice").hidden = false;
+  setCopyOnly(false);
   form.dataset.materialRef = button.dataset.materialRef || "";
   form.elements.topic.value =
     button.dataset.topic || "Other technical requirement";
@@ -190,20 +190,28 @@ document.querySelector("#edit-inquiry").addEventListener("click", () => {
   form.elements.requirements.focus();
 });
 
+function setCopyOnly(copyOnly) {
+  dialog.querySelector(".form-intro").hidden = copyOnly;
+  document.querySelector("#draft-notice").parentElement.hidden = copyOnly;
+  document.querySelector("#email-inquiry").hidden = copyOnly;
+}
+
 function prepareContactDraft(source, fields) {
-  // A timeout can occur after the provider accepted the email.
-  document.querySelector("#draft-notice").hidden = !!source.querySelector(".delivery-status");
+  // A missing receipt does not rule out delivery. Never prompt a second send.
+  const copyOnly = !!source.querySelector(".delivery-status");
+  setCopyOnly(copyOnly);
   homeContactSource = source;
   inquiryText = `JAFORD enquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\n\nEnquiry:\n${fields.enquiry.trim()}`;
   document.querySelector("#inquiry-preview").textContent = inquiryText;
   const email = document.querySelector("#email-inquiry");
-  email.href = `mailto:${contactEmail}?subject=${encodeURIComponent("JAFORD enquiry")}&body=${encodeURIComponent(inquiryText)}`;
+  if (copyOnly) email.removeAttribute("href");
+  else email.href = `mailto:${contactEmail}?subject=${encodeURIComponent("JAFORD enquiry")}&body=${encodeURIComponent(inquiryText)}`;
   form.hidden = true;
   result.hidden = false;
   status.textContent = "";
   dialog.showModal();
   document.body.classList.add("dialog-open");
-  email.focus();
+  (copyOnly ? document.querySelector("#copy-inquiry") : email).focus();
 }
 
 let counterFrame = null;

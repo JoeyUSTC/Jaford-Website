@@ -83,3 +83,23 @@ test("missing Resend receipts, service errors and timeouts never claim acceptanc
     assert.deepEqual(await result.json(),{accepted:false});
   }
 });
+
+test("Formspree accepts a form ID only and cannot run alongside the Worker", async () => {
+  const {formspreeMeta} = await import("../scripts/contact-config.mjs");
+  assert.match(formspreeMeta("testform"), /https:\/\/formspree\.io\/f\/testform"/);
+  for (const input of ["", "abc", "https://example.org", 'testform" data-x="', "a/b"]) {
+    assert.throws(() => formspreeMeta(input));
+  }
+  assert.throws(() => formspreeMeta("testform", worker));
+});
+
+test("only the primary Pages release defaults to the verified JAFORD form", async () => {
+  const {pagesFormId} = await import("../scripts/contact-config.mjs");
+  const release = {GITHUB_ACTIONS:"true", GITHUB_REPOSITORY:"JoeyUSTC/Jaford-Website", GITHUB_REF:"refs/heads/main"};
+  assert.equal(pagesFormId(release), "mdezgwwo");
+  assert.equal(pagesFormId({}), undefined);
+  assert.equal(pagesFormId({...release, GITHUB_REPOSITORY:"other/fork"}), undefined);
+  assert.equal(pagesFormId({...release, GITHUB_REF:"refs/heads/test"}), undefined);
+  assert.equal(pagesFormId({...release, CONTACT_WORKER_ORIGIN:worker}), undefined);
+  assert.equal(pagesFormId({...release, FORMSPREE_FORM_ID:"testform"}), "testform");
+});

@@ -53,7 +53,7 @@ test('an exact Battery grade or model search shows only its own documented sampl
   }
 });
 
-test('all offerings, legacy links and PDFs remain available',async({page,request},info)=>{
+test('all offerings, legacy links and PDFs remain available',async({page,request,context},info)=>{
   test.skip(info.project.name!=='desktop','Exhaustive coverage once; modal responsiveness in every viewport.');
   test.setTimeout(90_000);
   await page.goto('/#/products');
@@ -62,8 +62,19 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
   await page.goto('/products/glass-fiber-filter/');
   await expect(page.locator('h1')).toHaveText('Glass Fiber Filter');
   await expect(page.locator('main')).not.toContainText('1823-047');
+  // Bound renderer memory during the full image-decoding sweep. Keep every
+  // product, alias and PDF check, with a fresh tab for each group of routes.
+  let visits = 0;
+  async function visit(route) {
+    if (visits && visits % 10 === 0) {
+      await page.close();
+      page = await context.newPage();
+    }
+    visits++;
+    await page.goto(route);
+  }
   for (const [kind,items] of [['product',[...products,...retiredProducts]],['service',services]]) for(const item of items){
-    await page.goto(`/#/${kind}s/${item.id}`);
+    await visit(`/#/${kind}s/${item.id}`);
     const resolved = resolveRoute(`/${kind}s/${item.id}`);
     if (resolved.type !== kind) { await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://jaford.com'+resolved.path+'/'); continue; }
     await expect(page.locator('h1')).toHaveText(item.name);
@@ -85,11 +96,11 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
     for (const {src, width} of decodedImages) expect(width, src).toBeGreaterThan(0);
   }
   for(const [old,family] of Object.entries(productAliases)){
-    await page.goto('/#/products/'+old);
+    await visit('/#/products/'+old);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://jaford.com'+resolveRoute('/products/'+family).path+'/');
   }
   for(const [old,current] of Object.entries(serviceAliases)){
-    await page.goto('/#/services/'+old+'?area=custom-rd');
+    await visit('/#/services/'+old+'?area=custom-rd');
     await expect(page.locator('h1')).toHaveText(services.find(s=>s.id===current).name);
     await page.reload();
     const areas = areasForService(current);
