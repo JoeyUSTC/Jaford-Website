@@ -44,7 +44,7 @@ export const batteryGroups = [
       {
         id: "anode-powders",
         name: "Anode Powders",
-        description: "CVD silicon–carbon composite powder for anode research, with a spherical morphology and secondary carbon coating.",
+        description: "CVD silicon–carbon and hard carbon powders for lithium-ion and sodium-ion anodes.",
         art: "anode-powders",
         products: ["cvd-silicon-carbon", "hard-carbon"],
         collection: "research-carbons",

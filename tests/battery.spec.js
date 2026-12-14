@@ -1,3 +1,4 @@
+import { sectionEntries } from "../src/battery-records.js";
 import { electrodeFigures } from "../src/sodium-electrode-grades.js";
 import { pouchFigures } from "../src/pouch-measurements.js";
 import { expect, test } from "@playwright/test";
@@ -225,10 +226,11 @@ test.describe("without JavaScript", () => {
         const body = page.locator(`#${section.id} > .battery-section-body`);
         const families = (materialCollections[section.collection] || []).filter(family => section.families?.includes(family.slug));
         const expected = new Map();
+        const entries = sectionEntries(section);
+        for (const { ref } of entries) {
+          if (materialPhotos[ref]) expected.set(ref, { photo: materialPhotos[ref], exact: true });
+        }
         for (const family of families) {
-          for (const { ref } of family.grades) {
-            if (materialPhotos[ref]) expected.set(ref, { photo: materialPhotos[ref], exact: true });
-          }
           const ref = familySampleRefs[family.slug];
           const photo = materialPhotos[family.slug];
           if (photo && expected.get(ref)?.photo !== photo) expected.set(ref, { photo, exact: false });
@@ -261,7 +263,7 @@ test.describe("without JavaScript", () => {
         const figures = families.flatMap(family => materialFigures[family.slug] || []);
         if (section.id === "filled-pouch-cells") figures.push(...pouchFigures);
         for (const option of section.variants || []) if (electrodeFigures[option.option]) figures.push(electrodeFigures[option.option]);
-        for (const family of families) for (const grade of family.grades) if (electrodeFigures[grade.ref]) figures.push(electrodeFigures[grade.ref]);
+        for (const {ref} of entries) if (electrodeFigures[ref]) figures.push(electrodeFigures[ref]);
         const expectedPlots = figures.map(plot => `/${plot.src}`).sort();
         const plots = body.locator("figure.material-plot img");
         expect(await plots.evaluateAll(images => images.map(image => new URL(image.src).pathname).sort()), section.id).toEqual(expectedPlots);
@@ -327,4 +329,26 @@ test("copying a reference and sharing its clean link preserve the active product
   await expect(page.locator(".copy-feedback")).toHaveText("Product link copied");
   await page.goto(await page.evaluate(() => navigator.clipboard.readText()));
   await expect(page.locator("#JF-EL-102")).toBeInViewport();
+});
+
+test("anode grades and model-specific electrolyte open from search and keep their own spec after reload", async ({ page }) => {
+  for (const [ref, group, count, value] of [
+    ["JF-AP-102", "electrode-materials", 10, "1750 mAh/g"],
+    ["JF-RC-236", "electrode-materials", 10, "326.3 mAh/g"],
+    ["JF-RC-237", "electrode-materials", 10, "365.7 mAh/g"],
+    ["JF-EL-103", "electrolytes", 5, "1.243 ± 0.03 g/mL"],
+  ]) {
+    await page.goto("/products/?q=" + ref);
+    const result = page.locator(".catalog-grade").filter({ hasText: ref });
+    await result.getByRole("link", { name: "View spec" }).click();
+    const row = page.locator("#" + ref);
+    await expect(row.locator("table")).toBeVisible();
+    await page.goto(batteryPath + group + "/#" + ref);
+    await page.reload();
+    await expect(row.locator("table")).toBeVisible();
+    await expect(row.locator("tbody tr")).toHaveCount(count);
+    await expect(row.locator("tbody")).toContainText(value);
+    await expect(row.locator("img")).toHaveCount(group === "electrolytes" ? 0 : 2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

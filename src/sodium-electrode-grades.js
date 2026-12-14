@@ -1,3 +1,6 @@
+import { specificationRows as rows } from "./grade-specifications.js";
+import { anodeFigures } from "./anode-grades.js";
+
 // Each reported value is paired with the corresponding brochure reference, in the same units.
 // The particle-size rows have no printed unit in the supplied tables.
 const cathodeFields = [
@@ -6,15 +9,6 @@ const cathodeFields = [
   "Carbon content (%)", "Charge capacity at 0.2C, 2.0–3.6 V (mAh/g)", "Discharge capacity at 0.2C, 2.0–3.6 V (mAh/g)",
   "Initial efficiency (%)", "Capacity at 1C relative to 0.2C (%)", "Capacity at 5C relative to 0.2C (%)",
 ];
-function rows(fields, values, limits, verifiedParticleSize = true) {
-  return fields.flatMap((label, i) => {
-    if (i < 3 && !verifiedParticleSize) return [];
-    const unit = label.match(/ \(([^)]+)\)$/)?.[1];
-    const suffix = unit && unit !== "%" ? " " + unit : unit || "";
-    const parameter = unit ? label.slice(0, -unit.length - 3) : label;
-    return [[parameter, `${values[i]}${suffix} (ref. ${limits[i]}${suffix})`]];
-  });
-}
 function cathode(verifiedParticleSize, name, features, values, limits) {
   return {name, specs: Object.fromEntries([["Particle engineering", features], ...rows(cathodeFields, values, limits, verifiedParticleSize)])};
 }
@@ -44,7 +38,7 @@ export const biomassGrades = [
     ["≤3.0","≤6.0","≤20.0","≤6.0","0.92 ± 0.10","≤0.2","≤8.5","≤1000",">290","≥91"])},
 ];
 
-export const electrodeFigures = Object.fromEntries([
+const sodiumFigures = Object.fromEntries([
   ...nfppGrades.map((grade, i) => [grade.name, "jf-cp-" + (101+i), "0.2C · 1C = 129 mA/g", 120]),
   ...biomassGrades.map(grade => [grade.ref, grade.ref.toLowerCase(), "0.1C", 320]),
 ].map(([key, slug, rate, end]) => [key, {
@@ -54,3 +48,5 @@ export const electrodeFigures = Object.fromEntries([
   alt:"Charge and discharge voltage profiles plotted against specific capacity at " + rate.split(" · ")[0] + ".",
   caption:rate + " · Approximate traces digitized from the reported electrode measurement.",
 }]));
+
+export const electrodeFigures = { ...sodiumFigures, ...anodeFigures };

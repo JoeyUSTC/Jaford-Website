@@ -1,3 +1,4 @@
+import { sodiumHardCarbonGrades } from "./anode-grades.js";
 import { biomassGrades } from "./sodium-electrode-grades.js";
 // Customer-facing material families, references and specifications.
 export const materialCollections = {
@@ -315,6 +316,7 @@ export const materialCollections = {
           ],
         },
         ...biomassGrades,
+        ...sodiumHardCarbonGrades,
       ],
     },
     {

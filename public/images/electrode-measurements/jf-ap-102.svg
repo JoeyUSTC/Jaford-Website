@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="334" viewBox="0 0 500 334" role="img" aria-labelledby="title desc">
+  <title id="title">Voltage vs. Li/Li⁺ versus Specific capacity</title>
+  <desc id="desc">First-cycle voltage profiles of the silicon–carbon half-cell. Horizontal ticks: 0, 600, 1200, 1800, 2100 mAh/g. The vertical scale is qualitative.</desc>
+  <rect width="500" height="334" fill="#fbf8f2"/>
+  <path d="M48 16V268H466" fill="none" stroke="#68645c" stroke-width="1.3"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#302f2a" font-size="20">
+    <path d="M48 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="48" y="292">0</text>
+    <path d="M167.43 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="167.43" y="292">600</text>
+    <path d="M286.86 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="286.86" y="292">1200</text>
+    <path d="M406.29 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="406.29" y="292">1800</text>
+    <path d="M466 268v6" stroke="#68645c"/>
+    <text class="x-tick" x="466" y="292">2100</text>
+    <text class="x-axis-label" x="257" y="322">Specific capacity (mAh/g)</text>
+    <text class="y-axis-label" transform="translate(21 142) rotate(-90)">Voltage vs. Li/Li⁺</text>
+  </g>
+  <path class="trace" d="M48 253.26 L51.98 246.55 L57.3 239.85 L63.92 233.15 L71.89 227.78 L82.49 223.77 L91.79 221.08 L102.4 219.74 L117.01 217.73 L144.88 213.72 L170.08 209.69 L196.63 205 L221.83 199.63 L248.38 193.61 L277.56 186.91 L305.43 180.2 L330.65 172.16 L353.2 163.45 L371.79 155.41 L387.71 146.03 L396.99 137.97 L406.29 127.26 L414.25 115.19 L420.88 103.12 L426.19 88.37 L428.84 74.97 L430.83 60.23 L432.16 30.74" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="trace" d="M48 17.34 L49.33 54.88 L49.99 128.59 L50.65 152.74 L51.98 162.11 L55.96 171.48 L62.59 180.88 L70.55 187.59 L82.49 195.63 L94.44 205 L103.73 211.7 L113.03 217.07 L127.62 221.08 L147.52 224.43 L172.74 227.13 L203.26 230.48 L244.4 234.48 L285.52 238.52 L333.29 242.52 L385.05 246.55 L414.25 249.23 L436.8 252.58 L442.11 253.26 L443.45 251.24 L448.74 253.26 L452.72 251.92 L459.37 253.26" fill="none" stroke="#3b6ea5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

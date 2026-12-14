@@ -17,12 +17,12 @@ export function optionsFor(item, kind = "product") {
       tableFields: specFields(item, option, kind),
       scope: kind === "service" && !option.source ? item.scope || [] : [],
       note: option.note || item.note || "",
-      pdf: `specs/${id}.pdf`,
+      pdf: option.webOnly ? null : `specs/${id}.pdf`,
     };
-    specifications.set(id, spec);
+    if (spec.pdf) specifications.set(id, spec);
     return spec;
   });
 }
-// The PDF build and browser use the same complete registry.
+// Only archived downloads enter the PDF registry. Web-only grades still render in the catalog.
 for (const item of [...retiredProducts, ...products]) optionsFor(item);
 for (const item of [...legacyServices, ...services]) optionsFor(item, "service");

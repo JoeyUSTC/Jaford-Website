@@ -2,6 +2,14 @@
 // Comparable-product examples stay in the internal source ledger.
 export function specFields(item, option, kind) {
   const originalId = option.originalId || item.id;
+  // Only the approved properties belong in this model's public table.
+  if (originalId === 'xyss-dghykj118') return {
+    'Water content': '≤20 ppm',
+    'HF content': '≤150 ppm',
+    Color: '≤50 Hazen',
+    'Conductivity at 25 °C': '7.85 ± 0.5 mS/cm',
+    'Density at 25 °C': '1.243 ± 0.03 g/mL',
+  };
   const rows = { 'Model / type': option.name, ...(option.specs || item.specs || {}) };
   const shared = {
     'fuel-membranes': {Type: 'Ion-exchange membrane', Application: 'Fuel-cell and water-electrolysis research'},
@@ -13,12 +21,10 @@ export function specFields(item, option, kind) {
     'fuel-flow-field-plates': {Function: 'Reactant distribution in fuel-cell and electrolyzer assemblies'},
     'fuel-gaskets-seals': {Function: 'Sealing fuel-cell and electrolyzer assemblies'},
     'spherical-porous-carbon': {'Activation type': option.name, Application: 'Carbon host for silicon deposition'},
-    'cvd-silicon-carbon': {'Material system': 'Silicon-carbon composite', 'Morphology / coating': 'Spherical; secondary carbon coating', Application: 'Battery anode research'},
     'nfpp-powder': {'Material identity': 'NFPP', 'Chemical formula': 'Na4Fe3(PO4)2P2O7', Application: 'Sodium-ion cathode research'},
     'al-3001a': {'Polymer class': 'Styrene-butadiene rubber (SBR)', Application: 'Negative-electrode binder'},
     'jone-174': {Application: 'Battery electrode binder'},
     'qms029d': {Model: 'QMS029D', Application: 'Battery research electrolyte'},
-    'xyss-dghykj118': {Model: 'XYSS-DGHYKJ118', Application: 'Battery research electrolyte'},
     'nfm-electrolyte': {Application: 'NFM sodium-ion systems'},
     'nfpp-electrode': {'Active material': 'NFPP', 'Coating sides': option.name.includes('Double-sided') ? 'Double-sided' : 'Single-sided'},
     'p2-electrode': {'Electrode type': 'P2 sodium-ion cathode', Dimensions: '7.5 × 5.4 cm', 'Coating sides': 'Double-sided'},

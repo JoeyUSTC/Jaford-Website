@@ -4,7 +4,8 @@ import { areasForService } from '../src/technologies.js';
 import { specifications } from '../src/specifications.js';
 import { cases } from '../src/cases.js';
 import { materialCollections } from '../src/research-materials.js';
-import { batteryProductPhoto, isBatteryProduct } from '../src/battery-product-media.js';
+import { productReferences } from '../src/hard-carbon-options.js';
+import { batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from '../src/battery-product-media.js';
 import {resolveRoute} from '../src/routes.js';
 import {gradeHasSpec} from '../src/product-evidence.js';
 
@@ -81,7 +82,8 @@ test('all offerings, legacy links and PDFs remain available',async({page,request
     await expect(page.locator('.model-options, .model-list, [data-spec-id]')).toHaveCount(0);
     await expect(page.getByRole('button',{name:/Request.*quotation/i})).toHaveCount(0);
     const images = page.locator('main img');
-    const textOnlyBatteryDetail = kind === 'product' && isBatteryProduct(item) && !item.collection && !batteryProductPhoto(item);
+    const textOnlyBatteryDetail = kind === 'product' && isBatteryProduct(item) && !item.collection && !batteryProductPhoto(item)
+      && !Object.values(productReferences[item.id] || {}).some(batteryGradePhoto);
     if (textOnlyBatteryDetail) await expect(page.locator("main figure:not(.material-plot) img")).toHaveCount(0);
     else await expect(images).not.toHaveCount(0);
     const decodedImages = await images.evaluateAll(async elements => {

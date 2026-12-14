@@ -407,7 +407,7 @@ function materialGrade(family, grade) {
   const table = gradeHasSpec(grade) ? specificationTable(name, grade.ref, grade.specs) : "";
   const example = materialPhoto(examplePhoto) + measurementPlots(examplePlots, false);
   const body = table + materialPhoto(exactPhoto, `Sample · ${grade.ref}`) +
-    measurementPlots(plot ? [plot] : []) +
+    measurementPlots(plot ? [plot] : [], Boolean(plot?.caption)) +
     (example ? `<div class="family-spec-evidence"><p>Family example</p>${example}</div>` : "");
   return gradeRow(name, grade.ref, action, body);
 }
@@ -472,8 +472,9 @@ function batterySpecOption(product, spec, name, expanded = false) {
   const label = optionName(product, spec, name);
   const fields = optionFields(spec);
   if (!hasQuantity(fields)) return gradeRow(label, ref);
-  const plot = electrodeFigures[spec.name];
-  const body = specificationTable(label, ref, fields) + measurementPlots(plot ? [plot] : []);
+  const plot = electrodeFigures[ref] || electrodeFigures[spec.name];
+  const body = specificationTable(label, ref, fields) + materialPhoto(batteryGradePhoto(ref), `Sample · ${ref}`) +
+    measurementPlots(plot ? [plot] : [], Boolean(plot?.caption));
   return gradeRow(label, ref, "View spec", body, expanded);
 }
 

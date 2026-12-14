@@ -10,7 +10,7 @@ export function batteryProductPhoto(product) {
 }
 
 export function batteryGradePhoto(ref) {
-  if (!/^JF-(?:RC|CC)-\d{3}$/.test(ref)) return undefined;
+  if (!/^JF-(?:RC|CC|AP)-\d{3}$/.test(ref)) return undefined;
   return materialPhotos[ref];
 }
 

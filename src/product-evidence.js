@@ -7,7 +7,7 @@ import { materialFigures } from "./material-figures.js";
 export function hasQuantity(fields) {
   return fields.some(([label, value]) =>
     !/^(?:model|.*designation|.*reference|chemical formula)/i.test(label) &&
-    (/\d\s*(?:%|wt\.%|°|µ[mLS]|μm|nm|mm|cm|mL|mesh|[mkµ]?V\b|mA\b|m²\/g|F\/g|mAh\/g|mg\/g|g\/cm|ppm|Ω|Hz|rpm|MPa)/i.test(value) ||
+    (/\d\s*(?:%|wt\.%|°|µ[mLS]|μm|nm|mm|cm|mL|mesh|[mkµ]?V\b|mA\b|m²\/g|F\/g|mAh\/g|mg\/g|g\/cm|g\/mL|mS\/cm|Hazen|ppm|Ω|Hz|rpm|MPa)/i.test(value) ||
       (/\bpH\b|ratio|\((?:%|mAh\/g|m²\/g|g\/cm³|ppm)\)$/i.test(label) && /\d/.test(value))));
 }
 export const gradeHasSpec = grade => hasQuantity(grade.specs);

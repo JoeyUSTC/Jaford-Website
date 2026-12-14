@@ -8,6 +8,9 @@ function photo(name, width, height, alt, mobileHeight) {
 }
 
 const specimenPhotos = {
+  "JF-AP-102": photo("jf-ap-102", 473, 172, "SEM of silicon–carbon particles at two magnifications"),
+  "JF-RC-236": photo("jf-rc-236", 720, 540, "SEM of JF-RC-236 hard carbon particles at 3,000×", 270),
+  "JF-RC-237": photo("jf-rc-237", 720, 540, "SEM of JF-RC-237 hard carbon particles at 3,000×", 270),
   "high-surface-area-activated-carbon": photo("high-surface-area-activated-carbon", 315, 211, "Micrograph of high-surface-area activated carbon particles"),
   "hierarchically-porous-carbon": photo("hierarchically-porous-carbon", 552, 461, "Cross-section showing the pore structure of hierarchically porous carbon", 301),
   "catalyst-support-carbon": photo("catalyst-support-carbon", 554, 514, "Micrograph of porous carbon used as a catalyst support", 334),

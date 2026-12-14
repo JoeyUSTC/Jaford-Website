@@ -71,7 +71,9 @@ export function resolveRoute(raw = "/") {
     type = "product"; title = `${item.name} — JAFORD`; description = item.description;
     area = areasForProduct(item.id).find(t => t.id === params.get("area")) || areasForProduct(item.id)[0] || technologies.find(t => t.id === "equipment-supplies");
     if (area.id === areasForProduct(item.id)[0]?.id) params.delete("area");
-    if (products.includes(item) && !productHasData(item)) {
+    // Keep the existing electrolyte family and model bookmarks on the directory.
+    // Adding data to one model must not redirect the others to a new detail page.
+    if (products.includes(item) && (item.id === "electrolyte" || !productHasData(item))) {
       const group = batteryGroups.find(entry => entry.sections.some(section =>
         section.products?.includes(item.id) || section.variants?.some(variant => variant.product === item.id)));
       const parent = group ? batteryGroupPath(group.id) : publicPath(`/technologies/${area.id}`);

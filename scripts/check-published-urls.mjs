@@ -1,3 +1,4 @@
+import { sodiumHardCarbonGrades } from "../src/anode-grades.js";
 import { electrodeFigures, nfppGrades, biomassGrades } from "../src/sodium-electrode-grades.js";
 import { pouchFigures } from "../src/pouch-measurements.js";
 import { gradeHasSpec, familyHasData } from "../src/product-evidence.js";
@@ -169,7 +170,8 @@ for (let index = 0; index < paths.length; index += 4) {
     }
     let measured = [];
     if (path === "/products/nfpp-powder") measured = nfppGrades.map(grade => electrodeFigures[grade.name]);
-    if (path === "/products/research-carbons") measured = biomassGrades.map(grade => electrodeFigures[grade.ref]);
+    if (path === "/products/research-carbons") measured = [...biomassGrades, ...sodiumHardCarbonGrades].map(grade => electrodeFigures[grade.ref]);
+    if (path === "/products/cvd-silicon-carbon") measured = [electrodeFigures["JF-AP-102"]];
     if (path === batteryGroupPath("battery-cells")) measured = pouchFigures;
     for (const figure of measured) {
       assert.ok(html.includes(figure.src), `${url} measurement ${figure.src}`);

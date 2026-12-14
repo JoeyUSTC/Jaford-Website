@@ -1,3 +1,4 @@
+import { hasQuantity } from "../src/product-evidence.js";
 import { materialCollections } from "../src/research-materials.js";
 import { electrodeFigures } from "../src/sodium-electrode-grades.js";
 import { test } from "node:test";
@@ -15,7 +16,8 @@ import { productCollections, products } from "../src/catalog.js";
 import { optionsFor } from "../src/specifications.js";
 import { fuelCellProducts } from "../src/fuel-cell-products.js";
 import { batteryGroups } from "../src/battery-directory.js";
-import { batteryProductPhoto, isBatteryProduct } from "../src/battery-product-media.js";
+import { optionReference } from "../src/battery-records.js";
+import { batteryGradePhoto, batteryProductPhoto, isBatteryProduct } from "../src/battery-product-media.js";
 import { contactEmail } from "../src/contact-presence.js";
 import { hardCarbonOptions } from "../src/hard-carbon-options.js";
 import { materialFigures } from "../src/material-figures.js";
@@ -470,15 +472,17 @@ test("named Battery product pages show only an approved sample photo when one ex
     const images = main.match(/<img\b[^>]*>/g) || [];
     const sample = batteryProductPhoto(page.item);
     assert.ok(!main.includes("product-placeholder.svg"), route);
-    const charts = optionsFor(page.item).map(option => electrodeFigures[option.name]).filter(Boolean);
-    for (const chart of charts) assert.ok(main.includes(chart.src), route);
-    assert.equal(images.length, (sample ? 1 : 0) + charts.length, route);
+    const options = optionsFor(page.item);
+    const charts = options.map(option => electrodeFigures[optionReference(page.item, option)] || electrodeFigures[option.name]).filter(Boolean);
+    const specimens = options.map(option => batteryGradePhoto(optionReference(page.item, option))).filter(Boolean);
+    for (const media of [...specimens, ...charts]) assert.ok(main.includes(media.src), route);
+    assert.equal(images.length, (sample ? 1 : 0) + specimens.length + charts.length, route);
     if (sample) {
       const [image] = images;
       const src = image.match(/\ssrc="([^"]+)"/)[1];
       assert.equal(new URL(src, `https://jaford.com${route}/`).pathname, `/${sample.src}`, route);
       assert.match(main, /<figcaption[^>]*>\s*Family example\b/i, route);
-    } else if (!charts.length) {
+    } else if (!charts.length && !specimens.length) {
       assert.doesNotMatch(main, /<figure\b/, `${route}: text-only layout`);
     }
   }
@@ -516,6 +520,33 @@ test("Battery entries have unique JAFORD references across all five category pag
     }
   }
   assert.ok(seen.has("JF-EL-102") && seen.has("JF-ES-103") && seen.has("JF-BC-105"));
+});
+
+test("electrolyte specifications stay model-specific and limited to the public fields", () => {
+  const html = read(batteryGroupPath("electrolytes"));
+  const body = html.match(/<details class="material-grade" id="JF-EL-103"[^>]*>([\s\S]*?)<\/details>/)[1];
+  const rows = [...body.matchAll(/<th scope="row">([^<]+)<\/th><td>([^<]+)<\/td>/g)].map(match => match.slice(1));
+  assert.deepEqual(rows, [
+    ["Water content", "≤20 ppm"], ["HF content", "≤150 ppm"], ["Color", "≤50 Hazen"],
+    ["Conductivity at 25 °C", "7.85 ± 0.5 mS/cm"], ["Density at 25 °C", "1.243 ± 0.03 g/mL"],
+  ]);
+  for (const row of rows) assert.ok(hasQuantity([row]), row[0]);
+  assert.equal(html.split("7.85 ± 0.5 mS/cm").length - 1, 1);
+});
+
+test("each anode grade keeps its own limits, SEM and half-cell curve", () => {
+  const html = read(batteryGroupPath("electrode-materials"));
+  for (const [ref, values] of [
+    ["JF-AP-102", ["1900 mAh/g (ref. ≥1800 mAh/g)", "1750 mAh/g (ref. ≥1600 mAh/g)", "9.0 µm (ref. 9.0 ± 2.0 µm)"]],
+    ["JF-RC-236", ["326.3 mAh/g (ref. ≥325 mAh/g)", "90.94% (ref. ≥88%)", "5.05 µm (ref. 4.0–6.0 µm)"]],
+    ["JF-RC-237", ["365.7 mAh/g (ref. ≥345 mAh/g)", "90.7% (ref. ≥88%)", "5.03 µm (ref. 4.0–6.0 µm)"]],
+  ]) {
+    const body = html.split(`<details class="material-grade" id="${ref}"`)[1].split("</details>")[0];
+    for (const value of values) assert.ok(body.includes(value), ref + " " + value);
+    assert.ok(body.includes(`images/material-samples/${ref.toLowerCase()}.webp`));
+    assert.ok(body.includes(`images/electrode-measurements/${ref.toLowerCase()}.svg`));
+    assert.doesNotMatch(body, /secondary carbon coating|Family example/i);
+  }
 });
 
 test("each product action describes the evidence it opens", () => {

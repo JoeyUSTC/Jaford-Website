@@ -34,6 +34,7 @@ export const productReferences = {
   },
   "cvd-silicon-carbon": {
     "Spherical, secondary carbon coating": "JF-AP-101",
+    "Li-ion · D50 9.0 µm": "JF-AP-102",
   },
   "battery-binders": {
     "AL-3001A": "JF-BD-101",

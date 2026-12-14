@@ -1,3 +1,4 @@
+import { siliconCarbonGrades } from "./anode-grades.js";
 import { nfppGrades } from "./sodium-electrode-grades.js";
 import { functionalCapabilities, legacyFunctionalCapabilities, testingCapabilities } from "./specialist-capabilities.js";
 import { workstationOptions } from "./spec-data.js";
@@ -95,18 +96,12 @@ export const legacyProducts = [
     },
     [...powderFields, "Activation type"],
   ),
-  p(
-    "cvd-silicon-carbon",
-    "battery-materials",
-    "CVD silicon–carbon anode powder",
-    "Silicon–carbon powder for anode research, including spherical material with a secondary carbon coating.",
-    ["Spherical, secondary carbon coating"],
-    {
-      "Morphology / coating":
-        "Spherical; secondary carbon coating",
-    },
-    [...powderFields, "Morphology / coating"],
-  ),
+  {
+    ...p("cvd-silicon-carbon", "battery-materials", "CVD silicon–carbon anode powder",
+      "Silicon–carbon powders for anode research, including spherical material with a secondary carbon coating.",
+      siliconCarbonGrades.map(grade => grade.name), {}, [...powderFields, "Morphology / coating"]),
+    variants: siliconCarbonGrades,
+  },
   {
     ...p("nfpp-powder", "battery-materials", "NFPP cathode powder", "NFPP cathode powders for sodium-ion cells.",
       ["NFPP", "Rate-oriented NFPP", ...nfppGrades.map(grade => grade.name)], {Material: "NFPP"}, powderFields),
