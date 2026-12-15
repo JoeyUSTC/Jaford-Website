@@ -48,12 +48,14 @@ export async function askModel(request,env,rows,send=(...args)=>globalThis.fetch
     ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls < ? RETURNING calls`).bind(dailyLimit).first();
   if(!count) return reply(429);
   const res=await send("https://api.openai.com/v1/responses",{
-    method:"POST",redirect:"error",signal:AbortSignal.timeout(18000),
+    method:"POST",redirect:"manual",signal:AbortSignal.timeout(18000),
     headers:{"Content-Type":"application/json",Authorization:"Bearer "+env.OPENAI_API_KEY.trim()},
     body:JSON.stringify({model:"gpt-6-luna",store:false,max_output_tokens:500,
       reasoning:{effort:"none"},instructions,input:context}),
   }).catch(()=>null);
   if(!res)return failure("network");
+  // Workers support manual and follow only. Never forward credentials on redirect.
+  if(res.status>=300 && res.status<400)return failure("redirect",res.status);
   if(!res.ok){
     const err=await res.json().catch(()=>null);
     return failure("upstream",res.status,err?.error?.code||err?.error?.type);

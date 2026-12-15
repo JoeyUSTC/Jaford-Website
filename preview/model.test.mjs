@@ -16,6 +16,7 @@ test("no outbound access without a dedicated key, identity and quota",async()=>{
   let calls=0;
   const mock=async(_,opts)=>{
     calls++;
+    assert.equal(opts.redirect,"manual");
     const body=JSON.parse(opts.body);
     assert.equal(body.store,false);
     assert.equal(body.max_output_tokens,500);
@@ -42,6 +43,7 @@ test("open questions and follow-ups work without an exact catalog match",async()
     headers:{"content-type":"application/json",origin:"https://review.invalid","oai-authenticated-user-id":"owner"},
     body:JSON.stringify({question:"我只有样品，可以帮我吗",history})});
   const result=await askModel(req,env,[],async(_,opts)=>{
+    assert.equal(opts.redirect,"manual");
     const body=JSON.parse(opts.body);
     assert.deepEqual(JSON.parse(body.input).history,history);
     assert.equal(body.model,"gpt-6-luna");
@@ -63,4 +65,19 @@ test("a comparison follow-up retains both references even when the attribute mat
     return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",text:"JF-RC-236, JF-RC-237"}]}]});
   });
   assert.equal(res.status,200);
+});
+
+test("reject provider redirects without following them",async()=>{
+  const request=new Request("https://review.invalid/api/ask",{method:"POST",headers:{
+    origin:"https://review.invalid","content-type":"application/json","oai-authenticated-user-id":"reviewer"
+  },body:JSON.stringify({question:"具体呢"})});
+  const DB={prepare:()=>({bind:()=>({first:()=>({calls:1})})})};
+  let mode;
+  const r=await askModel(request,{DB,OPENAI_API_KEY:"mock-only"},[],async(_,opts)=>{
+    mode=opts.redirect;
+    return Response.redirect("https://other.invalid/",307);
+  });
+  assert.equal(mode,"manual");
+  assert.equal(r.status,503);
+  assert.deepEqual(await r.json(),{error:"redirect"});
 });

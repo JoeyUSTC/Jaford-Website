@@ -119,6 +119,10 @@ export function mountAsk(main,page,navigate) {
         (cn?"AI 暂不可用":"AI unavailable");
       if(help||rows.length){
         message.textContent=help;
+        if(help && history.at(-1)?.question!==question){
+          history.push({question,answer:help});
+          if(history.length>4) history.shift();
+        }
         turn.append(element("small",label+(cn?" · 官网资料":" · Website information"),"ask-note"));
         for(const row of rows)turn.append(resultRow(row,question,navigate));
       }else{
