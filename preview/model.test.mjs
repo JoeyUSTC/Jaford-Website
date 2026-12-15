@@ -50,3 +50,17 @@ test("open questions and follow-ups work without an exact catalog match",async()
   });
   assert.deepEqual(await result.json(),{answer:"您有哪种样品？",refs:[]});
 });
+
+test("a comparison follow-up retains both references even when the attribute matches other grades",async()=>{
+  const env={OPENAI_API_KEY:"mock",DB:{prepare:()=>({bind:()=>({first:()=>true})})}};
+  const history=[{question:"Compare JF-RC-236 and JF-RC-237",answer:"Both are hard carbons."}];
+  const req=new Request("https://review.invalid/api/ask",{method:"POST",
+    headers:{"content-type":"application/json",origin:"https://review.invalid","oai-authenticated-user-id":"owner"},
+    body:JSON.stringify({question:"Which of the two has higher initial coulombic efficiency?",history})});
+  const res=await askModel(req,env,catalog(),async(_,opts)=>{
+    const items=JSON.parse(JSON.parse(opts.body).input).items;
+    assert.deepEqual(items.slice(0,2).map(x=>x.ref),["JF-RC-236","JF-RC-237"]);
+    return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",text:"JF-RC-236, JF-RC-237"}]}]});
+  });
+  assert.equal(res.status,200);
+});
