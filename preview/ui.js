@@ -1,3 +1,4 @@
+import {guide} from "./guide.js";
 import { findProducts, facts } from "./search.js";
 import { siteBase } from "../src/urls.js";
 
@@ -74,6 +75,7 @@ export function mountAsk(main,page,navigate) {
     input.value="";
     input.focus();
   };
+  let failed;
   form.onsubmit=async event=>{
     event.preventDefault();
     const question=input.value.trim();
@@ -85,6 +87,8 @@ export function mountAsk(main,page,navigate) {
     const turn=element("article","","ask-turn");
     const message=element("p","…","ask-answer");
     turn.append(element("p",question,"ask-question"),message);
+    if(failed?.q===question)failed.turn.remove();
+    failed=null;
     response.append(turn);
     response.scrollTop=response.scrollHeight;
     const cn=/[\u4e00-\u9fff]/.test(question);
@@ -106,11 +110,20 @@ export function mountAsk(main,page,navigate) {
       }
     }catch{
       if(controller.signal.aborted)return;
-      message.textContent=status===429 ? (cn?"今天的预览次数已用完，仍可查看产品目录。":"Daily preview limit reached. You can still browse the catalog.") :
-        (cn?"暂时无法连接 AI，请稍后重试。":"AI is unavailable. Please try again shortly.");
-      const catalog=await loadProducts().catch(()=>null);
-      if(catalog)for(const row of findProducts(catalog.rows,question))turn.append(resultRow(row,question,navigate));
-      if(!input.value)input.value=question;
+      failed={q:question,turn};
+      const help=guide(question,history.at(-1)?.question);
+      const catalog=help?null:await loadProducts().catch(()=>null);
+      const rows=catalog?findProducts(catalog.rows,question):[];
+      const label=status===429?(cn?"已达今日预览上限":"Daily preview limit reached"):
+        status===403?(cn?"请重新登录预览站":"Please sign in again"):
+        (cn?"AI 暂不可用":"AI unavailable");
+      if(help||rows.length){
+        message.textContent=help;
+        turn.append(element("small",label+(cn?" · 官网资料":" · Website information"),"ask-note"));
+        for(const row of rows)turn.append(resultRow(row,question,navigate));
+      }else{
+        message.textContent=label+(cn?"。你可以继续浏览产品目录，或稍后再试。":". Browse the catalog or try again later.");
+      }
     }finally{
       if(!controller.signal.aborted){
         submit.disabled=false;

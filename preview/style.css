@@ -33,3 +33,4 @@
 .ask-question { margin: 0; color: var(--brand-blue); font-weight: 600; }
 .ask-jaford input { min-height: 42px; }
 .ask-answer { margin: 6px 0 16px; line-height: 1.55; }
+.ask-note { display: block; margin: 4px 0 14px; color: var(--muted); font-size: .875rem; }
