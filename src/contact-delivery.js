@@ -1,4 +1,12 @@
-// Both contact forms share one delivery path. Never persist customer text to disk.
+// General enquiries and product quotes share one delivery path. Do not persist customer text.
+export function quoteIdentifiers(quote) {
+  return [quote.model, quote.reference].filter(id => id && !quote.product.includes(id));
+}
+
+export function quoteText(quote, enquiry = "") {
+  return [quote.product, ...quoteIdentifiers(quote), quote.product_url, enquiry && "\n" + enquiry].filter(Boolean).join("\n");
+}
+
 let turnstileLoader;
 function loadTurnstile() {
   if (!turnstileLoader) {
@@ -43,7 +51,7 @@ async function verify(container, sitekey, signal) {
   }
 }
 
-export function bindContact(source, openDraft) {
+export function bindContact(source, openDraft, quote) {
   const config = document.querySelector('meta[name="jaford-contact"]');
   const formspree = config?.dataset.provider === "formspree";
   const button = source.querySelector('[type="submit"]');
@@ -56,7 +64,7 @@ export function bindContact(source, openDraft) {
   let unconfirmed;
   function readFields() {
     const {name, email, enquiry} = source.elements;
-    return {name:name.value.trim(), email:email.value.trim(), enquiry:enquiry.value.trim()};
+    return {name:name?.value.trim(), email:email.value.trim(), enquiry:enquiry.value.trim()};
   }
   function showRetry(show) {
     button.hidden = show;
@@ -65,7 +73,7 @@ export function bindContact(source, openDraft) {
     fallback.hidden = !show;
   }
   const showDraft = () => {
-    if (valid()) openDraft(source, Object.fromEntries(new FormData(source)));
+    if (valid()) openDraft(source, readFields(), quote);
   };
   if (config) {
     button.textContent = "Send enquiry";
@@ -94,8 +102,10 @@ export function bindContact(source, openDraft) {
 
   function valid() {
     const {name, enquiry} = source.elements;
-    name.setCustomValidity(name.value.trim() ? "" : "Please enter your name.");
-    enquiry.setCustomValidity(enquiry.value.trim().length >= 10 ? "" : "Please describe your enquiry in at least 10 characters.");
+    if (name) name.setCustomValidity(name.value.trim() ? "" : "Please enter your name.");
+    const minimum = quote ? 1 : 10;
+    const error = quote ? "Please enter your enquiry." : "Please describe your enquiry in at least 10 characters.";
+    enquiry.setCustomValidity(enquiry.value.trim().length >= minimum ? "" : error);
     return source.reportValidity();
   }
   source.addEventListener("input", event => {
@@ -131,7 +141,7 @@ export function bindContact(source, openDraft) {
     for (const input of source.querySelectorAll("input, textarea")) input.readOnly = true;
     let timer, submitted = false;
     try {
-      let payload = {name:fields.name, email:fields.email, message:fields.enquiry};
+      let payload = {name:fields.name, email:fields.email, message:fields.enquiry, ...quote};
       if (!formspree) {
         message.textContent = "Verifying your enquiry…";
         controller = new AbortController();
@@ -139,7 +149,9 @@ export function bindContact(source, openDraft) {
         const token = await verify(challenge, config.dataset.sitekey, controller.signal);
         if (controller.signal.aborted) throw new Error("Verification cancelled");
         clearTimeout(timer);
-        payload = {...fields, id:requestId, token};
+        payload = quote
+          ? {name:quote.subject, email:fields.email, enquiry:quoteText(quote, fields.enquiry), id:requestId, token}
+          : {...fields, id:requestId, token};
       }
       message.textContent = "Sending your enquiry…";
       const delivery = new AbortController();
@@ -165,6 +177,11 @@ export function bindContact(source, openDraft) {
         source.reset();
         previous = unconfirmed = undefined;
         message.textContent = "Thank you. Your enquiry has been submitted.";
+        if (quote) {
+          source.dataset.submitted = "true";
+          message.tabIndex = -1;
+          message.focus();
+        }
       }
     } catch {
       if (formspree && submitted) {

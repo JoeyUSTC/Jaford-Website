@@ -1987,3 +1987,61 @@ a.social-channel:focus-visible { outline: 2px solid var(--brand-blue); outline-o
 @media (max-width: 640px) {
   .lab-categories { --battery-columns: 2; }
 }
+
+/* Keep the action beside the specification whenever its column has room. */
+.quote-trigger {
+  color: var(--brand-blue);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  min-height: 40px;
+  padding: 0;
+  justify-self: end;
+}
+.material-grade .quote-trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
+.plain-grade .quote-trigger { min-height: 36px; font-size: 13px; white-space: nowrap; }
+.grade-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.grade-body > .instrument-specs { grid-area: 1 / 1; }
+.grade-body > .quote-trigger { align-self: start; }
+@container (min-width: 28rem) {
+  .grade-body > .quote-trigger:has(+ .instrument-specs) {
+    grid-area: 1 / 1;
+    z-index: 1;
+    margin-inline-end: clamp(8px, 1.2vw, 16px);
+  }
+}
+.detail-intro .quote-trigger {
+  margin-top: 18px;
+  border: 1px solid var(--brand-blue);
+  border-radius: 3px;
+  padding: 8px 16px;
+}
+.detail-intro .quote-trigger:hover { background: var(--surface-muted); }
+body:has(.quote-dialog[open]) { overflow: hidden; }
+.quote-dialog { width: min(480px, calc(100% - 32px)); overflow-wrap: anywhere; }
+.quote-dialog h2 { margin: 0; padding-right: 32px; color: var(--brand-blue); font-size: 26px; }
+.quote-dialog .dialog-close { color: var(--muted); }
+.quote-dialog .dialog-close:hover { color: var(--ink); }
+#quote-product { margin: 8px 0 22px; color: var(--ink); font-size: 15px; line-height: 1.55; }
+#quote-product span { display: inline-block; color: var(--muted); font-size: 14px; }
+#quote-product span::before { content: "·"; margin-inline: 6px; }
+.quote-dialog .contact-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.quote-dialog .contact-field label { padding: 0; margin: 0; text-align: left; font-size: 14px; }
+.quote-dialog .contact-field textarea { min-height: 104px; line-height: 1.5; }
+.quote-dialog .contact-form-actions, .quote-dialog .contact-direct { margin-left: 0; }
+.quote-dialog .contact-form-actions .button { width: 100%; background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+.quote-dialog .contact-form-actions .button:hover { background: var(--accent-hover); }
+#quote-form[data-submitted] :is(.contact-field, button),
+#quote-form[data-submitted] + .contact-direct { display: none; }
+.quote-dialog .contact-direct { margin-top: 16px; text-align: center; font-size: 13px; }
+@media (max-width: 640px) {
+  .plain-grade .quote-trigger { grid-column: 2; grid-row: 2; min-height: 40px; }
+  .quote-dialog .dialog-content { padding: 22px 20px; }
+  .quote-dialog h2 { font-size: 23px; }
+  #quote-product span { display: block; }
+  #quote-product span::before { content: none; }
+}

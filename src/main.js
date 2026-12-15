@@ -1,4 +1,5 @@
-import { bindContact } from "./contact-delivery.js";
+import { bindContact, quoteText } from "./contact-delivery.js";
+import { bindQuotes } from "./product-quote.js";
 import { enableReferenceActions } from "./reference-actions.js";
 import { movedSheetAnchors } from "./battery-directory.js";
 import { specifications } from "./specifications.js";
@@ -196,16 +197,16 @@ function setCopyOnly(copyOnly) {
   document.querySelector("#email-inquiry").hidden = copyOnly;
 }
 
-function prepareContactDraft(source, fields) {
+function prepareContactDraft(source, fields, quote) {
   // A missing receipt does not rule out delivery. Never prompt a second send.
   const copyOnly = !!source.querySelector(".delivery-status");
   setCopyOnly(copyOnly);
   homeContactSource = source;
-  inquiryText = `JAFORD enquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\n\nEnquiry:\n${fields.enquiry.trim()}`;
+  inquiryText = quote ? quoteText(quote, fields.enquiry) + "\n\nEmail: " + fields.email : `JAFORD enquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\n\nEnquiry:\n${fields.enquiry.trim()}`;
   document.querySelector("#inquiry-preview").textContent = inquiryText;
   const email = document.querySelector("#email-inquiry");
   if (copyOnly) email.removeAttribute("href");
-  else email.href = `mailto:${contactEmail}?subject=${encodeURIComponent("JAFORD enquiry")}&body=${encodeURIComponent(inquiryText)}`;
+  else email.href = `mailto:${contactEmail}?subject=${encodeURIComponent(quote?.subject || "JAFORD enquiry")}&body=${encodeURIComponent(inquiryText)}`;
   form.hidden = true;
   result.hidden = false;
   status.textContent = "";
@@ -280,6 +281,7 @@ function renderRoute(focus = false, initial = false) {
   }
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   enableReferenceActions(main);
+  routeCleanups.push(bindQuotes(main, page, prepareContactDraft));
   animateStats();
   const regionStat = document.querySelector(".region-stat");
   if (regionStat) {

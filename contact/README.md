@@ -1,12 +1,14 @@
 # JAFORD contact delivery
 
-Only the homepage and `/contact/` use this integration. The main Pages release uses Formspree. Unconfigured local builds keep **Prepare email**. The static site, its Pages deployment, the Aliyun nameservers and incoming mail settings stay in place. This Worker is independent of the optional analytics service.
+The homepage, `/contact/` and product quotes share this integration. The main Pages release uses Formspree. Unconfigured local builds keep **Prepare email**. The static site, its Pages deployment, the Aliyun nameservers and incoming mail settings stay in place. This Worker is independent of the optional analytics service.
 
 ## Formspree
 
 Use the public form ID from the verified Formspree endpoint, never an API key. Confirm the target `info@jaford.com`, email Reply-To, allowed domains, spam protection and retention in the Formspree dashboard. Leave `CONTACT_WORKER_ORIGIN` unset. Only the upstream GitHub Actions Pages build on main defaults to the public JAFORD form `mdezgwwo`. Override it with `FORMSPREE_FORM_ID` for a local `npm run build:preview`. The normal CI test build stays in draft mode. To restore draft mode on the site, remove the default in `scripts/contact-config.mjs` and unset both provider variables before publishing.
 
-Run `npx playwright test tests/formspree.spec.js` after `npm run build` for intercepted tests. For a real test, use an authorized test enquiry and check the recipient inbox and Reply-To. Only name, email and message are posted. A successful receipt does not prove delivery. On an ambiguous failure we do not automatically retry. Sending again can duplicate the message.
+The homepage and Contact Us post `name`, `email` and `message`. **Request a Quote** asks only for `email` and `message`. It adds the selected `product`, the canonical `product_url` and a `subject`. Include `model` only for an explicit model and send any public JAFORD code separately as `reference`. Grade links end in the selected reference even if the browser still shows a different fragment. **Prefer email?** opens a draft with the same subject, product details and any enquiry text already entered. Closing the dialog clears the draft.
+
+Run `npx playwright test tests/formspree.spec.js tests/product-quote.spec.js` after `npm run build` for intercepted tests. For a real test, use an authorized test enquiry and check the recipient inbox and Reply-To. A successful receipt does not prove delivery. On an ambiguous failure we do not automatically retry. Sending again can duplicate the message.
 
 ## Cloudflare Worker and Resend alternative
 

@@ -240,8 +240,19 @@ export function caseCatalog() {
 export function caseDetail(item) {
   return `<article class="container detail-page case-study"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${siteURL("/cases")}">Case studies</a></nav><h1 tabindex="-1">${e(item.title)}</h1>${item.projectCode ? `<p class="project-code">${e(item.projectCode)}</p>` : ""}<div class="case-narrative"><p>${e(item.story)}</p></div></article>`;
 }
+export function simpleContactForm(quote = false) {
+  const id = quote ? "quote" : "contact";
+  const required = quote ? "" : '<span aria-hidden="true">*</span> ';
+  return `<form id="${quote ? "quote-form" : "home-contact-form"}" class="simple-contact-form">
+    ${quote ? "" : `<div class="contact-field"><label for="contact-name">${required}Your Name</label><input id="contact-name" name="name" autocomplete="name" required maxlength="120"></div>`}
+    <div class="contact-field"><label for="${id}-email">${required}${quote ? "Email" : "E-Mail Address"}</label><input id="${id}-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
+    <div class="contact-field"><label for="${id}-enquiry">${required}Enquiry</label><textarea id="${id}-enquiry" name="enquiry" required maxlength="5000" ${quote ? 'rows="3" placeholder="Specs, quantity and destination country"' : 'rows="6" minlength="10"'}></textarea></div>
+    <div class="contact-form-actions"><button class="button button-outline" type="submit">Prepare email</button></div>
+  </form>`;
+}
+
 const contactForm = (standalone = false) =>
-  `<section class="section container home-contact" id="contact">${standalone ? '<h1 tabindex="-1">Contact Us</h1>' : "<h2>Contact Us</h2>"}<form id="home-contact-form" class="simple-contact-form"><div class="contact-field"><label for="contact-name"><span aria-hidden="true">*</span> Your Name</label><input id="contact-name" name="name" autocomplete="name" required maxlength="120"></div><div class="contact-field"><label for="contact-email"><span aria-hidden="true">*</span> E-Mail Address</label><input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="200"></div><div class="contact-field"><label for="contact-enquiry"><span aria-hidden="true">*</span> Enquiry</label><textarea id="contact-enquiry" name="enquiry" required minlength="10" maxlength="5000" rows="6"></textarea></div><div class="contact-form-actions"><button class="button button-outline" type="submit">Prepare email</button></div></form><p class="contact-direct">or email <a href="mailto:${contactEmail}">${contactEmail}</a></p></section>`;
+  `<section class="section container home-contact" id="contact">${standalone ? '<h1 tabindex="-1">Contact Us</h1>' : "<h2>Contact Us</h2>"}${simpleContactForm()}<p class="contact-direct">or email <a href="mailto:${contactEmail}">${contactEmail}</a></p></section>`;
 export function contactPage() {
   return contactForm(true) + socialPresence();
 }
@@ -374,10 +385,14 @@ function gradeIdentity(name, ref) {
   return `<span class="grade-name">${e(name)}</span><span class="grade-ref">${e(ref)}</span>`;
 }
 
-function gradeRow(name, ref, action = "", body = "", expanded = false) {
+function quoteButton(product, model) {
+  return `<button type="button" class="quote-trigger" hidden aria-haspopup="dialog" data-quote="${e(product)}"${model ? ` data-model="${e(model)}"` : ""}>Request a Quote</button>`;
+}
+
+function gradeRow(name, ref, action = "", body = "", expanded = false, quote = quoteButton(name)) {
   const identity = gradeIdentity(name, ref);
-  if (!action) return `<li class="material-grade" id="${e(ref)}"><div class="plain-grade">${identity}</div></li>`;
-  return `<li><details class="material-grade" id="${e(ref)}"${expanded ? " open" : ""}><summary>${identity}<span class="grade-action">${action}</span></summary><div class="grade-body">${body}</div></details></li>`;
+  if (!action) return `<li class="material-grade" id="${e(ref)}"><div class="plain-grade">${identity}${quote}</div></li>`;
+  return `<li><details class="material-grade" id="${e(ref)}"${expanded ? " open" : ""}><summary>${identity}<span class="grade-action">${action}</span></summary><div class="grade-body">${quote}${body}</div></details></li>`;
 }
 
 function specificationTable(name, ref, fields) {
@@ -471,11 +486,14 @@ function batterySpecOption(product, spec, name, expanded = false) {
   if (!ref) throw new Error(`Missing JAFORD reference for ${product.id}: ${spec.name}`);
   const label = optionName(product, spec, name);
   const fields = optionFields(spec);
-  if (!hasQuantity(fields)) return gradeRow(label, ref);
+  // Only an explicit model is a model. Grade references travel separately.
+  const model = spec.fields.Model;
+  const quote = quoteButton(model ? product.name : label, model);
+  if (!hasQuantity(fields)) return gradeRow(label, ref, "", "", false, quote);
   const plot = electrodeFigures[ref] || electrodeFigures[spec.name];
   const body = specificationTable(label, ref, fields) + materialPhoto(batteryGradePhoto(ref), `Sample · ${ref}`) +
     measurementPlots(plot ? [plot] : [], Boolean(plot?.caption));
-  return gradeRow(label, ref, "View spec", body, expanded);
+  return gradeRow(label, ref, "View spec", body, expanded, quote);
 }
 
 function entryBlock(id, content) {
@@ -563,7 +581,7 @@ export function productDetail(p, areaId, params = new URLSearchParams()) {
   const specs = battery && !p.collection && !custom ? optionsFor(p) : [];
   const rows = specs.map(spec => batterySpecOption(p, spec, spec.name, specs.length === 1)).join("");
   const productSpecs = rows && productReferences[p.id] ? `<ul class="grade-list">${rows}</ul>` : rows;
-  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}</section>` : ""}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
+  return `<section class="container detail-page product-detail-page">${backLink}<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="${siteURL()}">Home</a><span>/</span><a href="${areaURL(area.id)}">${area.name}</a></nav><div class="detail-intro${figure ? "" : " text-intro"}"><div><p class="eyebrow">${c.name}</p><h1 tabindex="-1">${e(p.name)}</h1>${battery ? "" : `<p class="detail-description">${e(p.description)}</p>`}${!productSpecs && !p.collection && !custom ? quoteButton(p.name, p.specs?.Model) : ""}</div>${figure}</div>${productSpecs}${p.collection ? materialCollection(p) : ""}${custom ? `<section id="material-options"><h2>${e(custom.name)}</h2>${customCarbonList(custom)}</section>` : ""}${modelList(p)}${!battery && p.note ? `<p class="technical-note">${e(p.note)}</p>` : ""}</section>`;
 }
 export function serviceCatalog() {
   return `${header("", "All services", "Specialist resources and process expertise to scale and validate your lab innovations.")}<section class="container catalog-section product-grid" aria-label="Service directory">${services.filter(isServiceListed).map(s => servicePreview(s)).join("")}</section>${contact()}`;
