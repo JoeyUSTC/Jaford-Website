@@ -1,0 +1,13 @@
+import {askModel} from "./model.mjs";
+import {rows} from "../dist/ask-catalog.json";
+export default {
+  async fetch(request,env){
+    const url=new URL(request.url);
+    if(url.pathname==="/api/ask"){
+      try { return await askModel(request,env,rows); }
+      catch { return Response.json({error:"unavailable"},{status:503}); }
+    }
+    if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405});
+    return env.ASSETS.fetch(request);
+  }
+};

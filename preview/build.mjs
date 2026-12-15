@@ -34,7 +34,7 @@ for (const file of files) {
   writeFileSync(path,html);
 }
 writeFileSync("dist/robots.txt","User-agent: *\nDisallow: /\n");
-writeFileSync("dist/ask-catalog.json",JSON.stringify({rows,modelEnabled:false}));
+writeFileSync("dist/ask-catalog.json",JSON.stringify({rows,modelEnabled:true}));
 const version=JSON.parse(readFileSync("dist/version.json"));
 writeFileSync("dist/version.json",JSON.stringify({...version,preview:true,delivery:"draft-only",catalog:rows.length}));
 for (const route of publicRoutes) {

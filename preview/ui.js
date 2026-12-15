@@ -11,7 +11,7 @@ async function loadProducts() {
   }
   return data;
 }
-const examples=["Sodium-ion hard carbon", "Compare JF-RC-236 and JF-RC-237", "JF-EL-103 conductivity"];
+const examples=["What can you do?", "I’m developing a sodium-ion pouch cell", "Compare JF-RC-236 and JF-RC-237"];
 
 function element(tag, text, className) {
   const el=document.createElement(tag);
@@ -46,66 +46,78 @@ export function mountAsk(main,page,navigate) {
   if (!before) return ()=>{};
   const panel=element("section","","container ask-jaford");
   panel.setAttribute("aria-labelledby","ask-title");
-  panel.innerHTML=`<h2 id="ask-title">Ask Jaford</h2>
-    <form role="search" aria-label="Ask Jaford">
-      <input type="search" required maxlength="320" autocomplete="off" aria-label="Product question" placeholder="Ask about a product or spec">
+  panel.innerHTML=`<div class="ask-heading"><h2 id="ask-title">Ask Jaford</h2><button type="button" hidden>Clear</button></div>
+    <div class="ask-response" role="log" aria-label="Conversation" hidden></div>
+    <form aria-label="Ask Jaford">
+      <input type="text" required maxlength="800" autocomplete="off" aria-label="Your question" placeholder="What are you working on?">
       <button type="submit">Ask</button>
     </form>
-    <div class="ask-examples"></div>
-    <div class="ask-response" aria-live="polite" aria-atomic="true" hidden></div>`;
+    <div class="ask-examples"></div>`;
   before.before(panel);
-  const input=panel.querySelector("input"), form=panel.querySelector("form");
-  const examplesBox=panel.querySelector(".ask-examples"), response=panel.querySelector(".ask-response");
-  const submit=panel.querySelector("button");
-  const controller=new AbortController();
-  for (const question of examples) {
+  const input=panel.querySelector("input"),form=panel.querySelector("form");
+  const examplesBox=panel.querySelector(".ask-examples"),response=panel.querySelector(".ask-response");
+  const submit=form.querySelector("button"),clear=panel.querySelector(".ask-heading button");
+  const history=[];
+  let request;
+  for(const question of examples){
     const suggestion=element("button",question);
     suggestion.type="button";
     suggestion.onclick=()=>{input.value=question;form.requestSubmit();};
     examplesBox.append(suggestion);
   }
-  function clear(){
-    response.hidden=true;
+  clear.onclick=()=>{
+    request?.abort();
+    history.length=0;
     response.replaceChildren();
-    examplesBox.hidden=false;
-  }
-  input.oninput=()=>{if (!input.value.trim()) clear();};
-  form.addEventListener("submit",async event=>{
+    response.hidden=clear.hidden=true;
+    examplesBox.hidden=submit.disabled=false;
+    input.value="";
+    input.focus();
+  };
+  form.onsubmit=async event=>{
     event.preventDefault();
     const question=input.value.trim();
-    if (!question || submit.disabled) return;
-    response.hidden=false;
-    examplesBox.hidden=true;
-    submit.disabled=true;
-    response.textContent="Checking the product catalog…";
+    if(!question||submit.disabled)return;
+    const controller=request=new AbortController();
+    response.hidden=clear.hidden=false;
+    examplesBox.hidden=submit.disabled=true;
+    input.value="";
+    const turn=element("article","","ask-turn");
+    const message=element("p","…","ask-answer");
+    turn.append(element("p",question,"ask-question"),message);
+    response.append(turn);
+    response.scrollTop=response.scrollHeight;
+    const cn=/[\u4e00-\u9fff]/.test(question);
+    let status;
     try {
-      const {rows,modelEnabled}=await loadProducts();
-      const matches=findProducts(rows,question);
-      let answer="";
-      if (modelEnabled && matches.length) {
-        try {
-          const res=await fetch(siteBase+"api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({question}),signal:controller.signal,redirect:"error"});
-          if (res.ok) answer=(await res.json()).answer;
-        } catch { /* The catalog remains available without model access. */ }
+      const res=await fetch(siteBase+"api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({question,history}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]),redirect:"error"});
+      status=res.status;
+      if(!res.ok)throw Error();
+      const {answer,refs}=await res.json();
+      if(!answer || !Array.isArray(refs))throw Error();
+      if(controller.signal.aborted)return;
+      history.push({question,answer});
+      if(history.length>4) history.shift();
+      message.textContent=answer;
+      if(refs.length){
+        const catalog=await loadProducts().catch(()=>null);
+        for(const row of catalog?.rows||[])if(refs.includes(row.ref))turn.append(resultRow(row,question,navigate));
       }
-      if (controller.signal.aborted || input.value.trim()!==question) return clear();
-      response.replaceChildren();
-      const heading=element("div","","ask-heading");
-      const close=element("button","Clear");
-      close.type="button";
-      close.onclick=()=>{input.value="";clear();input.focus();};
-      heading.append(element("strong",answer?"Ask Jaford":"Catalog results"),close);
-      response.append(heading);
-      if (answer) response.append(element("p",answer,"ask-answer"));
-      if (!matches.length) response.append(element("p","No matching product found. Try a product name or JAFORD reference.","ask-answer"));
-      for (const row of matches) response.append(resultRow(row,question,navigate));
-    } catch {
-      response.textContent="The catalog could not be loaded. Please try again.";
-      examplesBox.hidden=false;
-    } finally {
-      submit.disabled=false;
+    }catch{
+      if(controller.signal.aborted)return;
+      message.textContent=status===429 ? (cn?"今天的预览次数已用完，仍可查看产品目录。":"Daily preview limit reached. You can still browse the catalog.") :
+        (cn?"暂时无法连接 AI，请稍后重试。":"AI is unavailable. Please try again shortly.");
+      const catalog=await loadProducts().catch(()=>null);
+      if(catalog)for(const row of findProducts(catalog.rows,question))turn.append(resultRow(row,question,navigate));
+      if(!input.value)input.value=question;
+    }finally{
+      if(!controller.signal.aborted){
+        submit.disabled=false;
+        while(response.children.length>8)response.firstElementChild.remove();
+        response.scrollTop=Math.min(turn.offsetTop,response.scrollHeight-response.clientHeight);
+      }
     }
-  });
-  return ()=>controller.abort();
+  };
+  return ()=>request?.abort();
 }
