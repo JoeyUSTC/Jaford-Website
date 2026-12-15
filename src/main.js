@@ -1,3 +1,4 @@
+import { mountAsk } from "../preview/ui.js";
 import { bindContact, quoteText } from "./contact-delivery.js";
 import { bindQuotes } from "./product-quote.js";
 import { enableReferenceActions } from "./reference-actions.js";
@@ -34,6 +35,7 @@ document.querySelector("#navigation").innerHTML = listedTechnologies
 document.querySelector('.wordmark').href = siteURL();
 document.querySelector('.site-footer a').href = siteURL('/contact');
 document.querySelector("#year").textContent = new Date().getFullYear();
+const review = import.meta.env.VITE_ASK_PREVIEW === "1";
 const menu = document.querySelector(".menu-toggle");
 const nav = document.querySelector("#navigation");
 function closeMenu() {
@@ -113,7 +115,7 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
   }
   homeContactSource = null;
-  setCopyOnly(false);
+  setCopyOnly(review);
   form.dataset.materialRef = button.dataset.materialRef || "";
   form.elements.topic.value =
     button.dataset.topic || "Other technical requirement";
@@ -155,10 +157,10 @@ form.addEventListener("submit", (event) => {
   document.querySelector("#inquiry-preview").textContent = inquiryText;
   const email = document.querySelector("#email-inquiry");
   const subject = `JAFORD inquiry — ${fields.topic}${form.dataset.materialRef ? " · " + form.dataset.materialRef : ""}`;
-  email.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inquiryText)}`;
+  if (!review) email.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inquiryText)}`;
   form.hidden = true;
   result.hidden = false;
-  email.focus();
+  (review ? document.querySelector("#copy-inquiry") : email).focus();
 });
 document.querySelector("#copy-inquiry").addEventListener("click", async () => {
   try {
@@ -199,7 +201,7 @@ function setCopyOnly(copyOnly) {
 
 function prepareContactDraft(source, fields, quote) {
   // A missing receipt does not rule out delivery. Never prompt a second send.
-  const copyOnly = !!source.querySelector(".delivery-status");
+  const copyOnly = review || !!source.querySelector(".delivery-status");
   setCopyOnly(copyOnly);
   homeContactSource = source;
   inquiryText = quote ? quoteText(quote, fields.enquiry) + "\n\nEmail: " + fields.email : `JAFORD enquiry\n\nName: ${fields.name.trim()}\nEmail: ${fields.email.trim()}\n\nEnquiry:\n${fields.enquiry.trim()}`;
@@ -279,7 +281,8 @@ function renderRoute(focus = false, initial = false) {
     main.innerHTML = renderPage(page);
     applySEO(page);
   }
-  recordHomepageView(Boolean(document.querySelector('.scale-intro')));
+  if (review) routeCleanups.push(mountAsk(main, page, navigate));
+  if (!review) recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   enableReferenceActions(main);
   routeCleanups.push(bindQuotes(main, page, prepareContactDraft));
   animateStats();

@@ -52,9 +52,11 @@ async function verify(container, sitekey, signal) {
 }
 
 export function bindContact(source, openDraft, quote) {
-  const config = document.querySelector('meta[name="jaford-contact"]');
+  const review = import.meta.env?.VITE_ASK_PREVIEW === "1";
+  const config = !review && document.querySelector('meta[name="jaford-contact"]');
   const formspree = config?.dataset.provider === "formspree";
   const button = source.querySelector('[type="submit"]');
+  if (review) button.textContent = "Preview enquiry";
   let busy = false, previous, requestId, controller;
   const message = document.createElement("p");
   const challenge = document.createElement("div");

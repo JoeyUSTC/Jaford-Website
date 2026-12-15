@@ -93,7 +93,7 @@ export function seoTags(page) {
   const e = escapeHtml, url = canonicalURL(page), graph = structuredData(page);
   return `<title>${e(page.title)}</title>
 <meta name="description" content="${e(page.description)}">
-<meta name="robots"${page.type === "owner" ? " data-private-insights" : ""} content="${page.indexable ? "index, follow, max-image-preview:large" : page.type === "owner" ? "noindex, nofollow, noarchive" : "noindex, follow"}">
+<meta name="robots"${page.type === "owner" ? " data-private-insights" : ""} content="${import.meta.env?.VITE_ASK_PREVIEW === "1" ? "noindex, nofollow" : page.indexable ? "index, follow, max-image-preview:large" : page.type === "owner" ? "noindex, nofollow, noarchive" : "noindex, follow"}">
 ${page.type === "not-found" || page.type === "owner" ? "" : `<link rel="canonical" href="${e(url)}">`}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JAFORD">

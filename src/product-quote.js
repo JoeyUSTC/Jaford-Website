@@ -40,9 +40,13 @@ export function bindQuotes(main, page, openDraft) {
     function updateEmail(enquiry) {
       mail.href = `mailto:${contactEmail}?subject=${subject}&body=${encodeURIComponent(quoteText(quote, enquiry))}`;
     }
-    updateEmail("");
-    form.elements.enquiry.addEventListener("input", event => updateEmail(event.target.value.trim()));
-    form.addEventListener("reset", () => updateEmail(""));
+    if (import.meta.env.VITE_ASK_PREVIEW === "1") {
+      mail.parentElement.textContent = "Preview only. No email will be sent.";
+    } else {
+      updateEmail("");
+      form.elements.enquiry.addEventListener("input", event => updateEmail(event.target.value.trim()));
+      form.addEventListener("reset", () => updateEmail(""));
+    }
     const cleanup = bindContact(form, openDraft, quote);
     dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", () => {
