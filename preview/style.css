@@ -34,3 +34,12 @@
 .ask-jaford input { min-height: 42px; }
 .ask-answer { margin: 6px 0 16px; line-height: 1.55; }
 .ask-note { display: block; margin: 4px 0 14px; color: var(--muted); font-size: .875rem; }
+.ask-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.ask-options small { color: var(--muted); font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ask-modes { display: inline-flex; padding: 3px; background: var(--surface-muted); border-radius: 5px; }
+.ask-modes button { padding: 8px 12px; border-radius: 3px; font-size: .875rem; min-height: 36px; }
+.ask-modes button[aria-pressed=true] { background: var(--brand-blue); color: white; }
+.ask-modes button[aria-pressed=false]:hover { color: var(--accent-hover); text-decoration: underline; }
+.ask-question, .ask-answer { text-align: start; unicode-bidi: plaintext; }
+.ask-answer:dir(rtl) { margin-left: auto; }
+.ask-usage { font-variant-numeric: tabular-nums; font-size: .8125rem; }
