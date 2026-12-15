@@ -53,7 +53,7 @@ async function verify(container, sitekey, signal) {
 
 export function bindContact(source, openDraft, quote) {
   const review = import.meta.env?.VITE_ASK_PREVIEW === "1";
-  const config = !review && document.querySelector('meta[name="jaford-contact"]');
+  const config = review ? null : document.querySelector('meta[name="jaford-contact"]');
   const formspree = config?.dataset.provider === "formspree";
   const button = source.querySelector('[type="submit"]');
   if (review) button.textContent = "Preview enquiry";
