@@ -1,6 +1,6 @@
 import {fullRequest} from "./full.mjs";
 
-export const dailyLimit=20;
+export const dailyLimit=1000;
 const reply=(status,body={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 function failure(stage,status=0,code=""){
   // No errors, message text, request bodies, IDs or credentials in logs.

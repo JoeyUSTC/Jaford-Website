@@ -65,12 +65,12 @@ test("the client cannot override Sol, the full catalog, or the no-store policy",
   assert.equal(b.input.at(-1).content,question);
   for(const text of Object.values(knowledge))assert.ok(b.instructions.includes(text));
 });
-test("20 total UTC reservations survive concurrent requests across visitors and both origins",async t=>{
+test("1000 total UTC reservations survive concurrent requests across visitors and both origins",async t=>{
   const {run,calls,db}=fixture(t);
-  assert.equal(dailyLimit,20);
-  const rs=await Promise.all(Array.from({length:24},(_,i)=>run({question:"test "+i},{site:i%2?origin:"https://www.jaford.com"})));
-  assert.equal(rs.filter(r=>r.status===200).length,20);
+  assert.equal(dailyLimit,1000);
+  const rs=await Promise.all(Array.from({length:1004},(_,i)=>run({question:"test "+i},{site:i%2?origin:"https://www.jaford.com"})));
+  assert.equal(rs.filter(r=>r.status===200).length,1000);
   assert.equal(rs.filter(r=>r.status===429).length,4);
-  assert.equal(calls.length,20);
-  assert.equal(db.prepare("SELECT calls FROM ask_preview_usage").get().calls,20);
+  assert.equal(calls.length,1000);
+  assert.equal(db.prepare("SELECT calls FROM ask_preview_usage").get().calls,1000);
 });

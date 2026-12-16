@@ -1,6 +1,6 @@
 # Ask Jaford
 
-GitHub Pages serves the homepage widget in `src/ask/`. It sends a request only when a visitor submits a message. Keep the OpenAI key exclusively in the existing server environment. The endpoint accepts the two Jaford browser origins. Origin checks cannot authenticate clients, so the shared SQLite counter enforces 20 generation attempts per UTC day across all visitors. Failed upstream calls count. The database stores only the day and count.
+GitHub Pages serves the homepage widget in `src/ask/`. It sends a request only when a visitor submits a message. Keep the OpenAI key exclusively in the existing server environment. The endpoint accepts the two Jaford browser origins. Origin checks cannot authenticate clients, so the shared SQLite counter enforces 1,000 generation attempts per UTC day across all visitors. Failed upstream calls count. The database stores only the day and count.
 
 Run `node --test ask/*.test.mjs` with Node 24 after installing the site dependencies. These tests use a mock upstream and in-memory database. The Playwright test intercepts chat requests and blocks external submissions.
 
