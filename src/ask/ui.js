@@ -63,29 +63,35 @@ export function mountAsk(main,navigate) {
         </svg>
       </button>
     </form>
-    <div class="ask-privacy">
-      <label><input type="checkbox" autocomplete="off">
-        <span>Allow Jaford to save my IP address and full messages and replies for quality review (optional).</span>
-      </label>
-      <details><summary>Chat privacy</summary>
-        <p>OpenAI processes your messages and chat history to answer you. Please leave out sensitive information.
-        You can chat without saving. If you opt in, Jaford stores your full IP, messages, model replies, references and timestamps from that point for internal review of accuracy and tone. Uncheck to stop future recording. New chat clears this screen and resets your choice, without deleting saved messages.</p>
-        <p>We review retention after 90 days. This is not automatic deletion. Hosting providers may keep network logs separately. For access, withdrawal or deletion, contact <a href="mailto:info@jaford.com">info@jaford.com</a> with the approximate chat time.</p>
+    <dialog class="ask-notice" aria-labelledby="ask-notice-title" aria-describedby="ask-notice-text">
+      <h2 id="ask-notice-title" tabindex="-1" autofocus>Before you send</h2>
+      <p id="ask-notice-text">Jaford records every message and reply in this chat, along with your IP address, to review the accuracy and tone of our answers.</p>
+      <p>OpenAI processes the conversation to generate replies. Please leave out sensitive information.</p>
+      <details>
+        <summary>Chat privacy</summary>
+        <p>We also store timestamps and product references. We review retention after 90 days. Records are not automatically deleted. New chat ends this session without deleting saved messages.</p>
+        <p>For access, withdrawal or deletion, email <a href="mailto:info@jaford.com">info@jaford.com</a> with the approximate chat time. Hosting providers may keep separate network logs.</p>
       </details>
-    </div>`;
+      <p>Prefer not to record a chat? <a class="ask-direct" href="${siteURL("/contact")}">Contact us directly</a>.</p>
+      <div class="ask-actions">
+        <button type="button" class="ask-cancel">Cancel</button>
+        <button type="button" class="ask-agree">Agree and send</button>
+      </div>
+    </dialog>`;
   before.before(panel);
   const input=panel.querySelector("textarea"),form=panel.querySelector("form");
   const submit=form.querySelector("button"),clear=panel.querySelector(".ask-clear");
   const response=panel.querySelector(".ask-response");
   const history=[];
-  const consent=panel.querySelector(".ask-privacy input");
+  const notice=panel.querySelector(".ask-notice");
   let session,sequence=0;
-  function resetRecording() {
-    session=undefined;
-    sequence=0;
-  }
-  consent.checked=false;
-  consent.addEventListener("change",resetRecording);
+  notice.querySelector(".ask-cancel").onclick=()=>notice.close();
+  notice.querySelector(".ask-agree").onclick=()=>{
+    if(!notice.open || request)return;
+    notice.close();
+    session=crypto.randomUUID();
+    form.requestSubmit();
+  };
   let request, failed;
   function refresh() {
     response.hidden=clear.hidden=!response.childElementCount;
@@ -107,8 +113,8 @@ export function mountAsk(main,navigate) {
     request?.abort();
     request=failed=null;
     history.length=0;
-    consent.checked=false;
-    resetRecording();
+    session=undefined;
+    sequence=0;
     response.replaceChildren();
     input.value="";
     resize();
@@ -118,6 +124,14 @@ export function mountAsk(main,navigate) {
     event.preventDefault();
     const question=input.value;
     if(!question.trim()||request)return;
+    if(!session){
+      if(!notice.open){
+        notice.querySelector("details").open=false;
+        notice.showModal();
+        notice.scrollTop=0;
+      }
+      return;
+    }
     const controller=request=new AbortController();
     input.value="";
     const turn=element("article","","ask-turn");
@@ -137,11 +151,7 @@ export function mountAsk(main,navigate) {
     let status;
     try {
       if(question.length>8000){status=413;throw Error();}
-      let recording;
-      if(consent.checked) {
-        session??=crypto.randomUUID();
-        recording={consent:"review-v1",session,turn:++sequence};
-      }
+      const recording={consent:"review-v1",session,turn:++sequence};
       const res=await fetch(endpoint,{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({mode:"full",question,history,recording}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
       status=res.status;
@@ -179,5 +189,5 @@ export function mountAsk(main,navigate) {
       }
     }
   };
-  return ()=>request?.abort();
+  return ()=>{ notice.close(); request?.abort(); };
 }
