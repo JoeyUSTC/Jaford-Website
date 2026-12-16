@@ -1,5 +1,3 @@
-import {guide} from "./guide.js";
-import { findProducts, facts } from "./search.js";
 import { siteBase } from "../src/urls.js";
 
 
@@ -20,14 +18,13 @@ function element(tag, text, className) {
   if (className) el.className=className;
   return el;
 }
-function resultRow(row, question, navigate, keyword) {
+function resultRow(row, navigate) {
   const item=element("article","","ask-item");
   const info=element("div","");
   const name=row.model && !row.product.includes(row.model) ? row.product+" · "+row.model : row.name;
   const a=element("a",name);
   a.href=siteBase+row.href.slice(1);
   info.append(a,element("span",row.ref));
-  if (keyword) for (const line of facts(row,question)) info.append(element("p",line));
   const quote=element("button","Request a Quote","text-link");
   quote.type="button";
   quote.addEventListener("click",()=>{
@@ -81,13 +78,8 @@ export function mountAsk(main,page,navigate) {
   const panel=element("section","","container ask-jaford");
   panel.setAttribute("aria-labelledby","ask-title");
   panel.innerHTML=`<div class="ask-heading"><h2 id="ask-title">Ask Jaford</h2><button type="button" hidden>Clear</button></div>
-    <div class="ask-options">
-      <div class="ask-modes" role="group" aria-label="Answer mode">
-        <button type="button" data-mode="full" aria-pressed="true">Full catalog</button>
-        <button type="button" data-mode="keyword" aria-pressed="false">Keywords · Luna</button>
-      </div>
-      <small class="ask-model" role="status"></small>
-    </div>
+    <div class="ask-options"><span>Full catalog</span><small class="ask-model" role="status"></small></div>
+    <div class="ask-response" role="log" aria-label="Conversation" hidden></div>
     <form aria-label="Ask Jaford">
       <input type="text" dir="auto" required autocomplete="off" aria-label="Your question" placeholder="What are you working on?">
       <button type="submit">Ask</button>
@@ -97,47 +89,21 @@ export function mountAsk(main,page,navigate) {
   const input=panel.querySelector("input"),form=panel.querySelector("form");
   const examplesBox=panel.querySelector(".ask-examples"),modelLabel=panel.querySelector(".ask-model");
   const submit=form.querySelector("button"),clear=panel.querySelector(".ask-heading button");
-  // Keep drafts, visible turns, successful history and pending requests separate and in memory.
-  const chats=[];
-  let active;
+  const response=panel.querySelector(".ask-response");
+  const history=[];
+  let request, failed;
   function refresh() {
-    for(const chat of chats){
-      chat.button.setAttribute("aria-pressed",String(chat===active));
-      chat.response.hidden=chat!==active||!chat.response.childElementCount;
-    }
-    clear.hidden=active.response.hidden;
+    response.hidden=clear.hidden=!response.childElementCount;
     examplesBox.hidden=!clear.hidden;
-    submit.disabled=!!active.request;
-    modelLabel.hidden=active.mode!=="full";
+    submit.disabled=!!request;
   }
-  for(const button of panel.querySelectorAll("[data-mode]")){
-    const response=element("div","","ask-response");
-    response.setAttribute("role","log");
-    response.setAttribute("aria-label",button.textContent+" conversation");
-    form.before(response);
-    const chat={button,response,mode:button.dataset.mode,history:[],draft:""};
-    chats.push(chat);
-    button.onclick=()=>{
-      if(chat===active)return;
-      if(active){
-        active.draft=input.value;
-        active.scroll=active.response.scrollTop;
-      }
-      active=chat;
-      if(chat.mode==="keyword")input.maxLength=800;
-      else input.removeAttribute("maxlength");
-      input.value=chat.draft;
-      refresh();
-      response.scrollTop=chat.scroll??response.scrollHeight;
-    };
-  }
-  chats[0].button.onclick();
+  refresh();
   // Read the authenticated model choice without sending a question or blocking the form.
   fetch(siteBase+"api/ask/models",{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)})
     .then(res=>res.json())
     .then(data=>{
       const id=modelId(data?.model);
-      modelLabel.textContent=id?(id==="gpt-6.3-astra"?id:id+" · GPT-6.3 Astra not listed"):"Model access unconfirmed";
+      modelLabel.textContent=id||"Model access unconfirmed";
     })
     .catch(()=>{modelLabel.textContent="Model access unconfirmed";});
   for(const question of examples){
@@ -147,38 +113,35 @@ export function mountAsk(main,page,navigate) {
     examplesBox.append(suggestion);
   }
   clear.onclick=()=>{
-    active.request?.abort();
-    active.request=active.failed=null;
-    active.history.length=0;
-    active.response.replaceChildren();
-    input.value=active.draft="";
+    request?.abort();
+    request=failed=null;
+    history.length=0;
+    response.replaceChildren();
+    input.value="";
     refresh();
     input.focus();
   };
   form.onsubmit=async event=>{
     event.preventDefault();
-    const chat=active;
-    const {mode,response,history}=chat;
-    const keyword=mode==="keyword";
-    const question=keyword?input.value.trim():input.value;
-    if(!question.trim()||chat.request)return;
-    const controller=chat.request=new AbortController();
+    const question=input.value;
+    if(!question.trim()||request)return;
+    const controller=request=new AbortController();
     input.value="";
     const turn=element("article","","ask-turn");
     const prompt=element("p",question,"ask-question");
     const message=element("p","…","ask-answer");
     prompt.dir=message.dir="auto";
     turn.append(prompt,message);
-    if(chat.failed?.q===question)chat.failed.turn.remove();
-    chat.failed=null;
+    if(failed?.q===question)failed.turn.remove();
+    failed=null;
     response.append(turn);
     refresh();
     response.scrollTop=response.scrollHeight;
     let status,stage;
     try {
-      if(!keyword&&question.length>8000){status=413;throw Error();}
+      if(question.length>8000){status=413;throw Error();}
       const res=await fetch(siteBase+"api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({mode,question,history}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(keyword?25000:125000)]),redirect:"error"});
+        body:JSON.stringify({mode:"full",question,history}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
       status=res.status;
       if(!res.ok){
         if(status===503)stage=(await res.json())?.error;
@@ -188,46 +151,25 @@ export function mountAsk(main,page,navigate) {
       if(!answer || !Array.isArray(refs))throw Error();
       if(controller.signal.aborted)return;
       history.push({question,answer});
-      if(keyword&&history.length>4)history.shift();
       message.textContent=answer;
-      if(!keyword&&modelId(model))modelLabel.textContent=modelId(model);
+      if(modelId(model))modelLabel.textContent=modelId(model);
       const line=usageLine(model,usage);
       if(line)turn.append(element("small",line,"ask-note ask-usage"));
       if(refs.length){
         const catalog=await loadProducts().catch(()=>null);
-        for(const row of catalog?.rows||[])if(refs.includes(row.ref))turn.append(resultRow(row,question,navigate,keyword));
+        for(const row of catalog?.rows||[])if(refs.includes(row.ref))turn.append(resultRow(row,navigate));
       }
     }catch{
       if(controller.signal.aborted)return;
-      chat.failed={q:question,turn};
-      const label=errorLabel(status,question,stage);
-      message.textContent=label;
-      // Only the original keyword comparison can show labelled static website help.
-      if(!keyword)return;
-      const help=guide(question,history.at(-1)?.question);
-      const catalog=help?null:await loadProducts().catch(()=>null);
-      if(controller.signal.aborted)return;
-      const rows=catalog?findProducts(catalog.rows,question):[];
-      if(help||rows.length){
-        message.textContent=help;
-        if(help && history.at(-1)?.question!==question){
-          history.push({question,answer:help});
-          if(history.length>4) history.shift();
-        }
-        const note=/\p{Script=Arabic}/u.test(question)?"معلومات الموقع":/\p{Script=Han}/u.test(question)?"官网资料":"Website information";
-        turn.append(element("small",label+" · "+note,"ask-note"));
-        for(const row of rows)turn.append(resultRow(row,question,navigate,keyword));
-      }
+      failed={q:question,turn};
+      message.textContent=errorLabel(status,question,stage);
     }finally{
       if(!controller.signal.aborted){
-        chat.request=null;
-        if(keyword)while(response.children.length>8)response.firstElementChild.remove();
-        if(active===chat){
-          refresh();
-          response.scrollTop=Math.min(turn.offsetTop,response.scrollHeight-response.clientHeight);
-        }else chat.scroll=null;
+        request=null;
+        refresh();
+        response.scrollTop=Math.min(turn.offsetTop,response.scrollHeight-response.clientHeight);
       }
     }
   };
-  return ()=>{for(const chat of chats)chat.request?.abort();};
+  return ()=>request?.abort();
 }

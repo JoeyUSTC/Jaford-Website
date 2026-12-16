@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {askModel,readiness} from "./model.mjs";
-import {preferred} from "./full.mjs";
+import {modelId} from "./full.mjs";
 import {catalog} from "./catalog.mjs";
 import {fullCatalog} from "./full-catalog.mjs";
 const rows=catalog(), data=fullCatalog(rows);
@@ -13,10 +13,10 @@ const models=ids=>Response.json({data:ids.map(id=>({id}))});
 const check=(ids,headers=auth)=>readiness(new Request("https://review.invalid/api/ask/models",{headers}),env,
   async (url,o)=>{assert.equal(o.method,"GET");assert.equal(o.redirect,"manual");assert.equal(url,"https://api.openai.com/v1/models");return models(ids);});
 
-test("authenticated discovery uses the highest listed supported model and never silently selects Luna",async()=>{
+test("authenticated discovery advertises only the configured Luna model",async()=>{
   assert.equal((await check([],{})).status,403);
-  assert.equal((await check(["gpt-6-luna"])).status,503);
-  for(let i=0;i<preferred.length;i++)assert.equal((await (await check(preferred.slice(i).reverse())).json()).model,preferred[i]);
+  assert.equal((await check(["gpt-6.3-astra"])).status,503);
+  assert.deepEqual(await (await check(["gpt-6.3-astra",modelId])).json(),{model:"gpt-6-luna"});
 });
 
 test("sixth turn includes the first turn, long answers, all data and only clean message fields",async()=>{
@@ -24,12 +24,12 @@ test("sixth turn includes the first turn, long answers, all data and only clean 
   const question="لا أريد طلاء الأقطاب بنفسي";
   let calls=0;
   const result=await askModel(request({history,question,model:"bad",quote:"PRIVATE"}),env,rows,async(url,o)=>{
-    if(o.method==="GET")return models(preferred);
+    if(o.method==="GET")return models([modelId]);
     calls++;
     const b=JSON.parse(o.body);
     assert.equal(url,"https://api.openai.com/v1/responses");
     assert.equal(o.redirect,"manual");
-    assert.equal(b.model,preferred[0]);
+    assert.equal(b.model,modelId);
     assert.equal(b.store,false);
     assert.equal(b.truncation,"disabled");
     assert.equal(b.input.length,11);
@@ -66,7 +66,7 @@ test("oversize, unavailable and invalid model list do not invoke generation",asy
 test("filter credentials and contact details, reject invented identifiers",async()=>{
   let sent;
   const res=await askModel(request({question:"sk-"+"x".repeat(22)+" me@example.org"}),env,rows,async(_,o)=>{
-    if(o.method==="GET")return models(preferred);
+    if(o.method==="GET")return models([modelId]);
     sent=o.body;
     return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",text:"JF-ES-999"}]}]});
   },data);

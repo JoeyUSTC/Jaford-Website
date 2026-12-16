@@ -1,5 +1,5 @@
 /* global PUBLIC_KNOWLEDGE */
-import {discover,preferred} from "./full.mjs";
+import {discover} from "./full.mjs";
 import {askModel,readiness} from "./model.mjs";
 import {rows} from "../dist/ask-catalog.json";
 export default {
@@ -9,8 +9,7 @@ export default {
     // transcripts, user data, generation, database operations or raw model lists.
     if(url.pathname==="/preview-health.json" && request.method==="GET"){
       const selection=env.OPENAI_API_KEY ? await discover(env,globalThis.fetch.bind(globalThis)) : {};
-      const tier=["primary","secondary","balanced"][preferred.indexOf(selection.model)];
-      return Response.json({selection:tier||"unconfirmed",catalog:rows.length},
+      return Response.json({model:selection.model||"unconfirmed",catalog:rows.length},
         {headers:{"Cache-Control":"no-store"}});
     }
     if(url.pathname==="/api/ask/models")return readiness(request,env);

@@ -1,5 +1,5 @@
-// Ordered, documented IDs only. A successful model listing is not a paid completion.
-export const preferred = ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"];
+// Pin the review to one model even if more expensive models are listed.
+export const modelId="gpt-6-luna";
 export async function discover(env, send) {
   const res=await send("https://api.openai.com/v1/models",{
     method:"GET",redirect:"manual",signal:AbortSignal.timeout(10000),
@@ -8,8 +8,7 @@ export async function discover(env, send) {
   if (!res?.ok) return {error:"model_list"};
   const body=await res.json().catch(()=>null);
   if (!Array.isArray(body?.data)) return {error:"model_list"};
-  const model=preferred.find(id=>body.data.some(item=>item.id===id));
-  return model ? {model} : {error:"model_unavailable"};
+  return body.data.some(item=>item.id===modelId) ? {model:modelId} : {error:"model_unavailable"};
 }
 
 export const policy=`You are Ask Jaford, JAFORD's research product and service assistant in Singapore.
@@ -22,8 +21,8 @@ export function sections({business,catalog,cases}){
   if (![business,catalog,cases].every(s=>typeof s==="string"&&s.trim())) throw Error("Missing public data");
   return [policy,"\n\nPublic business overview\n"+business,"\n\nPublic catalog\n"+catalog,"\n\nPublic cases\n"+cases];
 }
-export function fullRequest(model,knowledge,history,question){
-  return {model,store:false,truncation:"disabled",max_output_tokens:8192,
+export function fullRequest(knowledge,history,question){
+  return {model:modelId,store:false,truncation:"disabled",max_output_tokens:8192,
     reasoning:{effort:"medium"},instructions:sections(knowledge).join(""),
     input:[...history.flatMap(h=>[{role:"user",content:h.question},{role:"assistant",content:h.answer}]),
       {role:"user",content:question}]};

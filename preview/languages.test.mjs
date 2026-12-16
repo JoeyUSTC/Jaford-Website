@@ -1,10 +1,10 @@
-// Offline only. These identical synthetic history fixtures are NOT model answers.
-// No network, real API key, user transcripts or production DB. Run from project root.
+// Synthetic histories exercise the actual Worker request builder without any outbound traffic.
+import {test} from "node:test";
 import assert from "node:assert/strict";
 import {catalog} from "./catalog.mjs";
 import {fullCatalog} from "./full-catalog.mjs";
 import {askModel} from "./model.mjs";
-import {preferred,sections} from "./full.mjs";
+import {sections} from "./full.mjs";
 const dialogues={
   ar:[
     ["نريد تجنّب خطوة طلاء الأقطاب في مختبرنا. ماذا تقترحون؟","ما كيمياء البطارية التي تعملون عليها؟"],
@@ -31,31 +31,25 @@ const dialogues={
     ["How much for 500 g of that one and can it arrive in Singapore by Friday?"]
   ]
 };
-const rows=catalog(),data=fullCatalog(rows),records=[];
+const rows=catalog(),data=fullCatalog(rows);
 const env={OPENAI_API_KEY:"offline",DB:{prepare:()=>({bind:()=>({first:()=>true})})}};
-for(const [lang,turns] of Object.entries(dialogues)){
+for(const [lang,turns] of Object.entries(dialogues))test(lang+" sends every turn with the full catalog",async()=>{
   const history=[];
   for(const [question,answer] of turns){
-    for(const mode of ["keyword","full"]){
-      const req=new Request("https://review.invalid/api/ask",{method:"POST",
-        headers:{"content-type":"application/json",origin:"https://review.invalid","oai-authenticated-user-id":"test"},
-        body:JSON.stringify({question,history,mode})});
-      const res=await askModel(req,env,rows,async(_,o)=>{
-        if(o.method==="GET")return Response.json({data:[{id:preferred[0]}]});
-        const {instructions,input}=JSON.parse(o.body);
-        if(mode==="full"){
-          assert.equal(instructions,sections(data).join(""));
-          assert.equal(input.length,history.length*2+1);
-          assert.equal(input.at(-1).content,question);
-        }
-        records.push({lang,turn:history.length+1,mode,question,
-          input, ...mode==="keyword"?{instructions}:{}});
-        return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",text:"offline"}]}]});
-      },data);
-      assert.equal(res.status,200);
-    }
+    const req=new Request("https://review.invalid/api/ask",{method:"POST",
+      headers:{"content-type":"application/json",origin:"https://review.invalid","oai-authenticated-user-id":"test"},
+      body:JSON.stringify({question,history,mode:"full"})});
+    let sent;
+    const res=await askModel(req,env,rows,async(_,o)=>{
+      if(o.method==="GET")return Response.json({data:[{id:"gpt-6-luna"}]});
+      sent=JSON.parse(o.body);
+      return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",text:"offline"}]}]});
+    },data);
+    assert.equal(res.status,200);
+    assert.equal(sent.model,"gpt-6-luna");
+    assert.equal(sent.instructions,sections(data).join(""));
+    assert.equal(sent.input.length,history.length*2+1);
+    assert.equal(sent.input.at(-1).content,question);
     history.push({question,answer});
   }
-}
-assert.equal(records.length,36);
-console.log(JSON.stringify({parts:sections(data),records}));
+});
