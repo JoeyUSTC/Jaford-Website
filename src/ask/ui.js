@@ -62,12 +62,30 @@ export function mountAsk(main,navigate) {
           <path d="M12 19V5m-6.5 6.5L12 5l6.5 6.5"/>
         </svg>
       </button>
-    </form>`;
+    </form>
+    <div class="ask-privacy">
+      <label><input type="checkbox" autocomplete="off">
+        <span>Allow Jaford to save my IP address and full messages and replies for quality review (optional).</span>
+      </label>
+      <details><summary>Chat privacy</summary>
+        <p>OpenAI processes your messages and chat history to answer you. Please leave out sensitive information.
+        You can chat without saving. If you opt in, Jaford stores your full IP, messages, model replies, references and timestamps from that point for internal review of accuracy and tone. Uncheck to stop future recording. New chat clears this screen and resets your choice, without deleting saved messages.</p>
+        <p>We review retention after 90 days. This is not automatic deletion. Hosting providers may keep network logs separately. For access, withdrawal or deletion, contact <a href="mailto:info@jaford.com">info@jaford.com</a> with the approximate chat time.</p>
+      </details>
+    </div>`;
   before.before(panel);
   const input=panel.querySelector("textarea"),form=panel.querySelector("form");
   const submit=form.querySelector("button"),clear=panel.querySelector(".ask-clear");
   const response=panel.querySelector(".ask-response");
   const history=[];
+  const consent=panel.querySelector(".ask-privacy input");
+  let session,sequence=0;
+  function resetRecording() {
+    session=undefined;
+    sequence=0;
+  }
+  consent.checked=false;
+  consent.addEventListener("change",resetRecording);
   let request, failed;
   function refresh() {
     response.hidden=clear.hidden=!response.childElementCount;
@@ -89,6 +107,8 @@ export function mountAsk(main,navigate) {
     request?.abort();
     request=failed=null;
     history.length=0;
+    consent.checked=false;
+    resetRecording();
     response.replaceChildren();
     input.value="";
     resize();
@@ -117,8 +137,13 @@ export function mountAsk(main,navigate) {
     let status;
     try {
       if(question.length>8000){status=413;throw Error();}
+      let recording;
+      if(consent.checked) {
+        session??=crypto.randomUUID();
+        recording={consent:"review-v1",session,turn:++sequence};
+      }
       const res=await fetch(endpoint,{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({mode:"full",question,history}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
+        body:JSON.stringify({mode:"full",question,history,recording}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
       status=res.status;
       if(!res.ok)throw Error();
       const {answer,refs}=await res.json();

@@ -1,3 +1,4 @@
+import {recordTurn} from "./records.mjs";
 import {fullRequest} from "./full.mjs";
 
 export const dailyLimit=1000;
@@ -44,10 +45,14 @@ export async function askModel(request,env,refsAllowed,knowledge,send) {
   const body=fullRequest(knowledge,history,clean(input.question));
   // Reject oversized requests explicitly and keep history intact.
   if(new TextEncoder().encode(JSON.stringify(body)).length+body.input.length*32>260000)return reply(413);
-  // One atomic reservation per attempted generation. Never store the conversation.
+  // One atomic reservation per attempted generation.
   const count=await env.DB.prepare(`INSERT INTO ask_preview_usage(day,calls) VALUES(date('now'),1)
     ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls < ? RETURNING calls`).bind(dailyLimit).first();
   if(!count) return reply(429);
+  return recordTurn(request,env.DB,input,body.model,output=>generate(env,refsAllowed,send,body,output));
+}
+
+async function generate(env,refsAllowed,send,body,output) {
   const res=await send("https://api.openai.com/v1/responses",{
     method:"POST",redirect:"manual",signal:AbortSignal.timeout(105000),
     headers:{"Content-Type":"application/json",Authorization:"Bearer "+env.OPENAI_API_KEY.trim()},
@@ -62,9 +67,11 @@ export async function askModel(request,env,refsAllowed,knowledge,send) {
     return failure("upstream",res.status,err?.error?.code||err?.error?.type);
   }
   const result=await res.json();
-  const answer=result.output?.find(x=>x.type==="message")?.content?.find(x=>x.type==="output_text")?.text?.replaceAll("**","").trim();
+  output.raw=result.output?.find(x=>x.type==="message")?.content?.find(x=>x.type==="output_text")?.text;
+  const answer=output.raw?.replaceAll("**","").trim();
   if (!answer || result.status!=="completed" || /https?:|mailto:/i.test(answer)) return failure("incomplete");
   const refs=[...new Set(answer.toUpperCase().match(/JF-[A-Z]+-\d+/g)||[])];
   if(refs.some(id=>!refsAllowed.has(id))) return failure("uncited_product");
+  Object.assign(output,{answer,refs});
   return reply(200,{answer,refs});
 }

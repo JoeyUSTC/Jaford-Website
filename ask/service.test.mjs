@@ -11,19 +11,20 @@ const rows=catalog(),knowledge=fullCatalog(rows),refs=rows.map(r=>r.ref);
 const origin="https://jaford.com";
 function request(body={question:"怎么联系"},options={}){
   const {method="POST",site=origin,path="/api/ask",type="application/json"}=options;
-  return new Request("https://service.invalid"+path,{method,headers:{origin:site,"Content-Type":type,
+  return new Request("https://service.invalid"+path,{method,headers:{...options.headers,origin:site,"Content-Type":type,
     "Access-Control-Request-Method":"POST"},body:method==="POST"?JSON.stringify(body):undefined});
 }
 function fixture(t){
   const db=new DatabaseSync(":memory:");
   db.exec(readFileSync("ask/usage.sql","utf8"));
+  db.exec(readFileSync("ask/turns.sql","utf8"));
   t.after(()=>db.close());
-  const env={OPENAI_API_KEY:"mock",DB:{prepare:sql=>({bind:cap=>({first:()=>db.prepare(sql).get(cap)})})}};
+  const env={OPENAI_API_KEY:"mock",DB:{prepare:sql=>({bind:(...values)=>({first:()=>db.prepare(sql).get(...values),run:()=>db.prepare(sql).run(...values)})})}};
   const calls=[];
   const worker=service(knowledge,refs,async(url,opts)=>{
     if(opts.method==="GET")return Response.json({data:[{id:"gpt-6.2-sol"},{id:"other"}]});
     calls.push({url,opts});
-    return Response.json({status:"completed",usage:{input_tokens:123},output:[{type:"message",content:[{type:"output_text",text:"JF-ES-103"}]}]});
+    return Response.json({status:"completed",usage:{input_tokens:123},output:[{type:"message",content:[{type:"output_text",text:"**JF-ES-103**"}]}]});
   });
   return {calls,db,run:(body,options)=>worker.fetch(request(body,options),env)};
 }
@@ -73,4 +74,31 @@ test("1000 total UTC reservations survive concurrent requests across visitors an
   assert.equal(rs.filter(r=>r.status===429).length,4);
   assert.equal(calls.length,1000);
   assert.equal(db.prepare("SELECT calls FROM ask_preview_usage").get().calls,1000);
+});
+
+test("only opted-in turns are recorded, IP stays private, prior unconsented history is excluded",async t=>{
+  const {run,calls,db}=fixture(t);
+  const recording={session:crypto.randomUUID(),consent:"review-v1",turn:1};
+  const history=[{question:"not saved",answer:"old answer"}];
+  const question="  联系我\nمثال test@example.org  ";
+  const headers={"cf-connecting-ip":"2001:db8::1","x-forwarded-for":"192.0.2.4"};
+  await run({question:"not saved"},{headers});
+  await run({question,recording:{...recording,consent:false}},{headers});
+  const res=await run({question,recording,history,ip:"spoofed"},{headers});
+  assert.deepEqual(await res.json(),{answer:"JF-ES-103",refs:["JF-ES-103"]});
+  await run({question:"next",recording:{...recording,turn:2}},{headers:{"x-forwarded-for":"192.0.2.4"}});
+  const data=db.prepare("SELECT * FROM ask_turns ORDER BY id").all();
+  assert.equal(data.length,2);
+  const [a,b]=data;
+  assert.equal(a.session_id,b.session_id);
+  assert.equal(a.ip,"2001:db8::1");
+  assert.equal(b.ip,null);
+  assert.equal(a.question,question);
+  assert.equal(a.http_status,200);
+  assert.equal(a.model_text,"**JF-ES-103**");
+  assert.equal(a.answer,"JF-ES-103");
+  assert.equal(a.refs_json,'["JF-ES-103"]');
+  assert.doesNotMatch(calls[2].opts.body,/2001:db8|test@example|review-v1/);
+  assert.doesNotMatch(JSON.stringify(data),/not saved|old answer|spoofed/);
+  assert.equal((await run(undefined,{path:"/api/ask/turns",method:"GET"})).status,404);
 });

@@ -40,6 +40,9 @@ test("Ask Jaford is homepage-only and keeps the conversation until New chat", as
   await expect(panel).not.toContainText(/full catalog|keywords|gpt-|tokens/i);
   expect(serviceRequests).toEqual([]);
 
+  const consent = panel.getByRole("checkbox");
+  await expect(consent).not.toBeChecked();
+  await consent.check();
   const first = "نريد تجنّب طلاء الأقطاب في المختبر.";
   await input.fill(first);
   await send.click();
@@ -53,7 +56,10 @@ test("Ask Jaford is homepage-only and keeps the conversation until New chat", as
   expect(posts[1]).toMatchObject({ question: second, history: [{ question: first, answer: answers[0] }] });
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
+  expect(posts[0].recording).toMatchObject({ consent: "review-v1", turn: 1 });
+  expect(posts[1].recording).toMatchObject({ session: posts[0].recording.session, turn: 2 });
   await clear.click();
+  await expect(consent).not.toBeChecked();
   await expect(clear).toBeHidden();
   await expect(panel.getByRole("log")).toBeHidden();
   const retry = "Could I get a quote?";
@@ -63,6 +69,7 @@ test("Ask Jaford is homepage-only and keeps the conversation until New chat", as
   await expect(contact).toBeVisible();
   await expect(input).toHaveValue(retry);
   expect(posts[2]).toMatchObject({ question: retry, history: [] });
+  expect(posts[2].recording).toBeUndefined();
   await contact.click();
   await expect(page.locator("#home-contact-form")).toBeVisible();
   await expect(panel).toHaveCount(0);

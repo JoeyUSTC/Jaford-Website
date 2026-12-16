@@ -146,3 +146,25 @@
   text-underline-offset: 3px;
   margin-top: 6px;
 }
+.ask-privacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.ask-privacy label { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
+.ask-privacy input[type=checkbox] {
+  appearance: auto;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 2px 0 0;
+  accent-color: var(--brand-blue);
+}
+.ask-privacy summary, .ask-privacy a { color: var(--brand-blue); cursor: pointer; text-decoration: underline; }
+.ask-privacy p { margin-top: 8px; max-width: 84ch; }
