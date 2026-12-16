@@ -1,6 +1,5 @@
 import { siteBase } from "../src/urls.js";
 
-
 let data;
 async function loadProducts() {
   if (!data) {
@@ -10,8 +9,6 @@ async function loadProducts() {
   }
   return data;
 }
-const examples=["What can you do?", "I’m developing a sodium-ion pouch cell", "Compare JF-RC-236 and JF-RC-237"];
-
 function element(tag, text, className) {
   const el=document.createElement(tag);
   el.textContent=text;
@@ -37,25 +34,7 @@ function resultRow(row, navigate) {
   return item;
 }
 
-function modelId(model) {
-  return typeof model==="string" && /^gpt-[\w.-]+$/.test(model)?model:"";
-}
-
-// Show only returned counters. Cached and reasoning tokens are subsets of the totals.
-function usageLine(model, usage) {
-  const parts=[];
-  if(modelId(model))parts.push(model);
-  const count=(n,label)=>Number.isSafeInteger(n) && n>=0 ? n.toLocaleString("en-US")+" "+label : "";
-  const group=(total,label,subset,name)=>{
-    const main=count(total,label), detail=count(subset,name);
-    if(main)parts.push(main+(detail?" ("+detail+")":""));
-  };
-  group(usage?.input_tokens,"input",usage?.input_tokens_details?.cached_tokens,"cached");
-  group(usage?.output_tokens,"output",usage?.output_tokens_details?.reasoning_tokens,"reasoning");
-  return parts.join(" · ");
-}
-
-function errorLabel(status,question,stage) {
+function errorLabel(status,question) {
   const i=/\p{Script=Arabic}/u.test(question)?2:/\p{Script=Han}/u.test(question)?1:0;
   const labels={
     400:["Please check your message and try again.","请检查问题后重试。","يرجى مراجعة رسالتك وإعادة المحاولة."],
@@ -66,8 +45,7 @@ function errorLabel(status,question,stage) {
     429:["Daily preview limit reached. Try again after midnight UTC.","已达今日预览上限，请在 UTC 零点后重试。","بلغت الحد اليومي للمعاينة. حاول مجددًا بعد منتصف الليل بتوقيت UTC."],
     503:["AI unavailable. Please try again later.","AI 暂不可用，请稍后再试。","المساعد غير متاح حاليًا. حاول مرة أخرى لاحقًا."],
   };
-  const code=status===503&&typeof stage==="string"&&/^[a-z_]{1,40}$/.test(stage)?" ("+stage+")":"";
-  return (labels[status]||labels[503])[i]+code;
+  return (labels[status]||labels[503])[i];
 }
 
 export function mountAsk(main,page,navigate) {
@@ -77,48 +55,52 @@ export function mountAsk(main,page,navigate) {
   if (!before) return ()=>{};
   const panel=element("section","","container ask-jaford");
   panel.setAttribute("aria-labelledby","ask-title");
-  panel.innerHTML=`<div class="ask-heading"><h2 id="ask-title">Ask Jaford</h2><button type="button" hidden>Clear</button></div>
-    <div class="ask-options"><span>Full catalog</span><small class="ask-model" role="status"></small></div>
-    <div class="ask-response" role="log" aria-label="Conversation" hidden></div>
+  panel.innerHTML=`<div class="ask-heading">
+      <h2 id="ask-title">Ask Jaford</h2>
+      <button type="button" class="ask-clear" hidden>New chat</button>
+    </div>
+    <div class="ask-response" role="log" aria-label="Conversation" aria-relevant="additions text" hidden></div>
     <form aria-label="Ask Jaford">
-      <input type="text" dir="auto" required autocomplete="off" aria-label="Your question" placeholder="What are you working on?">
-      <button type="submit">Ask</button>
-    </form>
-    <div class="ask-examples"></div>`;
+      <svg class="ask-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 18a8 8 0 0 1-2.5-5.9C2.5 7.1 6.6 3.5 12 3.5s9.5 3.6 9.5 8.6-4.1 8.4-9.5 8.4c-1.3 0-2.6-.2-3.9-.7L3.5 21z"/>
+        <path d="M8 12h.1m3.85 0h.1m3.85 0h.1" stroke-width="2.4"/>
+      </svg>
+      <textarea rows="1" dir="auto" required autocomplete="off" enterkeyhint="send" aria-label="Your message" placeholder="How can we help?"></textarea>
+      <button type="submit" aria-label="Send message" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5m-6.5 6.5L12 5l6.5 6.5"/>
+        </svg>
+      </button>
+    </form>`;
   before.before(panel);
-  const input=panel.querySelector("input"),form=panel.querySelector("form");
-  const examplesBox=panel.querySelector(".ask-examples"),modelLabel=panel.querySelector(".ask-model");
-  const submit=form.querySelector("button"),clear=panel.querySelector(".ask-heading button");
+  const input=panel.querySelector("textarea"),form=panel.querySelector("form");
+  const submit=form.querySelector("button"),clear=panel.querySelector(".ask-clear");
   const response=panel.querySelector(".ask-response");
   const history=[];
   let request, failed;
   function refresh() {
     response.hidden=clear.hidden=!response.childElementCount;
-    examplesBox.hidden=!clear.hidden;
-    submit.disabled=!!request;
+    submit.disabled=!!request||!input.value.trim();
   }
-  refresh();
-  // Read the authenticated model choice without sending a question or blocking the form.
-  fetch(siteBase+"api/ask/models",{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)})
-    .then(res=>res.json())
-    .then(data=>{
-      const id=modelId(data?.model);
-      modelLabel.textContent=id||"Model access unconfirmed";
-    })
-    .catch(()=>{modelLabel.textContent="Model access unconfirmed";});
-  for(const question of examples){
-    const suggestion=element("button",question);
-    suggestion.type="button";
-    suggestion.onclick=()=>{input.value=question;form.requestSubmit();};
-    examplesBox.append(suggestion);
+  function resize() {
+    input.style.height="auto";
+    input.style.height=input.scrollHeight+"px";
+    refresh();
   }
+  input.addEventListener("input",resize);
+  input.addEventListener("keydown",event=>{
+    // Some IMEs report Enter with keyCode 229 while confirming the final character.
+    if(event.key!=="Enter"||event.shiftKey||event.isComposing||event.keyCode===229)return;
+    event.preventDefault();
+    if(!submit.disabled)form.requestSubmit();
+  });
   clear.onclick=()=>{
     request?.abort();
     request=failed=null;
     history.length=0;
     response.replaceChildren();
     input.value="";
-    refresh();
+    resize();
     input.focus();
   };
   form.onsubmit=async event=>{
@@ -129,40 +111,47 @@ export function mountAsk(main,page,navigate) {
     input.value="";
     const turn=element("article","","ask-turn");
     const prompt=element("p",question,"ask-question");
-    const message=element("p","…","ask-answer");
+    const message=element("p","","ask-answer");
     prompt.dir=message.dir="auto";
+    message.setAttribute("aria-label","Waiting for a reply");
+    message.classList.add("ask-waiting");
+    for(let i=0;i<3;i++)message.append(element("span",""));
     turn.append(prompt,message);
     if(failed?.q===question)failed.turn.remove();
     failed=null;
     response.append(turn);
-    refresh();
+    resize();
     response.scrollTop=response.scrollHeight;
-    let status,stage;
+    form.scrollIntoView({block:"nearest"});
+    let status;
     try {
       if(question.length>8000){status=413;throw Error();}
       const res=await fetch(siteBase+"api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({mode:"full",question,history}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
       status=res.status;
-      if(!res.ok){
-        if(status===503)stage=(await res.json())?.error;
-        throw Error();
-      }
-      const {answer,refs,model,usage}=await res.json();
+      if(!res.ok)throw Error();
+      const {answer,refs}=await res.json();
       if(!answer || !Array.isArray(refs))throw Error();
       if(controller.signal.aborted)return;
       history.push({question,answer});
       message.textContent=answer;
-      if(modelId(model))modelLabel.textContent=modelId(model);
-      const line=usageLine(model,usage);
-      if(line)turn.append(element("small",line,"ask-note ask-usage"));
+      message.classList.remove("ask-waiting");
+      message.removeAttribute("aria-label");
       if(refs.length){
         const catalog=await loadProducts().catch(()=>null);
+        if(controller.signal.aborted)return;
         for(const row of catalog?.rows||[])if(refs.includes(row.ref))turn.append(resultRow(row,navigate));
       }
     }catch{
       if(controller.signal.aborted)return;
       failed={q:question,turn};
-      message.textContent=errorLabel(status,question,stage);
+      message.classList.remove("ask-waiting");
+      message.removeAttribute("aria-label");
+      message.textContent=errorLabel(status,question);
+      if(!input.value){
+        input.value=question;
+        resize();
+      }
     }finally{
       if(!controller.signal.aborted){
         request=null;

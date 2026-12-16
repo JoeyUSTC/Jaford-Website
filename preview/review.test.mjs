@@ -16,7 +16,9 @@ test("a canonical public destination exists for every included product",()=>{
 });
 test("the shipped UI exposes one full catalog conversation",()=>{
   const js=readdirSync("dist/assets").filter(n=>n.endsWith(".js")).map(n=>readFileSync("dist/assets/"+n,"utf8")).join("");
-  assert.match(js,/Full catalog/);
+  assert.match(js,/Ask Jaford/);
+  assert.match(js,/Send message/);
+  assert.doesNotMatch(js,/Full catalog|ask-examples|ask-model|ask-usage|api\/ask\/models|gpt-6-luna|What can you do\?/i);
   assert.doesNotMatch(js,/Keywords · Luna|ask-modes|gpt-6\.3-astra|GPT-6\.3 Astra|data-mode="/);
 });
 test("all review pages are non-indexable and incapable of direct form delivery",()=>{
