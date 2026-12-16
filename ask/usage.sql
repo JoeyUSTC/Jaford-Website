@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS ask_preview_usage (day TEXT PRIMARY KEY, calls INTEGER NOT NULL);

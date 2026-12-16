@@ -1,3 +1,5 @@
+import { mountAsk } from "./ask/ui.js";
+import "./ask/style.css";
 import { bindContact, quoteText } from "./contact-delivery.js";
 import { bindQuotes } from "./product-quote.js";
 import { enableReferenceActions } from "./reference-actions.js";
@@ -279,6 +281,7 @@ function renderRoute(focus = false, initial = false) {
     main.innerHTML = renderPage(page);
     applySEO(page);
   }
+  if (page.type === "home") routeCleanups.push(mountAsk(main, navigate));
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   enableReferenceActions(main);
   routeCleanups.push(bindQuotes(main, page, prepareContactDraft));
