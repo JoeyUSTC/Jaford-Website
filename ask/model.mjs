@@ -1,3 +1,4 @@
+import {contactEmail} from "../src/contact-presence.js";
 import {recordTurn} from "./records.mjs";
 import {fullRequest} from "./full.mjs";
 
@@ -68,10 +69,20 @@ async function generate(env,refsAllowed,send,body,output) {
   }
   const result=await res.json();
   output.raw=result.output?.find(x=>x.type==="message")?.content?.find(x=>x.type==="output_text")?.text;
-  const answer=output.raw?.replaceAll("**","").trim();
+  let answer=output.raw?.replaceAll("**","").trim();
   if (!answer || result.status!=="completed" || /https?:|mailto:/i.test(answer)) return failure("incomplete");
+  // The model chooses when to refer the visitor. Keep the address in the
+  // transcript and in older clients, and let the current UI render a copy button.
+  const end=answer.replace(/[.。!！،؛؟\s\u200e\u200f]+$/u,"");
+  const prefix=end.slice(0,-contactEmail.length);
+  const handoff=end.toLowerCase().endsWith(contactEmail) &&
+    !/[a-z0-9.!#$%&'*+/=?^_`{|}~@-]$/i.test(prefix);
+  if(handoff)answer=[prefix.trimEnd(),contactEmail].filter(Boolean).join("\n");
+  // Reject fabricated destinations. The UI offers the verified email on failure.
+  const prose=handoff?prefix:answer;
+  if(/@[\p{L}\d.-]+\.[\p{L}]/u.test(prose.normalize("NFKC"))) return failure("unverified_email");
   const refs=[...new Set(answer.toUpperCase().match(/JF-[A-Z]+-\d+/g)||[])];
   if(refs.some(id=>!refsAllowed.has(id))) return failure("uncited_product");
   Object.assign(output,{answer,refs});
-  return reply(200,{answer,refs});
+  return reply(200,handoff?{answer,refs,handoff:true}:{answer,refs});
 }

@@ -1,5 +1,7 @@
-import { siteURL } from "../urls.js";
-import { productLinks } from "./products.js";
+import {siteURL} from "../urls.js";
+import {contactEmail} from "../contact-presence.js";
+import {emailCard} from "./handoff.js";
+import {productLinks} from "./products.js";
 
 const endpoint = "https://jaford-ask-preview.xiaoqian-ustc.chatgpt.site/api/ask";
 
@@ -14,6 +16,11 @@ function resultRow(row, navigate) {
   const info=element("div","");
   const a=element("a",row.name);
   a.href=row.href;
+  a.addEventListener("click",event=>{
+    if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    navigate(a.href);
+  });
   info.append(a,element("span",row.ref));
   const quote=element("button","Request a Quote","text-link");
   quote.type="button";
@@ -40,154 +47,251 @@ function errorLabel(status,question) {
   return (labels[status]||labels[503])[i];
 }
 
-export function mountAsk(main,navigate) {
-  const before=main.querySelector(".home-sector");
-  if (!before) return ()=>{};
-  const panel=element("div","","container ask-jaford");
-  panel.setAttribute("role","region");
-  panel.setAttribute("aria-labelledby","ask-title");
-  panel.innerHTML=`<div class="ask-heading">
-      <h2 id="ask-title">Ask Jaford</h2>
-      <button type="button" class="ask-clear" hidden>New chat</button>
-    </div>
-    <div class="ask-response" role="log" aria-label="Conversation" aria-relevant="additions text" hidden></div>
-    <form aria-label="Ask Jaford">
-      <svg class="ask-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5 18a8 8 0 0 1-2.5-5.9C2.5 7.1 6.6 3.5 12 3.5s9.5 3.6 9.5 8.6-4.1 8.4-9.5 8.4c-1.3 0-2.6-.2-3.9-.7L3.5 21z"/>
-        <path d="M8 12h.1m3.85 0h.1m3.85 0h.1" stroke-width="2.4"/>
-      </svg>
-      <textarea rows="1" dir="auto" required autocomplete="off" enterkeyhint="send" aria-label="Your message" placeholder="How can we help?"></textarea>
-      <button type="submit" aria-label="Send message" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 19V5m-6.5 6.5L12 5l6.5 6.5"/>
-        </svg>
-      </button>
-    </form>
-    <dialog class="ask-notice" aria-labelledby="ask-notice-title" aria-describedby="ask-notice-text">
-      <h2 id="ask-notice-title" tabindex="-1" autofocus>Before you send</h2>
-      <p id="ask-notice-text">Jaford records every message and reply in this chat, along with your IP address, to review the accuracy and tone of our answers.</p>
-      <p>OpenAI processes the conversation to generate replies. Please leave out sensitive information.</p>
-      <details>
-        <summary>Chat privacy</summary>
-        <p>We also store timestamps and product references. We review retention after 90 days. Records are not automatically deleted. New chat ends this session without deleting saved messages.</p>
-        <p>For access, withdrawal or deletion, email <a href="mailto:info@jaford.com">info@jaford.com</a> with the approximate chat time. Hosting providers may keep separate network logs.</p>
-      </details>
-      <p>Prefer not to record a chat? <a class="ask-direct" href="${siteURL("/contact")}">Contact us directly</a>.</p>
-      <div class="ask-actions">
-        <button type="button" class="ask-cancel">Cancel</button>
-        <button type="button" class="ask-agree">Agree and send</button>
+const glyph=(shapes,size=24)=>`<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">${shapes}</svg>`;
+const bubble=glyph('<path d="M17 14.6A9.2 9.2 0 0 1 10.6 17c-1.4 0-2.5-.2-3.7-.6L2 18l1.6-4.5A6.4 6.4 0 0 1 2 9.4C2 5.3 5.9 2.2 10.6 2.2S19 5.3 19 9.4a7 7 0 0 1-2 5.2Z"/><path d="M21.5 10.8q1.9 3.9-.8 7.2l1.1 3.8-4-1.3a8.6 8.6 0 0 1-7-.8"/><path stroke-width="2.3" d="M6.8 9.6h.01m3.7 0h.01m3.7 0h.01"/>',26);
+const fresh=glyph('<path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M10 11l8-8a2 2 0 1 1 3 3l-8 8-4 1z"/>',20);
+const hide=glyph('<path d="M5 12h14"/>',21);
+const paper=glyph('<path d="M21.4 2.8 3 10.5l7.5 3 3 7.5 7.9-18.2ZM10.5 13.5 21 3.2"/>',21);
+
+// Suggestions only populate an editable draft. The visitor chooses when to send.
+const suggestions=[
+  {name:"Get a price and lead time",draft:"What details do you need to quote a price and lead time?"},
+  {name:"Skip electrode coating",image:"electrode-sheets",draft:"I want to skip the electrode coating step. What options do you have?"},
+  {name:"Find a dry pouch cell",image:"battery-cells",draft:"Can I test my own electrolyte in a dry pouch cell?"}
+];
+const picture=ex=>!ex.image
+  ? `<span class="jf-mail-icon">${glyph('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',23)}</span>`
+  : `<img loading="lazy" src="${siteURL()}images/battery-groups/${ex.image}-320.webp" alt="" width="48" height="48">`;
+
+export function mountAsk(navigate){
+  const wide=window.matchMedia("(min-width: 701px)");
+  const root=document.createElement("div");
+  root.id="jf-assist";
+  root.innerHTML=`
+    <button type="button" class="jf-launch" aria-haspopup="dialog" aria-controls="jf-chat" hidden>${bubble}Ask Jaford</button>
+    <dialog id="jf-chat" aria-labelledby="jf-title">
+      <header class="jf-head">
+        <span class="jf-signet">${bubble}</span>
+        <div><h2 id="jf-title">Ask Jaford</h2><span>AI assistant</span></div>
+        <button type="button" class="jf-clear" aria-label="New chat" title="New chat" hidden>${fresh}</button>
+        <button type="button" class="jf-min" aria-label="Minimize chat" title="Minimize chat" autofocus>${hide}</button>
+      </header>
+      <div class="jf-thread">
+        <section class="jf-hello">
+          <h3>What are you working on?</h3>
+          <p>Tell me about your experiment or ask about a product.</p>
+          <div class="jf-samples">
+            <h4>Start with a question</h4>
+            ${suggestions.map((ex,i)=>`<button type="button" data-draft="${i}">${picture(ex)}<span>${ex.name}</span>${glyph('<path d="M4 6h16v11H9l-5 4zM8 10h8M8 13h4"/>',18)}</button>`).join("")}
+          </div>
+        </section>
+        <div role="log" aria-label="Conversation" class="jf-log"></div>
+      </div>
+      <div class="jf-bottom">
+        <form class="jf-compose">
+          <textarea aria-label="Your message" aria-describedby="jf-notice" dir="auto" placeholder="Type your question…" enterkeyhint="send" autocomplete="off" rows="1" required></textarea>
+          <button type="submit" disabled aria-label="Send message">${paper}</button>
+        </form>
+        <div class="jf-foot">
+          <p><span id="jf-notice">We record your chat and IP address to improve our replies.</span>
+            <button type="button" class="jf-more" aria-expanded="false" aria-controls="jf-details">Privacy</button></p>
+          <div id="jf-details" hidden tabindex="0">
+            <p>OpenAI processes messages to generate replies. Jaford stores all questions and replies, IP addresses, times and product references for quality review. Please leave out sensitive information.</p>
+            <p>We review retention after 90 days. Starting a new chat does not delete records. For access, deletion or help without using chat, email <a href="mailto:${contactEmail}">${contactEmail}</a>.</p>
+          </div>
+        </div>
       </div>
     </dialog>`;
-  before.before(panel);
-  const input=panel.querySelector("textarea"),form=panel.querySelector("form");
-  const submit=form.querySelector("button"),clear=panel.querySelector(".ask-clear");
-  const response=panel.querySelector(".ask-response");
+  document.body.append(root);
+  const get=s=>root.querySelector(s);
+  const panel=get("#jf-chat"),launch=get(".jf-launch"),min=get(".jf-min"),clear=get(".jf-clear");
+  const input=get("textarea"),form=get("form"),send=get('[type=submit]'),thread=get(".jf-thread"),log=get(".jf-log"),hello=get(".jf-hello"),more=get(".jf-more"),details=get("#jf-details");
   const history=[];
-  const notice=panel.querySelector(".ask-notice");
-  let session,sequence=0;
-  notice.querySelector(".ask-cancel").onclick=()=>notice.close();
-  notice.querySelector(".ask-agree").onclick=()=>{
-    if(!notice.open || request)return;
-    notice.close();
-    session=crypto.randomUUID();
-    form.requestSubmit();
+  let session, sequence=0, request, failed, unread;
+  let starter=null,observer=null,seen=false,origin=null;
+  const entry=document.createElement("button");
+  entry.type="button";
+  entry.setAttribute("aria-haspopup","dialog");
+  entry.setAttribute("aria-controls","jf-chat");
+  entry.innerHTML=`<span class="jf-brand">${bubble}</span><span class="jf-name">Ask Jaford</span>
+    <span class="jf-hint">Get help with products, specifications and custom projects.</span>
+    <span class="jf-go">Start chat</span>`;
+  const label=entry.querySelector(".jf-go");
+  const refresh=()=>{
+    const active=!!(log.childElementCount||input.value.trim());
+    clear.hidden=!active;
+    label.textContent=panel.open?"Minimize":active?"Resume chat":"Start chat";
+    launch.hidden=seen||panel.open;
+    entry.setAttribute("aria-expanded",String(panel.open));
+    send.disabled=!!request||!input.value.trim();
+    get(".jf-samples").hidden=active;
+    document.body.classList.toggle("jf-mobile",panel.open&&!wide.matches);
   };
-  let request, failed;
-  function refresh() {
-    response.hidden=clear.hidden=!response.childElementCount;
-    submit.disabled=!!request||!input.value.trim();
-  }
-  function resize() {
-    input.style.height="auto";
-    input.style.height=input.scrollHeight+"px";
+  function resize(){
+    input.style.height='auto';
+    input.style.height=Math.min(112,input.scrollHeight)+'px';
     refresh();
   }
-  input.addEventListener("input",resize);
-  input.addEventListener("keydown",event=>{
-    // Some IMEs report Enter with keyCode 229 while confirming the final character.
-    if(event.key!=="Enter"||event.shiftKey||event.isComposing||event.keyCode===229)return;
-    event.preventDefault();
-    if(!submit.disabled)form.requestSubmit();
+  function viewport(){
+    const view=window.visualViewport;
+    if(!view||wide.matches||!panel.open)return;
+    panel.style.setProperty("--chat-height",view.height+"px");
+    panel.style.setProperty("--chat-top",view.offsetTop+"px");
+  }
+  function show(){
+    if(panel.open||root.hidden)return;
+    origin=document.activeElement;
+    if(wide.matches) panel.show(); else panel.showModal();
+    resize();
+    viewport();
+    if(wide.matches && matchMedia("(pointer:fine)").matches)input.focus({preventScroll:true});
+    else min.focus({preventScroll:true});
+    if(unread) reveal(unread);
+  }
+  function minimize(focus=true){
+    setDetails(false);
+    if(!panel.open)return;
+    panel.close();
+    refresh();
+    if(focus){
+      const dest=origin?.isConnected && origin!==document.body && origin.getClientRects().length ? origin : seen ? entry : launch;
+      dest.focus({preventScroll:true});
+    }
+  }
+  function setDetails(expanded){
+    details.hidden=!expanded;
+    more.setAttribute("aria-expanded",String(expanded));
+    more.textContent=expanded?"Hide details":"Privacy";
+    if(expanded)details.scrollTop=0;
+  }
+  more.onclick=()=>setDetails(details.hidden);
+  entry.onclick=()=>panel.open?minimize():show();
+  launch.onclick=show;
+  min.onclick=()=>minimize();
+  panel.addEventListener("cancel",e=>{e.preventDefault();minimize()});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&wide.matches&&panel.open&&!document.querySelector("dialog:modal")){
+      e.preventDefault();minimize();
+    }
   });
+  wide.addEventListener('change',()=>{ if(panel.open){minimize(false);show();} });
+  window.visualViewport?.addEventListener('resize',viewport);
+  window.visualViewport?.addEventListener('scroll',viewport);
+  input.oninput=resize;
+  input.onkeydown=e=>{
+    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+      e.preventDefault(); if(!send.disabled)form.requestSubmit();
+    }
+  };
+  for(const button of root.querySelectorAll("[data-draft]")){
+    button.onclick=()=>{
+      if(input.value.trim() || request)return;
+      input.value=suggestions[Number(button.dataset.draft)].draft;
+      input.focus({preventScroll:true});
+      resize();
+    };
+  }
   clear.onclick=()=>{
     request?.abort();
-    request=failed=null;
+    request=failed=unread=null;
     history.length=0;
     session=undefined;
     sequence=0;
-    response.replaceChildren();
+    setDetails(false);
     input.value="";
+    hello.hidden=false;
+    log.replaceChildren();
+    thread.scrollTop=0;
     resize();
-    input.focus();
+    if(wide.matches)input.focus({preventScroll:true});
   };
+
+  // Keep long replies readable, including a reply arriving while the chat is minimized.
+  function reveal(turn){
+    if(!panel.open){unread=turn;return;}
+    unread=null;
+    const reply=turn.querySelector(".jf-answer");
+    const start=turn.offsetHeight>thread.clientHeight ? (reply.hidden?turn.querySelector(".jf-email"):reply) : turn;
+    thread.scrollTop=Math.max(0,start.offsetTop-12);
+  }
   form.onsubmit=async event=>{
     event.preventDefault();
     const question=input.value;
-    if(!question.trim()||request)return;
-    if(!session){
-      if(!notice.open){
-        notice.querySelector("details").open=false;
-        notice.showModal();
-        notice.scrollTop=0;
-      }
-      return;
-    }
+    if(!panel.open||!question.trim()||request)return;
+    setDetails(false);
     const controller=request=new AbortController();
+    hello.hidden=true;
     input.value="";
-    const turn=element("article","","ask-turn");
-    const prompt=element("p",question,"ask-question");
-    const message=element("p","","ask-answer");
+    const turn=element("article","","jf-turn");
+    const prompt=element("p",question,"jf-user");
+    const message=element("p","","jf-answer ask-waiting");
     prompt.dir=message.dir="auto";
     message.setAttribute("aria-label","Waiting for a reply");
-    message.classList.add("ask-waiting");
     for(let i=0;i<3;i++)message.append(element("span",""));
     turn.append(prompt,message);
     if(failed?.q===question)failed.turn.remove();
     failed=null;
-    response.append(turn);
+    log.append(turn);
     resize();
-    response.scrollTop=response.scrollHeight;
-    form.scrollIntoView({block:"nearest"});
+    thread.scrollTop=thread.scrollHeight;
     let status;
-    try {
+    try{
       if(question.length>8000){status=413;throw Error();}
-      const recording={consent:"review-v1",session,turn:++sequence};
-      const res=await fetch(endpoint,{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({mode:"full",question,history,recording}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)]),redirect:"error"});
+      session??=crypto.randomUUID();
+      // Inline notification, never an assertion of the old affirmative opt-in.
+      const recording={notice:"notice-v2",session,turn:++sequence};
+      const res=await fetch(endpoint,{
+        method:"POST",credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({mode:"full",question,history,recording}),
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(125000)])
+      });
       status=res.status;
       if(!res.ok)throw Error();
-      const {answer,refs}=await res.json();
+      const {answer,refs,handoff}=await res.json();
       if(typeof answer!=="string" || !answer.trim() || !Array.isArray(refs))throw Error();
       if(controller.signal.aborted)return;
+      const rows=productLinks(refs);
       history.push({question,answer});
-      message.textContent=answer;
-      message.classList.remove("ask-waiting");
-      message.removeAttribute("aria-label");
-      if(refs.length)for(const row of productLinks(refs))turn.append(resultRow(row,navigate));
+      const hasAddress=answer.trimEnd().toLowerCase().endsWith(contactEmail);
+      message.textContent=hasAddress?answer.trimEnd().slice(0,-contactEmail.length).trimEnd():answer;
+      message.hidden=!message.textContent;
+      if(handoff===true||hasAddress)turn.append(emailCard());
+      for(const row of rows)turn.append(resultRow(row,navigate));
     }catch{
       if(controller.signal.aborted)return;
       failed={q:question,turn};
-      message.classList.remove("ask-waiting");
-      message.removeAttribute("aria-label");
       message.textContent=errorLabel(status,question);
-      if(status!==400 && status!==413) {
-        const contact=element("a","Contact Us","ask-contact");
-        contact.href=siteURL("/contact");
-        message.append(contact);
-      }
-      if(!input.value){
-        input.value=question;
-        resize();
-      }
+      if(status!==400 && status!==413)turn.append(emailCard());
+      if(!input.value)input.value=question;
     }finally{
       if(!controller.signal.aborted){
         request=null;
-        refresh();
-        // Start at the answer when a long question pushes it below the visible area.
-        const start=turn.offsetHeight>response.clientHeight ? message.offsetTop : turn.offsetTop;
-        response.scrollTop=Math.min(start,response.scrollHeight-response.clientHeight);
+        message.classList.remove("ask-waiting");
+        message.removeAttribute("aria-label");
+        resize();
+        reveal(turn);
       }
     }
   };
-  return ()=>{ notice.close(); request?.abort(); };
+  document.addEventListener("click",e=>{
+    if(!panel.open||root.contains(e.target)||entry.contains(e.target))return;
+    if(e.target.closest("[data-quote], [data-spec-id], [data-inquiry], .menu-toggle, .simple-contact-form"))minimize(false);
+  },true);
+  return {show,place(main,page){
+    minimize(false);
+    observer?.disconnect();entry.remove();seen=false;
+    root.hidden=page.type==="owner";
+    starter=page.type==="home"?main.querySelector(".scale-intro"):page.type==="contact"?main.querySelector("#contact h1"):null;
+    if(starter){
+      entry.className=page.type==="home"?"container jf-starter":"jf-starter jf-inline";
+      entry.querySelector(".jf-hint").textContent=page.type==="home"?"Ask about products, specifications or a custom project.":"Have a product question? Ask here or use the form below.";
+      starter.after(entry);
+      const box=entry.getBoundingClientRect();
+      seen=box.bottom>0&&box.top<innerHeight;
+      observer=new IntersectionObserver(([item])=>{seen=item.intersectionRatio>=0.45;refresh()},{threshold:[0,0.45,1]});
+      observer.observe(entry);
+    }
+    refresh();
+  }};
 }

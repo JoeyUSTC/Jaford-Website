@@ -14,7 +14,7 @@ function request(body={question:"怎么联系"},options={}){
   return new Request("https://service.invalid"+path,{method,headers:{...options.headers,origin:site,"Content-Type":type,
     "Access-Control-Request-Method":"POST"},body:method==="POST"?JSON.stringify(body):undefined});
 }
-function fixture(t){
+function fixture(t,text="**JF-ES-103**"){
   const db=new DatabaseSync(":memory:");
   db.exec(readFileSync("ask/usage.sql","utf8"));
   db.exec(readFileSync("ask/turns.sql","utf8"));
@@ -24,7 +24,7 @@ function fixture(t){
   const worker=service(knowledge,refs,async(url,opts)=>{
     if(opts.method==="GET")return Response.json({data:[{id:"gpt-6.2-sol"},{id:"other"}]});
     calls.push({url,opts});
-    return Response.json({status:"completed",usage:{input_tokens:123},output:[{type:"message",content:[{type:"output_text",text:"**JF-ES-103**"}]}]});
+    return Response.json({status:"completed",usage:{input_tokens:123},output:[{type:"message",content:[{type:"output_text",text}]}]});
   });
   return {calls,db,run:(body,options)=>worker.fetch(request(body,options),env)};
 }
@@ -76,7 +76,7 @@ test("1000 total UTC reservations survive concurrent requests across visitors an
   assert.equal(db.prepare("SELECT calls FROM ask_preview_usage").get().calls,1000);
 });
 
-test("only opted-in turns are recorded, IP stays private, prior unconsented history is excluded",async t=>{
+test("legacy opt-in records only marked turns, keeps IP private and excludes prior history",async t=>{
   const {run,calls,db}=fixture(t);
   const recording={session:crypto.randomUUID(),consent:"review-v1",turn:1};
   const history=[{question:"not saved",answer:"old answer"}];
@@ -101,4 +101,64 @@ test("only opted-in turns are recorded, IP stays private, prior unconsented hist
   assert.doesNotMatch(calls[2].opts.body,/2001:db8|test@example|review-v1/);
   assert.doesNotMatch(JSON.stringify(data),/not saved|old answer|spoofed/);
   assert.equal((await run(undefined,{path:"/api/ask/turns",method:"GET"})).status,404);
+});
+
+test("inline notice records current turns separately from legacy opt-in and rejects mixed flags",async t=>{
+  const {run,calls,db}=fixture(t);
+  const recording={session:crypto.randomUUID(),turn:1,notice:"notice-v2"};
+  const headers={"cf-connecting-ip":"192.0.2.12"};
+  const question="  能定制吗？\n";
+  const history=[{question:"prior question",answer:"prior answer"}];
+  for(const overrides of [
+    {consent:"review-v1"}, {consent:false}, {consent:null}, {notice:"review-v1"},
+    {notice:"unknown"}, {notice:undefined,consent:"notice-v2"}, {turn:0}, {session:"invalid"},
+  ]){
+    const r=await run({question,recording:{...recording,...overrides}},{headers});
+    assert.equal(r.status,200);
+  }
+  await run({question,recording,history},{headers});
+  await run({question:"second",recording:{...recording,turn:2}},{headers});
+  const data=db.prepare("SELECT * FROM ask_turns ORDER BY id").all();
+  assert.equal(data.length,2);
+  const [a,b]=data;
+  assert.equal(a.consent,"notice-v2");
+  assert.equal(a.question,question);
+  assert.equal(a.prior_answers,1);
+  assert.equal(a.session_id,recording.session);
+  assert.equal(a.ip,"192.0.2.12");
+  assert.equal(b.turn_no,2);
+  assert.equal(b.session_id,a.session_id);
+  assert.equal(b.consent,"notice-v2");
+  assert.doesNotMatch(JSON.stringify(data),/prior question|prior answer/);
+  assert.doesNotMatch(calls.at(-1).opts.body,/192\.0\.2\.12|notice-v2|review-v1/);
+});
+
+test("the model signals a direct email handoff and the client gets the verified mailbox",async t=>{
+  const raw="请联系团队确认 JF-ES-103 的交期。\n**info@jaford.com**";
+  const {run,calls,db}=fixture(t,raw);
+  const recording={session:crypto.randomUUID(),turn:1,notice:"notice-v2"};
+  const res=await run({question:"交期多久？",recording});
+  const answer="请联系团队确认 JF-ES-103 的交期。\ninfo@jaford.com";
+  assert.deepEqual(await res.json(),{answer,refs:["JF-ES-103"],handoff:true});
+  const row=db.prepare("SELECT * FROM ask_turns").get();
+  assert.equal(row.model_text,raw);
+  assert.equal(row.answer,answer);
+  const modelRequest=JSON.parse(calls[0].opts.body);
+  assert.match(modelRequest.instructions,/info@jaford\.com/);
+  assert.equal(calls.length,1);
+  for(const text of ["info@jaford.com","Email INFO@JAFORD.COM.","للتواصل\ninfo@jaford.com\u200f"]){
+    const api=fixture(t,text);
+    const reply=await (await api.run({question:"How can I contact you?"})).json();
+    assert.equal(reply.handoff,true);
+    assert.equal(reply.answer.split("\n").at(-1),"info@jaford.com");
+  }
+});
+
+test("invented email addresses cannot redirect the visitor",async t=>{
+  for(const text of ["sales@example.com","xinfo@jaford.com","info@jaford.com.mx","abc@site.org\ninfo@jaford.com"]){
+    const {run}=fixture(t,text);
+    const response=await run({question:"Email?"});
+    assert.equal(response.status,503);
+    assert.doesNotMatch(await response.text(),/@/);
+  }
 });

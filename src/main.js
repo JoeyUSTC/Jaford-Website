@@ -234,6 +234,7 @@ function animateStats() {
   counterFrame = requestAnimationFrame(update);
 }
 
+const ask=mountAsk(navigate);
 let routeCleanups = [];
 function navigate(href, replace = false) {
   const url = new URL(href, location.href);
@@ -281,7 +282,7 @@ function renderRoute(focus = false, initial = false) {
     main.innerHTML = renderPage(page);
     applySEO(page);
   }
-  if (page.type === "home") routeCleanups.push(mountAsk(main, navigate));
+  ask.place(main,page);
   recordHomepageView(Boolean(document.querySelector('.scale-intro')));
   enableReferenceActions(main);
   routeCleanups.push(bindQuotes(main, page, prepareContactDraft));
@@ -380,3 +381,4 @@ function renderRoute(focus = false, initial = false) {
 window.addEventListener("hashchange", () => renderRoute(true));
 window.addEventListener("popstate", () => renderRoute(true));
 renderRoute(false, true);
+if (new URL(location.href).searchParams.get("chat")==="open") ask.show();
