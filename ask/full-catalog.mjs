@@ -4,6 +4,7 @@ import { publicRoutes } from "../scripts/route-inventory.mjs";
 import { resolveRoute } from "../src/routes.js";
 import { renderPage } from "../src/render-page.js";
 import { sectionEntries } from "../src/battery-records.js";
+import { labConsumableCategories } from "../src/lab-consumables.js";
 import { canonicalURL, origin } from "../src/seo.js";
 
 const entities = {amp:"&", quot:'"', lt:"<", gt:">", "#39":"'"};
@@ -37,6 +38,8 @@ function samples(html, url) {
 export function fullCatalog(rows) {
   const pages = publicRoutes.map(path => resolveRoute(path));
   const battery = pages.find(page => page.path === "/battery-technology");
+  const casePrefixes = pages.filter(p => p.type === "technology" && p.area.casePrefix)
+    .map(p => p.area.casePrefix);
   const sections = new Map();
   const catalog = [lines(battery.area.name, canonicalURL(battery), battery.description)];
   const cases = [];
@@ -49,9 +52,14 @@ export function fullCatalog(rows) {
     const url = canonicalURL(page);
     if (type === "home") business.push(lines("JAFORD · Singapore", url, description));
     if (type === "products") business.push(lines("Availability and lead time are confirmed by quotation.", url));
-    if (type === "technology" && page !== battery) business.push(lines(area.name, url, description));
+    if (type === "technology" && page !== battery) {
+      const categories = area.id === "lab-consumables" ? labConsumableCategories.map(c => c.name) : [];
+      business.push(lines(area.name, url, description, ...categories));
+    }
+    if (type === "instrument" && area.id === "characterization")
+      business.push(lines(area.name+" | "+item.name, url));
     if (type === "service") business.push(lines(item.name, url, item.introduction, item.description, item.story));
-    if (type === "case" && item.projectCode?.startsWith(battery.area.casePrefix))
+    if (type === "case" && casePrefixes.some(prefix => item.projectCode?.startsWith(prefix)))
       cases.push(lines(item.projectCode+" | "+item.title, url, item.summary, item.story));
 
     if (!["battery-group","product"].includes(type) || area.id !== battery.area.id) continue;

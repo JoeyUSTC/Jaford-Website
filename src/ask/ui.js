@@ -1,4 +1,4 @@
-import {siteURL} from "../urls.js";
+import {mountGuide, promptText} from "./guide.js";
 import {contactEmail} from "../contact-presence.js";
 import {emailCard} from "./handoff.js";
 import {productLinks} from "./products.js";
@@ -53,16 +53,6 @@ const fresh=glyph('<path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 
 const hide=glyph('<path d="M5 12h14"/>',21);
 const paper=glyph('<path d="M21.4 2.8 3 10.5l7.5 3 3 7.5 7.9-18.2ZM10.5 13.5 21 3.2"/>',21);
 
-// Suggestions only populate an editable draft. The visitor chooses when to send.
-const suggestions=[
-  {name:"Get a price and lead time",draft:"What details do you need to quote a price and lead time?"},
-  {name:"Skip electrode coating",image:"electrode-sheets",draft:"I want to skip the electrode coating step. What options do you have?"},
-  {name:"Find a dry pouch cell",image:"battery-cells",draft:"Can I test my own electrolyte in a dry pouch cell?"}
-];
-const picture=ex=>!ex.image
-  ? `<span class="jf-mail-icon">${glyph('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',23)}</span>`
-  : `<img loading="lazy" src="${siteURL()}images/battery-groups/${ex.image}-320.webp" alt="" width="48" height="48">`;
-
 export function mountAsk(navigate){
   const wide=window.matchMedia("(min-width: 701px)");
   const root=document.createElement("div");
@@ -77,19 +67,12 @@ export function mountAsk(navigate){
         <button type="button" class="jf-min" aria-label="Minimize chat" title="Minimize chat" autofocus>${hide}</button>
       </header>
       <div class="jf-thread">
-        <section class="jf-hello">
-          <h3>What are you working on?</h3>
-          <p>Tell me about your experiment or ask about a product.</p>
-          <div class="jf-samples">
-            <h4>Start with a question</h4>
-            ${suggestions.map((ex,i)=>`<button type="button" data-draft="${i}">${picture(ex)}<span>${ex.name}</span>${glyph('<path d="M4 6h16v11H9l-5 4zM8 10h8M8 13h4"/>',18)}</button>`).join("")}
-          </div>
-        </section>
+        <section class="jf-hello"></section>
         <div role="log" aria-label="Conversation" class="jf-log"></div>
       </div>
       <div class="jf-bottom">
         <form class="jf-compose">
-          <textarea aria-label="Your message" aria-describedby="jf-notice" dir="auto" placeholder="Type your question…" enterkeyhint="send" autocomplete="off" rows="1" required></textarea>
+          <textarea aria-label="Your message" aria-describedby="jf-notice" dir="auto" placeholder="${promptText}" enterkeyhint="send" autocomplete="off" rows="1" required></textarea>
           <button type="submit" disabled aria-label="Send message">${paper}</button>
         </form>
         <div class="jf-foot">
@@ -109,6 +92,7 @@ export function mountAsk(navigate){
   const history=[];
   let session, sequence=0, request, failed, unread;
   let starter=null,observer=null,seen=false,origin=null;
+  const guide=mountGuide(hello,input,resize);
   const entry=document.createElement("button");
   entry.type="button";
   entry.setAttribute("aria-haspopup","dialog");
@@ -124,10 +108,10 @@ export function mountAsk(navigate){
     launch.hidden=seen||panel.open;
     entry.setAttribute("aria-expanded",String(panel.open));
     send.disabled=!!request||!input.value.trim();
-    get(".jf-samples").hidden=active;
     document.body.classList.toggle("jf-mobile",panel.open&&!wide.matches);
   };
   function resize(){
+    input.rows=input.value?1:2;
     input.style.height='auto';
     input.style.height=Math.min(112,input.scrollHeight)+'px';
     refresh();
@@ -149,6 +133,7 @@ export function mountAsk(navigate){
     if(unread) reveal(unread);
   }
   function minimize(focus=true){
+    if(focus)guide.dismiss();
     setDetails(false);
     if(!panel.open)return;
     panel.close();
@@ -177,21 +162,22 @@ export function mountAsk(navigate){
   wide.addEventListener('change',()=>{ if(panel.open){minimize(false);show();} });
   window.visualViewport?.addEventListener('resize',viewport);
   window.visualViewport?.addEventListener('scroll',viewport);
+  // Reflow long placeholders and drafts after rotation and width changes.
+  let lastWidth=0;
+  new ResizeObserver(([{contentRect}])=>{
+    if(panel.open && lastWidth!==contentRect.width){
+      lastWidth=contentRect.width;
+      resize();
+    }
+  }).observe(input);
   input.oninput=resize;
   input.onkeydown=e=>{
-    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
-      e.preventDefault(); if(!send.disabled)form.requestSubmit();
+    if(e.key==="Enter"&&!guide.hasTopic()&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+      e.preventDefault(); if(!e.repeat && !send.disabled)form.requestSubmit();
     }
   };
-  for(const button of root.querySelectorAll("[data-draft]")){
-    button.onclick=()=>{
-      if(input.value.trim() || request)return;
-      input.value=suggestions[Number(button.dataset.draft)].draft;
-      input.focus({preventScroll:true});
-      resize();
-    };
-  }
   clear.onclick=()=>{
+    guide.reset();
     request?.abort();
     request=failed=unread=null;
     history.length=0;
@@ -220,6 +206,7 @@ export function mountAsk(navigate){
     if(!panel.open||!question.trim()||request)return;
     setDetails(false);
     const controller=request=new AbortController();
+    guide.reset();
     hello.hidden=true;
     input.value="";
     const turn=element("article","","jf-turn");
